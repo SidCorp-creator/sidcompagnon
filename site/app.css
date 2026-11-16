@@ -2913,3 +2913,8 @@ html[data-ds="elan"] .note-pages #noteBody, .note-pages #noteBody {
 .nu-al-chips{display:flex;flex-wrap:wrap;gap:6px}.nu-al-chips:empty{display:none}
 .nu-al-chip{display:inline-flex;align-items:center;gap:4px;padding-right:4px}.nu-al-chip button{border:0;background:none;color:var(--muted);min-width:28px;min-height:28px;display:grid;place-items:center;cursor:pointer;padding:0;font-size:16px}
 .nu-al-form input{min-width:0}
+/* v86 : titre d'une note sans cadre (retour de Sid : « carré noir » pendant la saisie). Le titre garde le fond de la feuille ;
+   un filet fin dessous, qui passe en --ink au focus (le focus reste visible, sans anneau ni bloc). */
+html[data-ds="elan"] #noteTitle{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:8px 0}
+html[data-ds="elan"] #noteTitle:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 1px 0 var(--ink)}
+@media (forced-colors:active){html[data-ds="elan"] #noteTitle:focus-visible{outline:2px solid CanvasText;outline-offset:2px}}

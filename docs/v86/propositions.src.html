@@ -1,0 +1,361 @@
+<title>Sid'Compagnon v86 · propositions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap">
+<style>
+/* Mise en page : une colonne de lecture, chaque idée = un texte à gauche et un petit écran de téléphone à droite (empilés sur mobile). Charte Élan. */
+:root{
+  --bg:#F7F7F7;--surface:#FFFFFF;--surface-2:#ECECEC;--ink:#1A1A1A;--muted:#5E5E5E;--line:#E1E1E1;--field-line:#8A8A8A;
+  --ok:#157A3E;--warn:#9A5B00;--err:#C81E1E;
+  --journee:#2563EB;--on-journee:#FFFFFF;--journee-soft:#E4ECFD;--journee-ink:#1D4FC4;
+  --note:#7C3AED;--on-note:#FFFFFF;--note-soft:#F0E8FE;--note-ink:#6527CF;
+  --forme:#F25C19;--on-forme:#121212;
+  --font:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;--titre:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--surface:#1E1E1E;--surface-2:#2A2A2A;--ink:#F2F2F2;--muted:#A6A6A6;--line:#2E2E2E;--field-line:#6E6E6E;--ok:#4CC27A;--warn:#F2B04A;--err:#FF6B6B;--journee-soft:#141D33;--journee-ink:#8FB0F7;--note-soft:#22163A;--note-ink:#B99AF7;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--surface:#1E1E1E;--surface-2:#2A2A2A;--ink:#F2F2F2;--muted:#A6A6A6;--line:#2E2E2E;--field-line:#6E6E6E;--ok:#4CC27A;--warn:#F2B04A;--err:#FF6B6B;--journee-soft:#141D33;--journee-ink:#8FB0F7;--note-soft:#22163A;--note-ink:#B99AF7;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--font);padding-block:32px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--titre);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:clamp(34px,7vw,52px);font-weight:800;font-style:italic}
+h2{font-size:32px;font-weight:800}
+h3{font-size:24px;font-weight:700}
+p{margin:0}
+.lead{color:var(--muted);max-width:62ch;margin-top:10px}
+section{display:flex;flex-direction:column;gap:20px}
+.txt{display:flex;flex-direction:column;gap:10px;max-width:66ch}
+.tag{display:inline-flex;align-items:center;gap:8px;font:600 14px/1 var(--font);padding:7px 12px;border-radius:999px;width:fit-content}
+.tag.j{background:var(--journee);color:var(--on-journee)}.tag.n{background:var(--note);color:var(--on-note)}.tag.f{background:var(--surface-2);color:var(--ink)}
+/* sommaire des décisions */
+.decide{background:var(--surface);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.decide ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+/* verdict */
+.verdict{border-left:4px solid var(--err);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:8px;max-width:66ch}
+.verdict b{font-family:var(--titre);font-size:24px}
+/* tableaux */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font:600 14px/1.3 var(--font);color:var(--muted)}
+td:first-child{font-weight:600;white-space:nowrap}
+.st{font-weight:600;white-space:nowrap}.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.err{color:var(--err)}
+/* idée = texte + téléphone */
+.idea{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:28px;align-items:start;padding-top:24px;border-top:1px solid var(--line)}
+.idea .txt{min-width:0}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:4px 0 0;font-size:16px}
+.facts dt{color:var(--muted);font-weight:600}.facts dd{margin:0}
+.pref{display:inline-flex;gap:8px;align-items:center;font:700 14px/1 var(--font);color:var(--ok);border:1.5px solid var(--ok);border-radius:999px;padding:6px 10px;width:fit-content}
+@media (max-width:680px){.idea{grid-template-columns:minmax(0,1fr)}.ph{justify-self:center}}
+/* téléphone */
+.ph{width:250px;max-width:100%;background:var(--bg);border:2px solid var(--field-line);border-radius:26px;overflow:hidden;font:400 13px/1.35 var(--font);display:flex;flex-direction:column}
+.ph .band{padding:12px 14px 10px;display:flex;flex-direction:column;gap:2px}
+.ph.j .band{background:var(--journee);color:var(--on-journee)}.ph.n .band{background:var(--note);color:var(--on-note)}
+.ph .app{font:600 11px/1.2 var(--font)}
+.ph .fn{font:800 italic 22px/1 var(--titre)}
+.ph .body{padding:12px;display:flex;flex-direction:column;gap:8px;min-height:292px}
+.ph .row{background:var(--surface);border-radius:10px;padding:9px 10px;display:flex;gap:8px;align-items:flex-start}
+.ph .row>div{min-width:0;flex:1}.ph .row b{display:block;font-weight:600}.ph .row small{color:var(--muted);font-size:11.5px}
+.ph .box{width:16px;height:16px;border:1.6px solid var(--field-line);border-radius:5px;flex:none;margin-top:1px}
+.ph .box.on{background:var(--ink);border-color:var(--ink)}
+.ph .lbl{font:600 11px/1 var(--font);color:var(--muted);margin-top:4px}
+.ph .chip{font:600 11px/1 var(--font);padding:5px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink);white-space:nowrap;flex:none}
+.ph.j .chip.a{background:var(--journee-soft);color:var(--journee-ink)}.ph.n .chip.a{background:var(--note-soft);color:var(--note-ink)}
+.ph .chip.w{color:var(--warn)}.ph .chip.e{color:var(--err)}
+.ph .btn{margin-top:auto;border-radius:12px;padding:11px;text-align:center;font-weight:700}
+.ph.j .btn{background:var(--journee);color:var(--on-journee)}.ph.n .btn{background:var(--note);color:var(--on-note)}
+.ph .chips{display:flex;gap:6px;flex-wrap:wrap}
+.ph .big{font:800 30px/1 var(--titre);font-variant-numeric:tabular-nums}
+.ph .bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}.ph .bar i{display:block;height:100%;background:var(--note)}
+.ph .paper{background:var(--surface);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ph .paper h4{margin:0;font:700 12px/1.2 var(--font);color:var(--muted)}
+/* avant / après */
+.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ba figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.ba img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.ba figcaption{font:600 14px/1.3 var(--font);color:var(--muted)}
+@media (max-width:560px){.ba{grid-template-columns:minmax(0,1fr)}}
+.src{font-size:14px;color:var(--muted);max-width:70ch}
+.src a{color:inherit}
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+</style>
+
+<main>
+<header>
+  <span class="tag f">Version 86 · 16 novembre 2026 · préparé par Claude Code et Codex</span>
+  <h1 style="margin-top:14px">Ce qui est fait, et ce que tu dois choisir</h1>
+  <p class="lead">Deux points sont codés (Notes et Sid'Bot nutrition). Trois sont des propositions : rien ne sera codé avant ton choix.</p>
+</header>
+
+<div class="decide">
+  <h3>Tes 3 décisions</h3>
+  <ol>
+    <li><b>Mails dans Sid'Journée :</b> notre avis est de ne pas le faire. On te propose 4 options plus simples. Laquelle veux-tu ?</li>
+    <li><b>Sid'Note, option travail :</b> 5 idées. Laquelle veux-tu ?</li>
+    <li><b>Mise en ligne de la v86</b> (Notes + Sid'Bot nutrition) : on attend ton feu vert pour l'envoi et pour redéployer la fonction Sid'Bot.</li>
+  </ol>
+</div>
+
+<section>
+  <span class="tag n">Sid'Note · point 1 · fait</span>
+  <h2>Notes : le « carré noir » a disparu</h2>
+  <div class="txt">
+    <p><b>La cause :</b> le champ du titre. Il avait un cadre gris, et dès que tu écrivais dedans, le cadre devenait noir et s'épaississait (c'est l'indicateur de focus commun à tous les champs de l'app). Le texte de la note, lui, n'avait déjà aucun cadre.</p>
+    <p><b>Le nouveau rendu :</b> le titre est posé directement sur la feuille, sans cadre ni fond. Un filet fin le souligne ; il fonce pendant que tu écris, pour qu'on voie toujours où l'on tape (la charte l'exige pour le clavier).</p>
+  </div>
+  <div class="ba">
+    <figure><img src="__AVANT_CLAIR__" alt="Avant, thème clair : le titre est entouré d'un cadre noir épais pendant la saisie"><figcaption>Avant · clair</figcaption></figure>
+    <figure><img src="__APRES_CLAIR__" alt="Après, thème clair : le titre est souligné d'un filet fin, sans cadre"><figcaption>Après · clair</figcaption></figure>
+    <figure><img src="__AVANT_SOMBRE__" alt="Avant, thème sombre : le titre est entouré d'un cadre clair épais pendant la saisie"><figcaption>Avant · sombre</figcaption></figure>
+    <figure><img src="__APRES_SOMBRE__" alt="Après, thème sombre : le titre est souligné d'un filet fin, sans cadre"><figcaption>Après · sombre</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <span class="tag f">Sid'Bot · point 2 · __ETAT_P2__</span>
+  <h2>Sid'Bot nutrition : la table, rien que la table</h2>
+  <div class="txt">__TEXTE_P2__</div>
+</section>
+
+<section>
+  <span class="tag j">Sid'Journée · points 3 et 4 · proposition</span>
+  <h2>Le gestionnaire de mails</h2>
+  <div class="verdict">
+    <b>Notre avis franc : ne pas le faire maintenant.</b>
+    <p>C'est faisable techniquement, mais c'est le chantier le plus risqué qu'on ait eu : l'app devrait garder sur son serveur un accès aux boîtes mail de tes proches. Si cet accès fuit un jour, ce sont leurs mails qui fuient. Et Gmail, Outlook et iCloud bloquent déjà les spams mieux que nous ne pourrions le faire.</p>
+  </div>
+
+  <h3>Comment on brancherait chaque boîte</h3>
+  <div class="tw"><table>
+    <tr><th>Boîte</th><th>Connexion</th><th>Ce que ça implique</th><th>Verdict</th></tr>
+    <tr><td>Gmail</td><td>Connexion officielle « Se connecter avec Google »</td><td>Lire les mails est un accès « restreint » chez Google. Comme les mails passeraient par notre serveur, Google exige un audit de sécurité à refaire chaque année (environ 540 $ par an au moins d'après des sources tierces, plusieurs semaines de démarches). Sans audit : écran d'avertissement « application non vérifiée » et 100 personnes au maximum.</td><td class="st err">Lourd ou payant</td></tr>
+    <tr><td>Gmail</td><td>Mot de passe d'application</td><td>Gratuit, mais ce mot de passe ouvre toute la boîte (lecture et envoi) et serait gardé chez nous. Google le déconseille.</td><td class="st warn">Risqué</td></tr>
+    <tr><td>Outlook / Hotmail</td><td>Connexion officielle Microsoft</td><td>Gratuit, pas d'audit. L'écran de connexion afficherait « éditeur non vérifié » : la vérification demande une société, pas possible pour un particulier.</td><td class="st ok">Le plus simple</td></tr>
+    <tr><td>iCloud</td><td>Mot de passe d'application uniquement</td><td>Apple n'offre aucune connexion officielle pour les mails. Il faut créer un mot de passe d'application et nous le confier.</td><td class="st warn">Risqué</td></tr>
+  </table></div>
+
+  <h3>Ce qu'une app web comme la nôtre peut faire</h3>
+  <ul class="plain txt">
+    <li>Le navigateur ne peut pas parler directement à une boîte mail. Tout passerait par une nouvelle fonction sur Supabase, qui se connecte à la place de la personne.</li>
+    <li>Possible : lister les derniers mails, marquer « important », déplacer vers les indésirables, bloquer un expéditeur (par un filtre).</li>
+    <li>Pas possible proprement : recevoir les mails en direct (il faudrait vérifier toutes les quelques minutes), gérer de grosses boîtes (limites de l'offre gratuite Supabase), remplacer une vraie application de mails.</li>
+    <li>Deux essais techniques seraient à faire avant de promettre quoi que ce soit (connexion sortante depuis Supabase vers iCloud, écran de connexion Outlook avec un compte personnel).</li>
+  </ul>
+
+  <h3>Sécurité et vie privée</h3>
+  <ul class="plain txt">
+    <li>Tu deviendrais responsable, au sens du RGPD, des accès aux boîtes de tes proches et des données de leurs correspondants. Ce n'est plus « un usage familial » dès que le service est offert à d'autres.</li>
+    <li>Il faudrait : un accord clair de chaque personne, une page de confidentialité mise à jour, des accès chiffrés, ne jamais stocker le contenu des mails (seulement l'expéditeur et l'objet, le temps de l'affichage), un bouton pour tout retirer.</li>
+    <li>Aujourd'hui l'app ne garde aucun mot de passe d'un autre service sur le serveur. Ce serait une première, et un changement de niveau de risque.</li>
+  </ul>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>Si tu y tiens : une version simple pour commencer</h3>
+      <p>Outlook seulement, connexion officielle, lecture seule. Une carte « Mails importants » dans Sid'Journée montre les mails non lus de tes expéditeurs choisis. Aucun mail stocké, aucune suppression, aucun mot de passe gardé. On verrait après un mois si ça vaut la peine d'aller plus loin.</p>
+      <dl class="facts"><dt>Difficulté</dt><dd>Élevée (2 à 3 semaines, une nouvelle fonction Supabase, une page de confidentialité à revoir)</dd><dt>Coût</dt><dd>0 € pour Outlook. Gmail resterait hors version simple.</dd></dl>
+    </div>
+    <div class="ph j" aria-label="Maquette : carte Mails importants">
+      <div class="band"><span class="app">Sid'Journée · Organise tes journées</span><span class="fn">Mails</span></div>
+      <div class="body">
+        <span class="lbl">IMPORTANTS · 3 NON LUS</span>
+        <div class="row"><div><b>Secrétariat UMons</b><small>Horaire d'examens de janvier</small></div><span class="chip a">9:12</span></div>
+        <div class="row"><div><b>Banque</b><small>Votre relevé est disponible</small></div><span class="chip">hier</span></div>
+        <div class="row"><div><b>Maman</b><small>Photos du week-end</small></div><span class="chip">lun.</span></div>
+        <span class="lbl">LECTURE SEULE · OUTLOOK</span>
+        <div class="btn">Ouvrir dans Outlook</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="tag j">Sid'Journée · à la place des mails</span>
+  <h2>4 options plus simples</h2>
+  <p class="lead">Toutes fonctionnent avec ce que l'app sait déjà faire (tâches, agenda, rappels sur le téléphone). Aucune ne demande l'accès à un autre service.</p>
+
+  <div class="idea">
+    <div class="txt">
+      <span class="pref">Notre préférée (Claude et Codex)</span>
+      <h3>A · Suivis</h3>
+      <p>La liste de ce que tu attends des autres : une réponse à un mail, un rappel téléphonique, un document promis. Tu notes « qui, quoi, relancer quand ». Le jour venu, l'app te prévient et tu coches « répondu » ou « relancé ».</p>
+      <p>C'est le vrai besoin caché derrière le gestionnaire de mails : ne rien laisser tomber. Sans toucher à ta boîte.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>Nouvel onglet « Suivis » à côté d'Agenda et Tâches ; les relances du jour apparaissent dans l'Agenda ; Sid'Bot peut en créer (« j'attends la réponse de Paul pour vendredi »).</dd><dt>Difficulté</dt><dd>Facile (3 à 4 jours)</dd></dl>
+    </div>
+    <div class="ph j" aria-label="Maquette : Suivis">
+      <div class="band"><span class="app">Sid'Journée · Organise tes journées</span><span class="fn">Suivis</span></div>
+      <div class="body">
+        <span class="lbl">À RELANCER AUJOURD'HUI</span>
+        <div class="row"><span class="box"></span><div><b>Paul · devis toiture</b><small>Mail envoyé le 9 nov.</small></div><span class="chip e">7 j</span></div>
+        <span class="lbl">EN ATTENTE</span>
+        <div class="row"><span class="box"></span><div><b>Mutuelle · remboursement</b><small>Relancer le 20 nov.</small></div><span class="chip a">jeu.</span></div>
+        <div class="row"><span class="box"></span><div><b>Prof. Lambert · sujet de stage</b><small>Relancer le 24 nov.</small></div><span class="chip">lun.</span></div>
+        <div class="btn">Nouveau suivi</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>B · Routines</h3>
+      <p>Tes habitudes du quotidien à cocher : sport, lecture, eau, coucher avant minuit. Chaque routine a ses jours, et l'app montre ta série en cours.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>Un bloc « Routines du jour » en haut de l'Agenda et sur la carte Sid'Journée de l'accueil ; rappel facultatif.</dd><dt>Difficulté</dt><dd>Facile à moyenne (4 à 5 jours)</dd></dl>
+    </div>
+    <div class="ph j" aria-label="Maquette : Routines">
+      <div class="band"><span class="app">Sid'Journée · Organise tes journées</span><span class="fn">Routines</span></div>
+      <div class="body">
+        <span class="lbl">AUJOURD'HUI · 2 SUR 4</span>
+        <div class="row"><span class="box on"></span><div><b>Lire 20 minutes</b><small>Tous les jours</small></div><span class="chip a">12 j</span></div>
+        <div class="row"><span class="box on"></span><div><b>Boire 2 litres</b><small>Tous les jours</small></div><span class="chip a">5 j</span></div>
+        <div class="row"><span class="box"></span><div><b>Marche 30 minutes</b><small>Lun. mer. ven.</small></div><span class="chip">3 j</span></div>
+        <div class="row"><span class="box"></span><div><b>Couché avant minuit</b><small>Tous les jours</small></div><span class="chip">0 j</span></div>
+        <div class="btn">Nouvelle routine</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>C · Mes 3 priorités</h3>
+      <p>Chaque matin, tu choisis 3 tâches parmi les tiennes : ce sont les seules qui comptent aujourd'hui. Le soir, un petit bilan : faites, reportées à demain, ou abandonnées.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>En haut de Tâches et sur l'accueil ; s'appuie sur les tâches du jour qui existent déjà. Sid'Bot peut proposer les 3.</dd><dt>Difficulté</dt><dd>Facile (2 à 3 jours)</dd></dl>
+    </div>
+    <div class="ph j" aria-label="Maquette : Mes 3 priorités">
+      <div class="band"><span class="app">Sid'Journée · Organise tes journées</span><span class="fn">Mes 3 priorités</span></div>
+      <div class="body">
+        <span class="lbl">LUNDI 16 NOVEMBRE · 1 SUR 3</span>
+        <div class="row"><span class="box on"></span><div><b>Envoyer le rapport de stage</b><small>Fait à 10:40</small></div></div>
+        <div class="row"><span class="box"></span><div><b>Appeler le garage</b><small>Avant 17 h</small></div></div>
+        <div class="row"><span class="box"></span><div><b>Réviser le chapitre 4</b><small>1 h prévue</small></div></div>
+        <span class="lbl">ET 6 AUTRES TÂCHES, POUR PLUS TARD</span>
+        <div class="btn">Bilan du soir</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>D · Échéances</h3>
+      <p>Les dates qu'on oublie toujours : assurance, contrôle technique, carte d'identité, abonnements, garanties. Tu les entres une fois ; l'app te prévient un mois, puis une semaine avant, chaque année.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>Onglet « Échéances » dans Sid'Journée ; elles apparaissent aussi dans l'Agenda. Demande des activités qui se répètent chaque année.</dd><dt>Difficulté</dt><dd>Moyenne (5 à 6 jours)</dd></dl>
+    </div>
+    <div class="ph j" aria-label="Maquette : Échéances">
+      <div class="band"><span class="app">Sid'Journée · Organise tes journées</span><span class="fn">Échéances</span></div>
+      <div class="body">
+        <span class="lbl">DANS LES 60 JOURS</span>
+        <div class="row"><div><b>Assurance auto</b><small>Chaque année · 3 décembre</small></div><span class="chip w">17 j</span></div>
+        <div class="row"><div><b>Contrôle technique</b><small>Chaque année · 9 janvier</small></div><span class="chip a">54 j</span></div>
+        <span class="lbl">PLUS TARD</span>
+        <div class="row"><div><b>Carte d'identité</b><small>Expire le 14 mars 2028</small></div><span class="chip">2028</span></div>
+        <div class="btn">Nouvelle échéance</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="tag n">Sid'Note · point 5 · proposition</span>
+  <h2>5 idées pour le travail</h2>
+  <p class="lead">Sid'Note contient aujourd'hui Notes et Focus. Chaque idée s'appuie sur l'un des deux.</p>
+
+  <div class="idea">
+    <div class="txt">
+      <span class="pref">Notre préférée (Claude et Codex)</span>
+      <h3>1 · Compte rendu de réunion</h3>
+      <p>Une note spéciale avec 3 parties toutes prêtes : participants, décisions, actions. Chaque action a un responsable et une date. Un bouton envoie tes actions dans les Tâches de Sid'Journée, à la bonne date.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>Bouton « Compte rendu » à côté de « Nouvelle note » ; lien avec Tâches ; Sid'Bot peut remettre au propre des notes prises en vrac ; partage en PDF ou en texte.</dd><dt>Difficulté</dt><dd>Moyenne (5 à 6 jours)</dd></dl>
+    </div>
+    <div class="ph n" aria-label="Maquette : Compte rendu de réunion">
+      <div class="band"><span class="app">Sid'Note · Notes et Focus</span><span class="fn">Compte rendu</span></div>
+      <div class="body">
+        <div class="paper"><b>Point d'équipe · 16 nov.</b><h4>PARTICIPANTS</h4><div class="chips"><span class="chip">Sid</span><span class="chip">Inès</span><span class="chip">Marc</span></div>
+        <h4>DÉCISIONS</h4><span>Lancement repoussé au 1er décembre.</span>
+        <h4>ACTIONS</h4>
+        <div style="display:flex;gap:6px"><span class="box"></span><span style="flex:1">Envoyer le planning</span><span class="chip a">Sid · jeu.</span></div>
+        <div style="display:flex;gap:6px"><span class="box"></span><span style="flex:1">Relire le budget</span><span class="chip">Inès · ven.</span></div></div>
+        <div class="btn">Envoyer mes actions dans Tâches</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>2 · Journal de travail</h3>
+      <p>Une page par jour, 3 lignes : ce que j'ai fait, ce qui me bloque, ce que je fais demain. Le vendredi, Sid'Bot te propose le résumé de la semaine, pratique pour un point avec un responsable ou un rapport de stage.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>Dossier « Journal » créé automatiquement dans Notes, une note par jour ; rappel facultatif en fin de journée.</dd><dt>Difficulté</dt><dd>Facile (3 jours)</dd></dl>
+    </div>
+    <div class="ph n" aria-label="Maquette : Journal de travail">
+      <div class="band"><span class="app">Sid'Note · Notes et Focus</span><span class="fn">Journal</span></div>
+      <div class="body">
+        <span class="lbl">LUNDI 16 NOVEMBRE</span>
+        <div class="paper"><h4>FAIT</h4><span>Maquette de la page d'accueil terminée.</span></div>
+        <div class="paper"><h4>BLOQUÉ</h4><span>J'attends les accès au serveur.</span></div>
+        <div class="paper"><h4>DEMAIN</h4><span>Tests sur téléphone, puis démo.</span></div>
+        <div class="btn">Résumé de la semaine</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>3 · Modèles de notes</h3>
+      <p>Des notes préparées qu'on ouvre en un toucher : réunion, entretien, brief de projet, liste de contrôle. Tu peux aussi enregistrer une de tes notes comme modèle.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>« Nouvelle note » propose « Vide » ou un modèle. C'est aussi la base technique de l'idée 1.</dd><dt>Difficulté</dt><dd>Facile (2 à 3 jours)</dd></dl>
+    </div>
+    <div class="ph n" aria-label="Maquette : Modèles de notes">
+      <div class="band"><span class="app">Sid'Note · Notes et Focus</span><span class="fn">Nouvelle note</span></div>
+      <div class="body">
+        <div class="row"><div><b>Note vide</b><small>Comme aujourd'hui</small></div></div>
+        <span class="lbl">MODÈLES</span>
+        <div class="row"><div><b>Réunion</b><small>Participants, décisions, actions</small></div></div>
+        <div class="row"><div><b>Entretien</b><small>Questions, réponses, suite</small></div></div>
+        <div class="row"><div><b>Brief de projet</b><small>Objectif, délai, étapes</small></div></div>
+        <div class="row"><div><b>Mon modèle : rapport hebdo</b><small>Créé par toi</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>4 · Feuille de temps</h3>
+      <p>Avant de lancer un Focus, tu choisis le dossier sur lequel tu travailles (« Stage », « Mémoire », « Client A »). L'app additionne : tu vois le temps passé par dossier, par jour et par semaine.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>Dans Focus, qui est déjà dans Sid'Note : une étiquette par session et un écran « Mon temps ». Les sessions passées restent sans étiquette.</dd><dt>Difficulté</dt><dd>Facile à moyenne (4 jours)</dd></dl>
+    </div>
+    <div class="ph n" aria-label="Maquette : Feuille de temps">
+      <div class="band"><span class="app">Sid'Note · Notes et Focus</span><span class="fn">Mon temps</span></div>
+      <div class="body">
+        <span class="lbl">CETTE SEMAINE</span>
+        <span class="big">11 h 30</span>
+        <div class="paper"><div style="display:flex;justify-content:space-between"><b>Stage</b><span>6 h 00</span></div><div class="bar"><i style="width:52%"></i></div></div>
+        <div class="paper"><div style="display:flex;justify-content:space-between"><b>Mémoire</b><span>4 h 00</span></div><div class="bar"><i style="width:35%"></i></div></div>
+        <div class="paper"><div style="display:flex;justify-content:space-between"><b>Client A</b><span>1 h 30</span></div><div class="bar"><i style="width:13%"></i></div></div>
+        <div class="btn">Lancer un Focus</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="idea">
+    <div class="txt">
+      <h3>5 · Fiches contacts pro</h3>
+      <p>Une fiche par personne avec qui tu travailles : rôle, dernier échange, prochaine étape, notes liées. Utile avant un appel ou une réunion pour se rappeler où on en était.</p>
+      <p>À noter : c'est proche de l'ancien « Projets », que tu as fait retirer en v82. À choisir seulement si le besoin est réel.</p>
+      <dl class="facts"><dt>Intégration</dt><dd>Un type de note « Contact » dans un dossier dédié ; les notes et comptes rendus peuvent citer un contact.</dd><dt>Difficulté</dt><dd>Moyenne (5 jours)</dd></dl>
+    </div>
+    <div class="ph n" aria-label="Maquette : Fiche contact">
+      <div class="band"><span class="app">Sid'Note · Notes et Focus</span><span class="fn">Contact</span></div>
+      <div class="body">
+        <div class="paper"><b>Inès Dupont</b><span>Responsable de stage</span></div>
+        <div class="paper"><h4>DERNIER ÉCHANGE</h4><span>12 nov. · point d'avancement, tout est validé.</span></div>
+        <div class="paper"><h4>PROCHAINE ÉTAPE</h4><span>Lui envoyer la démo avant vendredi.</span></div>
+        <span class="lbl">NOTES LIÉES · 3</span>
+        <div class="row"><div><b>Point d'équipe · 16 nov.</b><small>Compte rendu</small></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h3>Sources de la partie mails</h3>
+  <p class="src">Lues le 16 novembre 2026. Les prix de l'audit Google viennent de sources tierces, pas de Google : à confirmer avant toute décision. Deux points n'ont pas pu être confirmés sur une page officielle et demanderaient un essai : la durée de validité de la connexion Gmail pour une application non vérifiée, et l'écran de connexion Outlook pour un compte personnel.</p>
+  <p class="src"><a href="https://developers.google.com/workspace/gmail/api/auth/scopes">Google : accès Gmail</a> · <a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification">Google : vérification des accès restreints</a> · <a href="https://support.google.com/cloud/answer/13464323">Google : applications non vérifiées</a> · <a href="https://support.google.com/accounts/answer/185833">Google : mots de passe d'application</a> · <a href="https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview">Microsoft : vérification de l'éditeur</a> · <a href="https://support.apple.com/en-us/102525">Apple : réglages iCloud Mail</a> · <a href="https://supabase.com/docs/guides/functions/limits">Supabase : limites des fonctions</a></p>
+</section>
+</main>

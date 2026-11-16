@@ -63,6 +63,8 @@ assert.equal(T.recalcItem({name:'Œuf entier',g:50}).unit_g,55);assert.equal(T.f
  assert.equal(table.find("Flocons d'avoine").kcal,374);assert.equal(table.find('petit pain'),null);
  const mangue=table.mealProposal('100 g de mangue séchée',{date:'2026-11-17'});assert.deepEqual(mangue.actions,[]);assert.ok(mangue.choices[0].names.length>0);assert.deepEqual(mangue.choices[0].names,table.search('mangue',3));
  assert.equal(table.mealProposal("j'ai mangé 3 œufs, est-ce trop de protéines ?",{date:'2026-11-17'}),null);
+ const tajine=table.missingProposal(['tajine de poulet aux olives']).choices[0].names;
+ assert.ok(tajine[0].toLowerCase().includes('poulet'),'référence avec le plus de mots communs en premier : '+tajine.join('; '));
  assert.equal(table.referenceItems([{name:'Riz cru',g:Infinity,kcal:10}]),null);
 }
 console.log('nutrition table: 50 g oats / 150 g raw rice / pieces / missing quantity / unknown food / states / units / non-meals / 983 kcal fit / impossible fit / unknown values removed / '+T.rows.length+' sane rows OK');

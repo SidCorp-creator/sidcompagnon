@@ -339,7 +339,7 @@ function createNutritionTable(ciqualRows=[]) {
   // Suggestions are names only: never substituted or counted without the person's choice.
   function missingProposal(names,locale="fr"){
     const en=locale==="en",list=[...new Set(names.map(String))];
-    const choices=list.map(missing=>{let found=search(missing,3);if(!found.length){const terms=analyse(missing).tokens;found=[...new Set(terms.flatMap(t=>search(t,3)))].slice(0,3)}return {missing,names:found}});
+    const choices=list.map(missing=>{let found=search(missing,3);if(!found.length){const terms=analyse(missing).tokens;const score=name=>{const words=new Set(analyse(name).tokens);return terms.filter(t=>words.has(t)).length};found=[...new Set(terms.flatMap(t=>search(t,catalogue.size)))].sort((a,b)=>score(b)-score(a)).slice(0,3)}return {missing,names:found}});
     const close=[...new Set(choices.flatMap(c=>c.names))].slice(0,3);
     return {reply:(en?"Not in the reference table: ":"Absent de la table de référence : ")+list.join(", ")+".\n"+(close.length?(en?"Nearby references (choose one): ":"Références proches (à choisir) : ")+close.join(" ; ")+".\n":"")+
       (en?'Open “Search for a food” to choose a nearby reference, or add this food with its verified values. No estimate has been made.':

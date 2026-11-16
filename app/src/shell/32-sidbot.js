@@ -53,6 +53,7 @@ function sbContext(app){const out={today:iso(today())};for(const p of sbCtxParts
 function sbOpen(app,opt){opt=opt||{};if(app==="note"){ncOpen(opt.prompt);return} // v81 : Sid'Note → Claude (connecteur), sans la clé de Sid'Bot
   sbMenuRequest=opt.menuRequest||null;sbApp=SB_APPS[app]?app:"journee";sbImg=opt.img||null;
   $("sbSheet").hidden=false;sbRender();
+  if(sbApp==="forme"){const u=sbUid();ciqualFoods().then(()=>{if(sbUid()===u&&sbApp==="forme"&&!$("sbSheet").hidden)sbRender()}).catch(()=>{})}
   const i=$("sbIn");if(opt.prompt){i.value=opt.prompt;grow(i);if(opt.send){sbSend();return}}
   setTimeout(()=>{if(!matchMedia("(pointer:coarse)").matches)i.focus({preventScroll:true})},80)}
 function sbClose(){$("sbSheet").hidden=true;if(sbCtl){try{sbCtl.abort()}catch(e){}}}
@@ -75,7 +76,14 @@ const sbIsNutri=a=>a.type==="save_menu"||a.type==="log_meal";
 function sbBubble(m){if(m.role==="user")return `<div class="sb-msg me notr">${esc(m.content)}${m.img?`<span class="sb-att">${IC("image")||""} ${L("Photo jointe")}</span>`:""}</div>`;
   if(m.role==="error")return `<div class="sb-msg err" role="alert">${IC("alert")||""}<span>${esc(L(m.content))}</span>${m.retry?`<button type="button" class="linkbtn" data-sbretry="1">${L("Réessayer")}</button>`:""}</div>`;
   const acts=(m.actions||[]).map((a,i)=>`<div class="sb-act" data-done="${a.done?1:0}"><span class="grow notr">${esc(sbIsNutri(a)?sbActShort(a):a.label||sbActLabel(a))}</span>${a.done?`<span class="sb-ok">${IC("tick")||""}${L(a.type==="save_menu"?"Menu enregistré":a.type==="edit_note"?"Note modifiée":a.type==="share_note_pdf"?"Exporté":"Ajouté")}</span>`:`<button type="button" class="btn ghost sm" data-sbact="${m.id}:${i}">${L(sbActVerb(a))}</button>`}</div>${sbOpenDiff===m.id+":"+i&&!a.done?sbDiff(m,a,i):""}`).join("");
-  return `<div class="sb-msg bot">${(m.actions||[]).filter(sbIsNutri).map(sbNutriTable).join("")}<div class="notr">${esc(m.content).replace(/\n/g,"<br>")}</div>${acts?`<div class="sb-acts">${acts}</div>`:""}</div>`}
+  return `<div class="sb-msg bot">${(m.actions||[]).filter(sbIsNutri).map(sbNutriTable).join("")}<div class="notr">${esc(m.content).replace(/\n/g,"<br>")}</div>${acts?`<div class="sb-acts">${acts}</div>`:""}${sbFoodButtons(m)}</div>`}
+function sbFoodChoices(choices){return Array.isArray(choices)?choices.slice(0,30).filter(c=>c&&typeof c.missing==="string"&&Array.isArray(c.names)).map(c=>({missing:c.missing.slice(0,300),names:c.names.filter(n=>typeof n==="string"&&nutritionTable.find(n)).slice(0,3)})):[]}
+function sbFoodButtons(m){const choices=sbFoodChoices(m.choices);if(!choices.length)return "";
+  return `<div class="sb-acts">${choices.map((c,i)=>c.names.map((name,j)=>`<button type="button" class="btn ghost notr" style="min-height:44px;white-space:normal" data-sbfood="${esc(m.id)}:${i}:${j}">${esc(name)}</button>`).join("")).join("")}<button type="button" class="btn ghost" style="min-height:44px" data-sbsearch="${esc(m.id)}">${L("Rechercher un aliment")}</button></div>`}
+function sbChoiceText(source,missing,name){const norm=t=>nutritionTable.fold(t).replace(/[’]/g,"'");const at=norm(source).indexOf(norm(missing));return at<0?null:source.slice(0,at)+name+source.slice(at+missing.length)}
+function sbChooseFood(mid,i,j){const m=sbMsgs(sbApp).find(m=>m.id===mid),c=m&&sbFoodChoices(m.choices)[i],name=c&&c.names[j];if(!name||!nutritionTable.find(name))return;
+  const text=sbChoiceText(m.sourceText||"",c.missing,name);if(!text)return;if(typeof sbMenuRequest!=="undefined"&&sbMenuRequest){for(const k of ["must_include","notes"]){const v=sbChoiceText(sbMenuRequest[k]||"",c.missing,name);if(v)sbMenuRequest[k]=v}if(NU().menuRequest)NU().menuRequest=sbMenuRequest}$("sbIn").value=text;sbSend()}
+function sbFoodSearch(mid){const m=sbMsgs(sbApp).find(m=>m.id===mid);sbClose();show("nutri");$("nuMealAdd").click();$("foodCatalog").open=true;$("foodCatalogQuery").value=m?.choices?.[0]?.missing||"";$("foodCatalogQuery").focus()}
 const sbActShort=a=>a.type==="save_menu"?L("Menu prévu"):String((a.payload||{}).name||"").slice(0,80);
 function sbRender(){const A=SB_APPS[sbApp],msgs=sbMsgs(sbApp);
   $("sbTitle").textContent=SB_NAME;$("sbSub").textContent=`${L("Avec")} ${A.label}`;
@@ -102,8 +110,8 @@ async function sbSend(retry){if(sbBusy)return;const i=$("sbIn");let text=i.value
   const fail=(code,again)=>{sbBusy=false;if(!same())return;sbPush(app,{id:uid(),role:"error",content:SB_ERR[code]||SB_ERR.unavailable,retry:!!again},uid0);sbRender()};
   if(!retry){sbPush(app,{id:uid(),role:"user",content:text.slice(0,4000),img:!!sbImg},uid0);i.value="";grow(i)}
   // v85 : Sid'Bot ne demande jamais les calories. Aliments tous connus de la table : proposition immédiate, sans réseau ni quota.
-  if(app==="forme"&&!sbImg){const local=sbLocalMeal(text);
-    if(local){sbMenuRequest=null;sbPush(app,{id:uid(),role:"assistant",content:local.reply,actions:local.actions.filter(sbActOk)},uid0);sbRender();return}
+  if(app==="forme"&&!sbImg){sbBusy=true;try{await ciqualFoods()}catch{}sbBusy=false;if(!same())return;const local=sbLocalMeal(text);
+    if(local){sbMenuRequest=null;sbPush(app,{id:uid(),role:"assistant",content:local.reply,actions:local.actions.filter(sbActOk),choices:local.choices||[],sourceText:text},uid0);sbRender();return}
     // « que manger ce soir », « fais-moi un dîner à 983 kcal » : vraie demande de menu, calée sur les kcal restantes et les réglages
     if(!sbMenuRequest&&session&&!isTrial()){const want=sbMenuIntent(text);
       if(want&&want.error){sbPush(app,{id:uid(),role:"assistant",content:want.error,actions:[]},uid0);sbRender();return}
@@ -129,7 +137,7 @@ async function sbSend(retry){if(sbBusy)return;const i=$("sbIn");let text=i.value
       fail(code,code==="rate"||code==="timeout"||code==="unavailable");return}
     sbImg=null;
     const actions=(Array.isArray(j.actions)?j.actions:[]).filter(sbActOk).slice(0,5).map(a=>({type:a.type,payload:a.payload,label:String(a.label||"").slice(0,160)}));
-    sbPush(app,{id:uid(),role:"assistant",content:String(j.reply||"").slice(0,8000),actions,...(noteRef?{noteRef,noteVer,noteFull:!!(ctx.note&&ctx.note.complete)}:{})},uid0);sbBusy=false;sbRender()}
+    sbPush(app,{id:uid(),role:"assistant",content:String(j.reply||"").slice(0,8000),actions,choices:sbFoodChoices(j.choices),sourceText:text,...(noteRef?{noteRef,noteVer,noteFull:!!(ctx.note&&ctx.note.complete)}:{})},uid0);sbBusy=false;sbRender()}
   catch(e){clearTimeout(tm);fail(e&&e.name==="AbortError"&&!$("sbSheet").hidden?"timeout":navigator.onLine?"unavailable":"offline",true)}}
 function sbLocalMeal(text){
   if(typeof nutritionTable==="undefined")return null;let t=String(text),day=iso(today());
@@ -202,6 +210,8 @@ $("sbClose").addEventListener("click",sbClose);
 $("sbSheet").addEventListener("click",e=>{if(e.target.id==="sbSheet"){sbClose();return}
   const ap=e.target.closest("[data-sbapp]");if(ap){if(ap.dataset.sbapp==="note"){sbClose();ncOpen();return}sbApp=ap.dataset.sbapp;sbImg=null;sbRender();return}
   const cx=e.target.closest("[data-sbctx]");if(cx){const p=sbCtxParts(sbApp).find(x=>x.k===cx.dataset.sbctx);if(!p)return;const k=sbSK(sbApp,p);sbShare[k]=!(sbShare[k]??p.on);sbRender();return}
+  const food=e.target.closest("[data-sbfood]");if(food){const [mid,i,j]=food.dataset.sbfood.split(":");sbChooseFood(mid,+i,+j);return}
+  const search=e.target.closest("[data-sbsearch]");if(search){sbFoodSearch(search.dataset.sbsearch);return}
   const sg=e.target.closest("[data-sbsugg]");if(sg){$("sbIn").value=sg.textContent;sbSend();return}
   if(e.target.closest("[data-sbretry]")){const h=sbHist();h[sbApp]=sbMsgs(sbApp).filter(m=>m.role!=="error");sbSave(h);sbSend(true);return}
   if(e.target.closest("#sbImgDel")){sbImg=null;sbRender();return}

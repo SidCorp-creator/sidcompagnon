@@ -224,15 +224,19 @@ export function createNutritionTable(ciqualRows=[]) {
   const INDEX=ROWS.map((r,i)=>({i,name:r[0],state:r[2],n:[r[3],r[4],r[5],r[6]],role:r[7],unit:r[8],portion:r[9],spoon:r[10],
     alias:[...new Set(r[1].split("|").concat([r[0]]).map(a=>analyse(a).tokens.sort().join(" ")).filter(Boolean))],rowMethod:analyse(r[0]).method}));
   // Exact catalogue names resolve to the same record as “Search for a food”.
-  const catalogue=new Map(ciqualRows.map(([code,name,kcal,p,c,f])=>[fold(name).trim(),{name,kcal,p,c,f,
+  const catalogueKey=name=>fold(name).replace(/['’`]/g," ").replace(/\s+/g," ").trim();
+  let catalogue=new Map(ciqualRows.map(([code,name,kcal,p,c,f])=>[catalogueKey(name),{name,kcal,p,c,f,
     state:analyse(name).state==="r"?"raw":analyse(name).state==="c"?"cooked":"unspecified",role:"other",unit_g:0,portion_g:100,spoon_g:0}]));
   // find(name, {prefer:"raw"|"cooked"}) → fiche ou null. Tous les mots utiles de la demande doivent être couverts par un alias (sinon : demander un ajout à la table).
   function find(name,opt={}){
-    const exact=catalogue.get(fold(name).trim());if(exact)return {...exact};
+    const literal=fold(name).trim().replace(/[’]/g,"'");
+    const fixed=ROWS.filter(r=>[r[0],...r[1].split("|")].some(n=>catalogueKey(n)===catalogueKey(name)));
+    const exact=catalogue.get(catalogueKey(name));if(!fixed.length&&exact)return {...exact};
     const q=analyse(name);if(!q.tokens.length)return null;const key=[...new Set(q.tokens)].sort().join(" ");
+    if(!fixed.length&&/\b(petit|petite|sans|nature|doux)\b/.test(literal))return null;
     const want=q.state||(opt.prefer==="raw"?"r":opt.prefer==="cooked"?"c":""),explicit=!!q.state;
     let best=null,score=-1;
-    for(const e of INDEX){if(!e.alias.includes(key))continue;
+    for(const e of INDEX){if(fixed.length?!fixed.includes(ROWS[e.i]):!e.alias.includes(key))continue;
       if(explicit&&e.state&&e.state!==q.state)continue;
       let s=0;if(!e.state)s+=explicit?3:4;else if(e.state===want)s+=explicit?4:3;else if(!want&&e.state==="c")s+=1; // sans état dit : la fiche « telle quelle » d'abord (œuf), sinon l'état préféré
       if(q.method&&e.rowMethod===q.method)s+=2;else if(q.method&&e.rowMethod)s-=1;else if(!q.method&&e.rowMethod)s-=1;
@@ -253,7 +257,8 @@ export function createNutritionTable(ciqualRows=[]) {
     let s=" "+fold(text).replace(/['’`]/g," ").replace(/(\d),(\d)/g,"$1.$2").replace(/[.!?;:]+(\s|$)/g," $1").replace(/\s+/g," ").trim();
     s=s.trim();const lead=LEAD.test(s);if(lead)s=s.replace(LEAD,"");s=s.replace(TAIL,"").trim();
     if(!s)return {statement:false,items:[],unknown:[]};
-    const parts=s.split(/\s*(?:,|\+|\bet\b|\band\b|\bavec\b|\bwith\b|\bpuis\b)\s*/).map(x=>x.trim()).filter(Boolean);
+    const whole=s.replace(/^\d+(?:\.\d+)?\s*(?:kg|g|ml|cl|l)\s+(?:de |d |of )?/,"");
+    const parts=find(whole,opt)?[s]:s.split(/\s*(?:,|\+|\bet\b|\band\b|\bavec\b|\bwith\b|\bpuis\b)\s*/).map(x=>x.trim()).filter(Boolean);
     const items=[],unknown=[];let allQty=true;
     for(const part of parts){
       let m=part.match(/^(\d+(?:\.\d+)?)\s*(kg|kilo|kilos|g|gr|grammes?|grams?|ml|cl|l|litres?|cas|cs|cac|cc|c a s(?:oupe)?|c a c(?:afe)?|cuilleres? a soupe|cuilleres? a cafe|tbsp|tsp|tranches?|slices?|portions?|bols?|verres?|tasses?|poignees?|pieces?|x)?(?![a-z0-9])\s*(?:de |d |of )?(.+)$/),n=null,unit="",food=part;
@@ -332,12 +337,16 @@ export function createNutritionTable(ciqualRows=[]) {
   // Suggestions are names only: never substituted or counted without the person's choice.
   function missingProposal(names,locale="fr"){
     const en=locale==="en",list=[...new Set(names.map(String))];
-    const words=new Set(list.flatMap(x=>analyse(x).tokens));
-    const close=[...catalogue.values(),...INDEX].map(x=>({name:x.name,score:analyse(x.name).tokens.filter(t=>words.has(t)).length})).filter(x=>x.score>0&&!list.includes(x.name)).sort((a,b)=>b.score-a.score||a.name.length-b.name.length).slice(0,3).map(x=>x.name);
+    const choices=list.map(missing=>{let found=search(missing,3);if(!found.length){const terms=analyse(missing).tokens;found=[...new Set(terms.flatMap(t=>search(t,3)))].slice(0,3)}return {missing,names:found}});
+    const close=[...new Set(choices.flatMap(c=>c.names))].slice(0,3);
     return {reply:(en?"Not in the reference table: ":"Absent de la table de référence : ")+list.join(", ")+".\n"+(close.length?(en?"Nearby references (choose one): ":"Références proches (à choisir) : ")+close.join(" ; ")+".\n":"")+
       (en?'Open “Search for a food” to choose a nearby reference, or add this food with its verified values. No estimate has been made.':
-      'Ouvre « Rechercher un aliment » pour choisir une référence proche, ou ajoute cet aliment avec ses valeurs vérifiées. Aucune estimation effectuée.'),actions:[]};
+      'Ouvre « Rechercher un aliment » pour choisir une référence proche, ou ajoute cet aliment avec ses valeurs vérifiées. Aucune estimation effectuée.'),actions:[],choices};
   }
+  function setCatalogue(rows){catalogue=new Map(rows.map(([code,name,kcal,p,c,f])=>[catalogueKey(name),{name,kcal,p,c,f,state:analyse(name).state==="r"?"raw":analyse(name).state==="c"?"cooked":"unspecified",role:"other",unit_g:0,portion_g:100,spoon_g:0}]))}
+  // Same normalization/filter/order as the food-search screen (no automatic substitution).
+  function search(query,limit=6){const key=fold(query),terms=key.match(/[a-z0-9]+/g)||[];if(!terms.length)return [];
+    return [...catalogue.values()].filter(f=>terms.every(t=>fold(f.name).includes(t))).sort((a,b)=>Number(fold(b.name).startsWith(key))-Number(fold(a.name).startsWith(key))||a.name.length-b.name.length).slice(0,limit).map(f=>f.name)}
   function referenceItems(items,opt={}){
     if(!Array.isArray(items)||!items.length)return null;
     const out=items.map(x=>x&&typeof x.name==="string"?recalcItem(x,opt):null);
@@ -348,11 +357,12 @@ export function createNutritionTable(ciqualRows=[]) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(opt.date||"")||String(text).length>600)return null;
     // un autre jour que la date donnée (« hier », « lundi »…) : au modèle de lire la date, jamais noté aujourd'hui par défaut
     if(/\b(hier|avant hier|yesterday|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|semaine derniere|last week)\b/.test(fold(text).replace(/['’`-]/g," ")))return null;
+    if(/[?]|\b(est ce|trop de|is it|too much)\b/.test(fold(text).replace(/-/g," ")))return null;
     const r=parseFoodText(text,{prefer:opt.prefer||"cooked"});if(!r.statement)return null;
     if(r.unknown.length)return missingProposal(r.unknown.map(x=>x.name),opt.locale);
     if(!r.items.length)return null;
     const items=strip(r.items),name=items.map(x=>x.name).join(", ").slice(0,300);
     return {reply:mealText(r.items,opt.locale),actions:[{type:"log_meal",label:`${name} · ${total(items).kcal} kcal`.slice(0,120),payload:{date:opt.date,name,items}}]};
   }
-  return {rows:ROWS,fold,analyse,find,compute,parseFoodText,recalcItem,total,fit,mealText,mealProposal,missingProposal,referenceItems,strip};
+  return {rows:ROWS,fold,analyse,find,compute,parseFoodText,recalcItem,total,fit,mealText,mealProposal,missingProposal,referenceItems,setCatalogue,search,strip};
 }

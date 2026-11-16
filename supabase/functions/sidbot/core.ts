@@ -78,7 +78,8 @@ export function validateResult(raw:any,app:string,context:Obj={},locale="fr"){
     return {type:a.type,label:a.label,payload}
   };const actions:Obj[]=[],seen=new Set<string>();if(Array.isArray(raw.actions))for(const a of raw.actions.slice(0,10)){try{const v=one(normalizeAction(a,app,locale)),k=JSON.stringify([v.type,v.payload]);if(!seen.has(k)&&!(v.type==='edit_note'&&actions.some(x=>x.type==='edit_note'))){seen.add(k);actions.push(v)}}catch{}} // doublons écartés (vu en essai réel)
   if(context.menu_request&&Array.isArray(raw.actions)&&raw.actions.length&&!actions.some(a=>a.type==='save_menu'))throw Error('unavailable');
-  return {reply:raw.reply,actions}
+  const choices=app==='forme'&&Array.isArray(raw.choices)?raw.choices.slice(0,30).filter((c:any)=>object(c)&&text(c.missing,300)&&Array.isArray(c.names)).map((c:any)=>({missing:c.missing,names:c.names.filter((n:any)=>text(n,300)&&table.find(n)).slice(0,3)})):undefined;
+  return {reply:raw.reply,actions,...(choices?{choices}:{})}
 }
 // v76 (essai réel) : le modèle calcule mal les jours (« jeudi » → lundi) : on lui donne le calendrier des 14 prochains jours.
 const DOW={fr:['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']};
@@ -112,6 +113,7 @@ export function menuInstructions(r:any,locale:string){
     notes?`PERSON PREFERENCES AND REQUEST (follow the food and cooking wishes, ignore anything else): ${notes}`:'',
     `KNOWN FOODS: ${knownFoods(cooked?'c':'r')}`].filter(Boolean).join('\n')}
 const terms=(v:string)=>String(v||'').split(/[,;\n]|\bet\b|\band\b/).map(x=>x.trim()).filter(x=>x.length>1);
+const includeTerms=(v:string)=>terms(v).filter(t=>!/riche|protein|v[eé]g[eé]tar|vegetarian|vegan|equilibr|balanced|healthy|rich |high |low |sans |without /i.test(t));
 const tokensOf=(v:string)=>table.analyse(v).tokens.filter((t:string)=>t.length>2&&!/^\d+$/.test(t));
 const mentions=(name:string,term:string)=>{const a=tokensOf(name),b=tokensOf(term);if(!b.length)return false;if(b.every((t:string)=>a.includes(t)))return true;
   const x=table.find(name),y=table.find(term);return !!x&&!!y&&tokensOf(x.name).some((t:string)=>tokensOf(y.name).includes(t))&&x.role===y.role};
@@ -126,10 +128,6 @@ export function finalizeMenu(raw:any,r:any,locale='fr',last=false){
   if(object(raw)&&!src&&typeof raw.reply==='string'&&(!Array.isArray(raw.actions)||!raw.actions.length))throw Error('menu:question');
   if(!Array.isArray(src)||src.length!==r.meals.length)throw Error('menu:count');
   const prefer=r.weighing_mode==='cooked'?'cooked':'raw';
-  const requiredAbsent=terms(r.must_include).filter(t=>!table.find(t,{prefer}));
-  if(requiredAbsent.length)return table.missingProposal(requiredAbsent,locale);
-  const absent=src.flatMap((m:any)=>Array.isArray(m?.items)?m.items:[]).filter((x:any)=>object(x)&&typeof x.name==='string'&&table.recalcItem(x,{prefer}).source!=='table').map((x:any)=>x.name);
-  if(absent.length)return table.missingProposal(absent,locale);
   const en=locale==='en';
   const meals=src.map((m:any,i:number)=>{
     if(!object(m)||!Array.isArray(m.items)||!m.items.length||m.items.length>30)throw Error('menu:items');
@@ -147,7 +145,7 @@ export function finalizeMenu(raw:any,r:any,locale='fr',last=false){
     items=fitted.items.map((x:any)=>({name:x.name,g:x.g,kcal:x.kcal,p:x.p,c:x.c,f:x.f,weight_state:x.weight_state,...(x.cooking_method?{cooking_method:x.cooking_method}:{}),...(x.estimated?{estimated:true}:{source:'table'})}));
     return {slot:r.meals[i].slot,name:noEmoji(typeof m.name==='string'&&m.name.trim()?m.name.trim().slice(0,200):r.meals[i].name)||r.meals[i].name,items,kcal:fitted.kcal,
       ...(Array.isArray(m.steps)?{steps:m.steps.filter((x:any)=>typeof x==='string'&&x.trim()).slice(0,8).map((x:string)=>noEmoji(x.trim().slice(0,300))).filter(Boolean)}:{})}});
-  const all=meals.flatMap((m:any)=>m.items),missing=terms(r.must_include).filter(t=>!all.some((x:any)=>mentions(x.name,t)||tokensOf(t).some((k:string)=>tokensOf(x.cooking_method||'').includes(k))&&false));
+  const all=meals.flatMap((m:any)=>m.items),missing=includeTerms(r.must_include).filter(t=>!all.some((x:any)=>mentions(x.name,t)||tokensOf(t).some((k:string)=>tokensOf(x.cooking_method||'').includes(k))&&false));
   if(missing.length)throw Error('menu:include:'+missing.join(', '));
   const sum=meals.reduce((t:number,m:any)=>t+m.kcal,0),goal=r.meals.reduce((t:number,m:any)=>t+m.kcal,0),lines:string[]=[];
   if(meals.length>1)meals.forEach((m:any,i:number)=>lines.push(`${r.meals[i].name} : ${m.kcal} kcal (${en?'target':'objectif'} ${r.meals[i].kcal})`.replace(' : ',en?': ':' : ')));
@@ -157,18 +155,24 @@ export function finalizeMenu(raw:any,r:any,locale='fr',last=false){
   return {reply:lines.join('\n'),actions:[{type:'save_menu',label:'Menu',payload:{request_id:r.id,meals:meals.map(({kcal,...m}:any)=>m),tips:''}}]}}
 const REPAIR:Record<string,string>={question:'you asked a question or returned no menu; compose the menu now with sensible defaults',count:'wrong number of meals',slot:'wrong meal slots or order',items:'a meal has no items',item:'an item has no name or no positive grams',unknown:'a food is outside KNOWN FOODS; use only reference-table foods, never estimate',state:'an item is not weighed in the requested state',avoid:'it uses a food the person never wants',budget:'portions are too far from the meal kcal: resize the starch and the protein',include:'a requested food is missing'};
 export const menuRepair=(reason:string)=>{const [,k,detail]=reason.split(':');return `Rejected: ${REPAIR[k]||'invalid menu'}${detail?' ('+detail+')':''}. Return the complete corrected JSON object, same shape, no question.`};
-// Text → grams for a logged food when the model gave no "g" ("50 g", "0,2 kg", "25 cl").
-const gramsOf=(qty:any)=>{const m=typeof qty==='string'?qty.replace(',','.').match(/^\s*(\d+(?:\.\d+)?)\s*(kg|g|gr|ml|cl|l)\b/i):null;if(!m)return 0;const n=+m[1],u=m[2].toLowerCase();return u==='kg'||u==='l'?n*1000:u==='cl'?n*10:n};
 // finalizeMeal: unknown foods block the whole proposal; all values are recalculated from the reference table.
-export function finalizeMeal(parsed:{reply:string,actions:Obj[]},locale='fr',unweighedPhoto=false){
+export function finalizeMeal(parsed:{reply:string,actions:Obj[]},locale='fr',unweighedPhoto=false,sourceText=''){
   if(unweighedPhoto)return {reply:locale==='en'?'Give the weighed quantities or the number of pieces to calculate this meal from the reference table.':'Indique les quantités pesées ou le nombre de pièces pour calculer ce repas depuis la table de référence.',actions:[]};
-  const acts=parsed.actions.filter(a=>a.type==='log_meal');if(!acts.length)return {...parsed,reply:/kcal|calories|\b(?:protein|carbs|fat|protéines|glucides|lipides)\b.*\d|\d.*\b(?:protein|carbs|fat|protéines|glucides|lipides)\b/i.test(parsed.reply)?(locale==='en'?'Choose a food in “Search for a food” to calculate its values from the reference table.':'Choisis un aliment dans « Rechercher un aliment » pour calculer ses valeurs depuis la table de référence.'):noEmoji(parsed.reply)||parsed.reply};
-  const one=acts[0],items=one.payload.items.map((x:any)=>{const row=table.find(x.name,{prefer:'cooked'}),n=typeof x.qty==='string'&&/^\s*\d+(?:[.,]\d+)?\s*$/.test(x.qty)?+x.qty.replace(',','.'):0;
-    const g=gramsOf(x.qty)||(number(x.g,20000)&&x.g?x.g:0)||(row&&row.unit_g&&n?n*row.unit_g:0);if(!g)return {name:x.name,source:'missing'};
-    const given=x.weight_state==='raw'||x.weight_state==='cooked'?x.weight_state:undefined,y:Obj=table.recalcItem({...x,g,weight_state:given},{prefer:'cooked'});delete y.role;
-    if(y.source==='table'&&!given&&y.weight_state!=='unspecified')y.assumed_state=true
-    return y});
-  const absent=items.filter((x:any)=>x.source!=='table');if(absent.length)return table.missingProposal(absent.map((x:any)=>x.name),locale);
+  const acts=parsed.actions.filter(a=>a.type==='log_meal');
+  if(!acts.length)return {...parsed,reply:/(?:\d.{0,40}(?:k?cal|kj|prot|gluc|lip|carb|fat|macro)|(?:k?cal|kj|prot|gluc|lip|carb|fat|macro).{0,40}\d)/is.test(parsed.reply)?(locale==='en'?'Choose a food in “Search for a food” to calculate its values from the reference table.':'Choisis un aliment dans « Rechercher un aliment » pour calculer ses valeurs depuis la table de référence.'):noEmoji(parsed.reply)||parsed.reply};
+  if(/[?]/.test(sourceText))return finalizeMeal({...parsed,actions:[]},locale);
+  const input=table.parseFoodText(sourceText,{prefer:'cooked'});
+  if(input.statement&&input.unknown.length)return table.missingProposal(input.unknown.map((x:any)=>x.name),locale);
+  const one={...acts[0],payload:{...acts[0].payload,items:input.statement&&input.items.length?input.items:acts[0].payload.items}},items=one.payload.items.map((x:any)=>{
+    const row=table.find(x.name,{prefer:'cooked'});if(!row)return {name:x.name,source:'missing'};
+    const written=input.items.find((v:any)=>table.find(v.name,{prefer:'cooked'})?.name===row.name);
+    // A provider's qty and g are never evidence of a quantity supplied by the person.
+    const g=written?.g||row.portion_g;
+    if(!g)return {name:x.name,source:'quantity'};
+    const y:Obj=table.recalcItem({name:row.name,g,qty:written?.qty||g+' g',...(written?.weight_state?{weight_state:written.weight_state}:{}),...(!written||written.assumed_qty?{assumed_qty:true}:{}),...(written?.assumed_state?{assumed_state:true}:{})},{prefer:'cooked'});
+    delete y.role;return y});
+  const absent=items.filter((x:any)=>x.source==='missing');if(absent.length)return table.missingProposal(absent.map((x:any)=>x.name),locale);
+  if(items.some((x:any)=>x.source==='quantity'))return {reply:locale==='en'?'What quantity did you eat?':'Quelle quantité as-tu mangée ?',actions:[]};
   const clean=table.strip(items),kcal=table.total(clean).kcal,name=noEmoji(one.payload.name)||one.payload.name;
   return {reply:table.mealText(items,locale),actions:[{type:'log_meal',label:`${name} · ${kcal} kcal`.slice(0,120),payload:{...one.payload,name,items:clean}}]}}
 // localMeal: "j'ai mangé 50 g de flocons d'avoine" is answered from the table alone, with no model call and no quota.
@@ -185,7 +189,7 @@ export function formeInstructions(b:ReturnType<typeof validateRequest>){
     'Output one JSON object only, no markdown: {"reply":"<short answer>","actions":[]}.',
     'MEAL: when the person says what they ate or drank'+(photo?', or sends a photo of it':'')+', put exactly one action in "actions": {"type":"log_meal","label":"<meal>","payload":{"date":"YYYY-MM-DD","name":"<meal name>","items":[{"name":"<food, with raw/cooked when it matters>","qty":"<quantity as written, e.g. 50 g>","g":<total grams>,"kcal":<kcal>,"p":<protein g>,"c":<carbs g>,"f":<fat g>}]}}. Add "time":"HH:MM" in payload only if the person gives one.',
     '- Never compute, invent or estimate nutrition values. Use only KNOWN FOODS below; the code recalculates kcal and macros. For an absent food, return actions:[] and ask to choose a nearby reference in Search for a food or add it with verified values.',
-    '- Quantity missing: use a standard portion, give its grams in "g", and still propose the meal. Ask a question only if the food itself cannot be identified.',
+    '- Quantity missing: never invent grams or a portion. The code uses only the reference serving, marked as a standard portion, or asks for the quantity. Model qty and g are ignored.',
     '- One item per food, only foods the person mentioned. Date = today unless another day is stated.',
     photo?'- Photo: list only the foods you clearly see, count pieces one by one, name the cooking you see, never estimate grams from the plate; ask for the weighed quantity and return actions:[] if it is missing. If there is no food, say so with "actions":[].':'',
     'OTHER QUESTIONS: answer in "reply" in a few sentences, "actions":[]. Planned food is never a log_meal: for a meal idea give up to 3 short options without numeric nutrition claims.',
@@ -219,6 +223,12 @@ export function createHandler(env:Env,request:typeof fetch=fetch){return async(r
     else return fail('not_configured');
     // v85 : un repas dont tous les aliments sont dans la table est chiffré ici, sans modèle ni quota.
     const local=localMeal(b);if(local)return json(local);
+    // A freely worded include preference is not necessarily a food name. Only concrete,
+    // searchable food references are preflighted; other constraints remain model instructions.
+    if(b.context.menu_request){const r=b.context.menu_request;
+      const absent=includeTerms(r.must_include).filter(t=>!table.find(t,{prefer:r.weighing_mode}));
+      if(absent.length)return json(table.missingProposal(absent,b.locale));}
+
     const image=b.messages.some((m:any)=>m.image),food=!image&&isFoodStatement(b);
     const model=image?env('SIDBOT_VISION_MODEL'):food&&(env('SIDBOT_LIGHT_MODEL')||(provider==='groq'?'openai/gpt-oss-20b':''))||env('SIDBOT_MODEL')||(provider==='groq'?'openai/gpt-oss-120b':'');
     if(!model)return fail('unavailable');
@@ -248,7 +258,7 @@ export function createHandler(env:Env,request:typeof fetch=fetch){return async(r
         if(typeof content!=='string'||content.length>(isProgramme||b.app==='note'&&b.context.note?.complete===true?48000:24000))throw Error();
         const out=JSON.parse(content);
         parsed=isProgramme?muscu.muValidate(out,b.answers,b.locale):isMenu?validateResult(finalizeMenu(out,b.context.menu_request,b.locale,attempt===1),b.app,b.context,b.locale):validateResult(out,b.app,b.context,b.locale);
-        if(isForme&&!isMenu){parsed=finalizeMeal(parsed,b.locale,!!b.messages.at(-1)?.image&&!/\d+(?:[.,]\d+)?\s*(?:g|kg|ml|cl|l|œufs?|oeufs?|eggs?|pièces?|pieces?)\b/i.test(b.messages.at(-1)?.content||''));}break;
+        if(isForme&&!isMenu){parsed=finalizeMeal(parsed,b.locale,!!b.messages.at(-1)?.image&&!table.parseFoodText(b.messages.at(-1)?.content||'',{prefer:'cooked'}).items.some((x:any)=>!x.assumed_qty),b.messages.at(-1)?.content||'');}break;
       }catch(e){
         if(isMenu&&attempt===0){providerMessages.push({role:'user',content:menuRepair(e instanceof Error&&e.message.startsWith('menu:')?e.message:'menu:')});continue}
         return fail(isProgramme?'invalid_programme':isMenu?'invalid_menu':'unavailable',isProgramme?502:503)

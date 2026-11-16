@@ -19,6 +19,7 @@ async function nuCall(kind,payload){payload=payload||{};
   if(!(await nuConsent()))throw new Error(L("Il faut ton accord pour utiliser Nutrition (données de santé)."));
   if(kind==="profil")return nuProfileLocal(payload.data||{});
   if(kind==="aliment"&&!payload.image&&String(payload.text||"").trim()){
+    try{await ciqualFoods()}catch{}
     const local=await nuLocalWeighed(payload.text);if(local)return local;
     const known=nuTableMeal(payload.text);if(known)return known; // v85 : aliments courants chiffrés par la table, sans question ni attente
     throw aiNeed(kind,payload)}

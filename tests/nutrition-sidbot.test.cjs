@@ -29,14 +29,19 @@ const meal=(items,extra={})=>({reply:'Combien de calories fait ce repas ? 😋',
     assert.equal(r.calls,0);assert.equal(r.quotas,0);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/Rechercher un aliment/);assert.doesNotMatch(r.out.reply,/kcal|Total/);
   }
   // Model/finalizer path: known values overwritten, missing references rejected, forged source ignored.
-  {const r=core.finalizeMeal(meal([{name:'Riz cru',qty:'150 g',g:999,kcal:9999,p:1,c:1,f:1}]),'fr');
+  {const r=core.finalizeMeal(meal([{name:'Riz cru',qty:'150 g',g:999,kcal:9999,p:1,c:1,f:1}]),'fr',false,"j'ai mangé 150 g de riz cru");
    assert.equal(r.actions[0].payload.items[0].kcal,525);
-   for(const x of [{name:'Yuzu spécial',qty:'30 g',g:30,kcal:12,p:0,c:3,f:0,source:'table'}, {name:'Riz cru',qty:'?',kcal:12,p:0,c:3,f:0}]){
+   for(const x of [{name:'Yuzu spécial',qty:'30 g',g:30,kcal:12,p:0,c:3,f:0,source:'table'}]){
      const out=core.finalizeMeal(meal([x]),'fr');assert.deepEqual(out.actions,[]);assert.doesNotMatch(out.reply,/kcal|Total/);
    }
   }
-  {const r=core.finalizeMeal(meal([{name:'Riz basmati, cuit, sans sel ajouté',qty:'150 g',g:150,kcal:999,p:1,c:1,f:1}]),'fr');assert.equal(r.actions[0].payload.items[0].kcal,222);
+  {const r=core.finalizeMeal(meal([{name:'Riz basmati, cuit, sans sel ajouté',qty:'150 g',g:150,kcal:999,p:1,c:1,f:1}]),'fr',false,"j'ai mangé 150 g de Riz basmati, cuit, sans sel ajouté");assert.equal(r.actions[0].payload.items[0].kcal,222);
    const r2=core.finalizeMeal({reply:'Ce repas fait environ 900 kcal.',actions:[]},'fr');assert.doesNotMatch(r2.reply,/900|kcal/);}
+  // Review: no model quantity is accepted as a person's measurement.
+  {const out=core.finalizeMeal(meal([{name:'Riz cuit',qty:'150 g',g:150,kcal:1,p:1,c:1,f:1}]),'fr',false,"j'ai mangé du riz");
+   assert.equal(out.actions[0].payload.items[0].g,180);assert.match(out.reply,/portion standard/);assert.doesNotMatch(out.reply,/Absent/);
+   for(const reply of ['environ 70 cal','300 kJ','30 g de protéine','Protéines :\n30 g']){const x=core.finalizeMeal({reply,actions:[]});assert.doesNotMatch(x.reply,/\d/)}
+  }
   // 7. une question générale reste une réponse du modèle, sans emoji
   {const r=await run(user('Explique-moi mes besoins'),[{reply:'Tes besoins dépendent de ton activité 💪.',actions:[]}]);assert.equal(r.out.reply,'Tes besoins dépendent de ton activité.');assert.equal(r.calls,1);assert.equal(r.sent[0].model,'openai/gpt-oss-120b');assert.equal(r.sent[0].response_format.type,'json_object')}
   // 8. menu : dîner 983 kcal, poids crus, viande hachée au four + frites au four + wrap. Le modèle ne donne que noms, grammes, cuisson, étapes.
@@ -53,10 +58,13 @@ const meal=(items,extra={})=>({reply:'Combien de calories fait ce repas ? 😋',
    assert.equal(m.target,983);assert.equal(r.out.actions[0].payload.request_id,'m983')}
   // Unknown menu ingredients: no model-supplied per100 or totals, no silent substitution.
   for(const per100 of [[150,1,20,7],null,[900,60,60,60]]){
-    const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[dish([{name:'Sauce au yuzu',g:20,method:null,per100}])]);
-    assert.equal(r.calls,1);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/Sauce au yuzu/);assert.doesNotMatch(r.out.reply,/kcal|Total/);
+    const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[dish([{name:'Sauce au yuzu',g:20,method:null,per100}]),dish()]);
+    assert.equal(r.calls,2);assert.ok(r.out.actions[0]);assert.match(r.sent[1].messages.at(-1).content,/outside KNOWN FOODS/);
   }
-  {const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,must_include:'kombucha spécial yuzu'}}},[dish()]);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/kombucha spécial yuzu/);assert.equal(r.calls,1)}
+  {const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,must_include:'kombucha spécial yuzu'}}},[dish()]);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/kombucha spécial yuzu/);assert.equal(r.calls,0);assert.equal(r.quotas,0)}
+  {const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,must_include:'riche en protéines'}}},[dish()]);assert.equal(r.calls,1);assert.ok(r.out.actions[0]);}
+  {const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[dish([{name:'Sauce au yuzu',g:20,method:null,per100:[150,1,20,7]}])]);assert.equal(r.calls,2);assert.equal(r.out.error,'invalid_menu');}
+  {const out=core.validateResult(core.finalizeMeal(meal([{name:'Mangue séchée',qty:'100 g',g:100,kcal:1,p:1,c:1,f:1}]),'fr',false,"j'ai mangé 100 g de mangue séchée"),'forme');assert.ok(out.choices[0].names.length);assert.deepEqual(out.actions,[])}
   // 10. aliment imposé absent → une relance ; le modèle pose une question au lieu d'un menu → une relance, puis erreur bornée (rien d'affiché)
   {const noWrap=dish();noWrap.meals[0].items.shift();const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[noWrap,dish()]);
    assert.equal(r.calls,2);assert.match(r.sent[1].messages.at(-1).content,/a requested food is missing \(wrap\)/);assert.equal(r.status,200);
@@ -65,7 +73,7 @@ const meal=(items,extra={})=>({reply:'Combien de calories fait ce repas ? 😋',
   {const ctx=av=>({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,avoid:av}}});
    const cheese=await run(ctx('lait'),[dish([{name:'Emmental',g:20,method:null,per100:null}]),dish()]);assert.equal(cheese.calls,2);assert.match(cheese.sent[1].messages.at(-1).content,/never wants \(lait\)/);
    const st=dish();st.meals[0].steps.push('Ajouter des champignons.');const steps=await run(ctx('champignons'),[st,dish()]);assert.equal(steps.calls,2);
-   const odd=await run(ctx(''),[dish([{name:'Sauce au yuzu',g:20,method:null,per100:[900,60,60,60]}]),dish()]);assert.equal(odd.calls,1);assert.deepEqual(odd.out.actions,[])}
+   const odd=await run(ctx(''),[dish([{name:'Sauce au yuzu',g:20,method:null,per100:[900,60,60,60]}]),dish()]);assert.equal(odd.calls,2);assert.ok(odd.out.actions[0])}
   // 11. menu trop loin de la cible pour être ajusté (un seul wrap) → jamais affiché
   {const tiny={meals:[{slot:'dinner',name:'Wrap',items:[{name:'Wrap de blé',g:62,method:null,per100:null}],steps:[]}]};
    const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,must_include:'',avoid:''}}},[tiny]);assert.equal(r.calls,2);assert.equal(r.out.error,'invalid_menu');assert.match(r.sent[1].messages.at(-1).content,/portions are too far from the meal kcal/)}

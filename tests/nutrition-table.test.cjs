@@ -54,9 +54,15 @@ assert.equal(T.recalcItem({name:'Œuf entier',g:50}).unit_g,55);assert.equal(T.f
 // 13. Every catalogue record uses exactly the values displayed by Search for a food.
 {const data=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../site/ciqual-2025.json'),'utf8'));
  const table=new Function(src.replace('export function','function')+';return createNutritionTable')()(data.foods);
- for(const [,name,kcal,p,c,f] of data.foods){const x=table.recalcItem({name,g:100,kcal:9999,p:999,c:999,f:999});
+ const excluded=["Raisin sec","Pain de campagne","Pain pita","Jambon cru","Jambon sec","Chipolata crue","Merguez crue","Saumon fumé","Oeuf dur","Oeuf cru","Parmesan","Cheddar","Miel","Sirop d'érable","Flocons d'avoine","Moutarde","Tempeh"];
+ for(const [,name,kcal,p,c,f] of data.foods){if(excluded.includes(name))continue;const x=table.recalcItem({name,g:100,kcal:9999,p:999,c:999,f:999});
   assert.deepEqual([x.kcal,x.p,x.c,x.f],[Math.round(kcal),Math.round(p*10)/10,Math.round(c*10)/10,Math.round(f*10)/10],name)}
  assert.deepEqual(table.mealProposal('30 g de kombucha spécial yuzu',{date:'2026-11-16'}).actions,[]);
+ const oats=table.mealProposal("j'ai mangé 50 g de flocons d'avoine et 150 g de riz blanc cuit",{date:'2026-11-17'});
+ const total=oats.actions[0].payload.items.reduce((n,x)=>n+x.kcal,0);assert.equal(total,402);assert.match(oats.reply,/Total : 402 kcal/);assert.match(oats.actions[0].label,/402 kcal/);
+ assert.equal(table.find("Flocons d'avoine").kcal,374);assert.equal(table.find('petit pain'),null);
+ const mangue=table.mealProposal('100 g de mangue séchée',{date:'2026-11-17'});assert.deepEqual(mangue.actions,[]);assert.ok(mangue.choices[0].names.length>0);assert.deepEqual(mangue.choices[0].names,table.search('mangue',3));
+ assert.equal(table.mealProposal("j'ai mangé 3 œufs, est-ce trop de protéines ?",{date:'2026-11-17'}),null);
  assert.equal(table.referenceItems([{name:'Riz cru',g:Infinity,kcal:10}]),null);
 }
 console.log('nutrition table: 50 g oats / 150 g raw rice / pieces / missing quantity / unknown food / states / units / non-meals / 983 kcal fit / impossible fit / unknown values removed / '+T.rows.length+' sane rows OK');

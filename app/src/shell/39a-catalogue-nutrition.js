@@ -6,18 +6,14 @@ function ciqualFoods(){
   return ciqualRequest||(ciqualRequest=fetch("./ciqual-2025.json").then(response=>{
     if(!response.ok)throw new Error("Ciqual");
     return response.json();
-  }).then(data=>data.foods.map(([code,name,kcal,p,c,f])=>({
+  }).then(data=>{nutritionTable.setCatalogue(data.foods);return data.foods.map(([code,name,kcal,p,c,f])=>({
     code,name,kcal,p,c,f,weight_state:nutritionMenu.inferState(name),basis:"100g",source:CIQUAL_SOURCE,key:nz(name).replace(/œ/g,"oe")
-  }))).catch(error=>{ciqualRequest=null;throw error}));
+  }))}).catch(error=>{ciqualRequest=null;throw error}));
 }
 
 async function ciqualSearch(query){
-  const key=nz(query).replace(/œ/g,"oe"),terms=key.match(/[a-z0-9]+/g)||[];
-  if(!terms.length)return [];
-  const foods=await ciqualFoods();
-  return foods.filter(food=>terms.every(term=>food.key.includes(term)))
-    .sort((a,b)=>Number(b.key.startsWith(key))-Number(a.key.startsWith(key))||a.name.length-b.name.length)
-    .slice(0,6);
+  const foods=await ciqualFoods(),names=nutritionTable.search(query);
+  return names.map(name=>foods.find(f=>f.name===name)).filter(Boolean);
 }
 
 async function offCatalog(body){

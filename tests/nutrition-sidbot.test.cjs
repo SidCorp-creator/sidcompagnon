@@ -23,24 +23,20 @@ const meal=(items,extra={})=>({reply:'Combien de calories fait ce repas ? 😋',
   {const r=await run(user("J'ai mangé : 150 g de riz cru"),[{reply:'x',actions:[]}]);assert.equal(r.calls,0);assert.deepEqual([r.out.actions[0].payload.items[0].name,r.out.actions[0].payload.items[0].kcal],['Riz blanc cru',525])}
   // 3. quantité absente : portion standard, dite, sans question
   {const r=await run(user("j'ai mangé une banane et du riz"),[{reply:'x',actions:[]}]);assert.equal(r.calls,0);assert.match(r.out.reply,/portion standard retenue : Riz blanc cuit \(180 g\)/);assert.equal(r.out.actions[0].payload.items.length,2)}
-  // 4. aliment inconnu : le modèle léger estime, c'est marqué « estimé », et sa question est remplacée par la réponse du code
-  {const r=await run(user("j'ai mangé 30 g de kombucha de yuzu"),[meal([{name:'Kombucha de yuzu',qty:'30 g',g:30,kcal:12,p:0,c:3,f:0,unit_g:0}])]);
-   assert.equal(r.calls,1);assert.equal(r.quotas,1);assert.equal(r.sent[0].model,'openai/gpt-oss-20b','modèle le moins cher pour un aliment simple');assert.equal(r.sent[0].reasoning_effort,'low');
-   const x=r.out.actions[0].payload.items[0];assert.equal(x.estimated,true);assert.equal(x.kcal,12);assert.equal(x.unit_g,undefined,'unit_g:0 ne fait plus rejeter la proposition');
-   assert.equal(r.out.reply,"Total : 12 kcal · P 0 g · G 3 g · L 0 g\nEstimé : Kombucha de yuzu.\nJe l'enregistre ?");assert.doesNotMatch(r.out.reply+r.out.actions[0].label,EMOJI);
-   const sys=r.sent[0].messages[0].content;assert.match(sys,/NEVER ask the person for calories, macros or a label/);assert.match(sys,/Quantity missing: use a standard portion/);assert.match(sys,/No emoji/);
-   assert.doesNotMatch(sys,/ask one short question|Do not invent stored facts/);assert.ok(sys.length<2200,'prompt court ('+sys.length+' caractères)')}
-  // 5. valeurs fausses du modèle pour un aliment connu : remplacées par la table (vérification côté code)
-  {const r=await run(user("ce midi j'ai mangé 150 g de riz cru avec une sauce maison au yuzu"),[meal([{name:'Riz cru',qty:'150 g',g:150,kcal:9999,p:1,c:1,f:1},{name:'Sauce maison au yuzu',qty:'20 g',g:20,kcal:40,p:0,c:5,f:2}])]);
-   const [riz,sauce]=r.out.actions[0].payload.items;assert.deepEqual([riz.name,riz.kcal,riz.p,riz.source,riz.estimated],['Riz blanc cru',525,10.5,'table',undefined]);assert.equal(sauce.estimated,true);
-   assert.match(r.out.reply,/^Total : 565 kcal/);assert.equal(r.out.actions[0].label,'Repas · 565 kcal')}
-  // 6. grammes absents mais quantité lisible (« 200 g ») : recalculé quand même
-  {const r=await run(user("j'ai mangé 200 g de pâtes cuites à la sauce yuzu"),[meal([{name:'Pâtes cuites',qty:'200 g',kcal:1,p:1,c:1,f:1}])]);assert.equal(r.out.actions[0].payload.items[0].kcal,334)}
-  // 6 bis. la quantité écrite par la personne prime sur un « g » contradictoire ; pièces d'un aliment connu converties ; question sur les calories → une relance
-  {const r=await run(user("j'ai mangé 100 g de riz cuit sauce yuzu"),[meal([{name:'Riz blanc cuit',qty:'100 g',g:200,kcal:1,p:1,c:1,f:1}])]);assert.equal(r.out.actions[0].payload.items[0].kcal,143);
-   const e=await run(user("j'ai mangé 2 œufs sauce yuzu"),[meal([{name:'Œuf entier',qty:'2',kcal:1,p:1,c:1,f:1}])]);assert.equal(e.out.actions[0].payload.items[0].kcal,154);
-   const q=await run(user("j'ai mangé 30 g de kombucha de yuzu"),[{reply:'Combien de calories ?',actions:[]},meal([{name:'Kombucha de yuzu',qty:'30 g',g:30,kcal:12,p:0,c:3,f:0}])]);
-   assert.equal(q.calls,2);assert.equal(q.quotas,1);assert.match(q.sent[1].messages.at(-1).content,/no log_meal action.*No question/);assert.match(q.out.reply,/^Total : 12 kcal/)}
+  // Unknown and mixed meals block locally: no model, quota, partial totals or save action.
+  for(const text of ["j'ai mangé 30 g de kombucha de yuzu","ce midi j'ai mangé 150 g de riz cru avec une sauce maison au yuzu"]){
+    const r=await run(user(text),[meal([{name:'Kombucha de yuzu',qty:'30 g',g:30,kcal:12,p:0,c:3,f:0}])]);
+    assert.equal(r.calls,0);assert.equal(r.quotas,0);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/Rechercher un aliment/);assert.doesNotMatch(r.out.reply,/kcal|Total/);
+  }
+  // Model/finalizer path: known values overwritten, missing references rejected, forged source ignored.
+  {const r=core.finalizeMeal(meal([{name:'Riz cru',qty:'150 g',g:999,kcal:9999,p:1,c:1,f:1}]),'fr');
+   assert.equal(r.actions[0].payload.items[0].kcal,525);
+   for(const x of [{name:'Yuzu spécial',qty:'30 g',g:30,kcal:12,p:0,c:3,f:0,source:'table'}, {name:'Riz cru',qty:'?',kcal:12,p:0,c:3,f:0}]){
+     const out=core.finalizeMeal(meal([x]),'fr');assert.deepEqual(out.actions,[]);assert.doesNotMatch(out.reply,/kcal|Total/);
+   }
+  }
+  {const r=core.finalizeMeal(meal([{name:'Riz basmati, cuit, sans sel ajouté',qty:'150 g',g:150,kcal:999,p:1,c:1,f:1}]),'fr');assert.equal(r.actions[0].payload.items[0].kcal,222);
+   const r2=core.finalizeMeal({reply:'Ce repas fait environ 900 kcal.',actions:[]},'fr');assert.doesNotMatch(r2.reply,/900|kcal/);}
   // 7. une question générale reste une réponse du modèle, sans emoji
   {const r=await run(user('Explique-moi mes besoins'),[{reply:'Tes besoins dépendent de ton activité 💪.',actions:[]}]);assert.equal(r.out.reply,'Tes besoins dépendent de ton activité.');assert.equal(r.calls,1);assert.equal(r.sent[0].model,'openai/gpt-oss-120b');assert.equal(r.sent[0].response_format.type,'json_object')}
   // 8. menu : dîner 983 kcal, poids crus, viande hachée au four + frites au four + wrap. Le modèle ne donne que noms, grammes, cuisson, étapes.
@@ -55,11 +51,12 @@ const meal=(items,extra={})=>({reply:'Combien de calories fait ce repas ? 😋',
    assert.deepEqual(m.items.map(x=>x.name),['Wrap de blé','Bœuf haché 5 % MG cru','Frites surgelées pour four, crues',"Huile d'olive"]);assert.equal(m.items[0].g,62);assert.ok(m.items.every(x=>x.source==='table'&&x.g>0&&['kcal','p','c','f'].every(k=>typeof x[k]==='number')));
    assert.deepEqual(m.items.map(x=>x.weight_state),['unspecified','raw','raw','unspecified']);assert.equal(m.items[1].cooking_method,'au four');assert.equal(m.steps.length,3);assert.doesNotMatch(m.name,EMOJI);
    assert.equal(m.target,983);assert.equal(r.out.actions[0].payload.request_id,'m983')}
-  // 9. aliment hors table dans un menu : per100 du modèle, marqué estimé et annoncé ; sans per100 valide → une relance
-  {const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[dish([{name:'Sauce au yuzu',g:20,method:null,per100:[150,1,20,7]}])]);
-   assert.match(r.out.reply,/\nValeurs estimées : Sauce au yuzu\.\n/);assert.equal(r.out.actions[0].payload.meals[0].items.at(-1).estimated,true);
-   const r2=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[dish([{name:'Sauce au yuzu',g:20,method:null,per100:null}]),dish()]);
-   assert.equal(r2.calls,2);assert.equal(r2.quotas,1);assert.match(r2.sent[1].messages.at(-1).content,/^Rejected: a food outside KNOWN FOODS has no valid "per100"/);assert.equal(r2.status,200)}
+  // Unknown menu ingredients: no model-supplied per100 or totals, no silent substitution.
+  for(const per100 of [[150,1,20,7],null,[900,60,60,60]]){
+    const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[dish([{name:'Sauce au yuzu',g:20,method:null,per100}])]);
+    assert.equal(r.calls,1);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/Sauce au yuzu/);assert.doesNotMatch(r.out.reply,/kcal|Total/);
+  }
+  {const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,must_include:'kombucha spécial yuzu'}}},[dish()]);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/kombucha spécial yuzu/);assert.equal(r.calls,1)}
   // 10. aliment imposé absent → une relance ; le modèle pose une question au lieu d'un menu → une relance, puis erreur bornée (rien d'affiché)
   {const noWrap=dish();noWrap.meals[0].items.shift();const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[noWrap,dish()]);
    assert.equal(r.calls,2);assert.match(r.sent[1].messages.at(-1).content,/a requested food is missing \(wrap\)/);assert.equal(r.status,200);
@@ -68,7 +65,7 @@ const meal=(items,extra={})=>({reply:'Combien de calories fait ce repas ? 😋',
   {const ctx=av=>({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,avoid:av}}});
    const cheese=await run(ctx('lait'),[dish([{name:'Emmental',g:20,method:null,per100:null}]),dish()]);assert.equal(cheese.calls,2);assert.match(cheese.sent[1].messages.at(-1).content,/never wants \(lait\)/);
    const st=dish();st.meals[0].steps.push('Ajouter des champignons.');const steps=await run(ctx('champignons'),[st,dish()]);assert.equal(steps.calls,2);
-   const odd=await run(ctx(''),[dish([{name:'Sauce au yuzu',g:20,method:null,per100:[900,60,60,60]}]),dish()]);assert.equal(odd.calls,2)}
+   const odd=await run(ctx(''),[dish([{name:'Sauce au yuzu',g:20,method:null,per100:[900,60,60,60]}]),dish()]);assert.equal(odd.calls,1);assert.deepEqual(odd.out.actions,[])}
   // 11. menu trop loin de la cible pour être ajusté (un seul wrap) → jamais affiché
   {const tiny={meals:[{slot:'dinner',name:'Wrap',items:[{name:'Wrap de blé',g:62,method:null,per100:null}],steps:[]}]};
    const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:{...request,must_include:'',avoid:''}}},[tiny]);assert.equal(r.calls,2);assert.equal(r.out.error,'invalid_menu');assert.match(r.sent[1].messages.at(-1).content,/portions are too far from the meal kcal/)}
@@ -80,9 +77,9 @@ const meal=(items,extra={})=>({reply:'Combien de calories fait ce repas ? 😋',
    assert.equal(r.out.reply,`Déjeuner : ${sums[0]} kcal (objectif 600)\nDîner : ${sums[1]} kcal (objectif 800)\nTotal : ${sums[0]+sums[1]} kcal (objectif 1400)\nJe l'enregistre ?`)}
   // 13. Groq refuse le schéma strict (400) : une seule bascule sur le mode JSON simple, sans consommer la relance
   {const r=await run({task:'menu',...user('Dîner'),context:{today:'2026-11-13',menu_request:request}},[400,dish()]);assert.equal(r.status,200);assert.equal(r.calls,2);assert.equal(r.sent[1].response_format.type,'json_object');assert.equal(r.sent[1].reasoning_effort,undefined)}
-  // 14. photo : même vérification par la table, une seule proposition
+  // 14. photo sans quantité fournie : jamais de grammage estimé ni de proposition chiffrée
   {const img='data:image/jpeg;base64,'+Buffer.from('x').toString('base64');const cfg=config.SIDBOT_VISION_MODEL;config.SIDBOT_VISION_MODEL='vision-test';
    const r=await run({messages:[{role:'user',content:'Voici la photo de mon assiette : estime ce que j\'ai mangé.',image:img}]},[meal([{name:'Œuf au plat',qty:'2',g:100,kcal:50,p:1,c:1,f:1}])]);config.SIDBOT_VISION_MODEL=cfg;
-   assert.equal(r.sent[0].model,'vision-test');assert.match(r.sent[0].messages[0].content,/Photo: list only the foods you clearly see/);assert.equal(r.out.actions[0].payload.items[0].kcal,196)}
-  console.log('nutrition sidbot: oats without model or quota / raw rice / missing quantity / unknown food estimated on light model / wrong values corrected / menu 983 raw fitted, strict schema, include+avoid, estimates, repair once, bounded error / two meals / strict fallback / photo OK');
+   assert.equal(r.sent[0].model,'vision-test');assert.match(r.sent[0].messages[0].content,/Photo: list only the foods you clearly see/);assert.deepEqual(r.out.actions,[]);assert.match(r.out.reply,/quantités pesées/);assert.doesNotMatch(r.out.reply,/kcal/)}
+  console.log('nutrition sidbot: oats without model or quota / raw rice / missing quantity / unknown food blocked without model / wrong values corrected / menu 983 raw fitted, strict schema, include+avoid, no estimates, repair once, bounded error / two meals / strict fallback / photo OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

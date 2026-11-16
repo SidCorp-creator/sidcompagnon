@@ -21,9 +21,7 @@ async function nuCall(kind,payload){payload=payload||{};
   if(kind==="aliment"&&!payload.image&&String(payload.text||"").trim()){
     const local=await nuLocalWeighed(payload.text);if(local)return local;
     const known=nuTableMeal(payload.text);if(known)return known; // v85 : aliments courants chiffrés par la table, sans question ni attente
-    if(!navigator.onLine)throw new Error(L("Pas de connexion internet"));
-    const j=await api("/functions/v1/nutrition",{method:"POST",token:await token(),body:{kind,lang:LANG,text:payload.text}});
-    if(j&&j.result){j.result._src="memory";return j.result}}
+    throw aiNeed(kind,payload)}
   throw aiNeed(kind,payload)}
 // v85 : « 50 g de flocons d'avoine », « 2 œufs et une banane » → résultat direct depuis la table de référence (même calcul que Sid'Bot)
 function nuTableMeal(text){
@@ -64,7 +62,7 @@ function aiPrompt(kind,p){const d=(p&&p.data)||{};
 function nuDayNote(){if(nuDay>=iso(today()))return "";const d=parse(nuDay),txt=`${DOWL[d.getDay()]} ${d.getDate()} ${MOL[d.getMonth()].toLowerCase()}`;
   return T3(` C'était le ${txt} : note-le à la date ${nuDay} (pas aujourd'hui).`,` It was on ${nuDay}: log it on that date (not today).`)}
 function aiPrompt0(kind,p){const d=(p&&p.data)||{};
-  if(kind==="aliment"&&p.image)return T3("Voici la photo de mon assiette : estime ce que j'ai mangé.","Here is a photo of my plate: estimate what I ate.");
+  if(kind==="aliment"&&p.image)return T3("Voici la photo de mon assiette : identifie les aliments sans estimer les quantités ni les valeurs.","Here is a photo of my plate: identify foods without estimating quantities or values.");
   if(kind==="aliment")return T3(`J'ai mangé : ${p.text}`,`I ate: ${p.text}`);
   if(kind==="menu"&&p.menuRequest)return nutritionMenu.prompt(p.menuRequest,LANG==="en");
   if(kind==="recette"){const f=(d.foods||[]).map(x=>`${x.food}${x.grams?` ${x.grams} g`:""}`).join(", ");
@@ -438,7 +436,8 @@ function nuLogFromBot(p){
     p.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)||typeof p.name!=="string"||!p.name.trim()||!Array.isArray(p.items)||!p.items.length||p.items.length>30)return false;
   if(!p.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&typeof x.qty==="string"&&["kcal","p","c","f"].every(k=>typeof x[k]==="number"&&isFinite(x[k])&&x[k]>=0&&x[k]<=20000)&&
     (x.g===undefined||typeof x.g==="number"&&isFinite(x.g)&&x.g>=0&&x.g<=20000)&&(x.unit_g===undefined||typeof x.unit_g==="number"&&isFinite(x.unit_g)&&x.unit_g>0&&x.unit_g<=20000)))return false;
-  const previous=nuDay;try{nuDay=p.date;nuAddItems(p.items.map(x=>({name:x.name.slice(0,300),qty:x.qty.slice(0,120),kcal:x.kcal,p:x.p,c:x.c,f:x.f,
+  const refs=nutritionTable.referenceItems(p.items);if(!refs)return false;
+  const previous=nuDay;try{nuDay=p.date;nuAddItems(refs.map(x=>({name:x.name.slice(0,300),qty:x.qty.slice(0,120),kcal:x.kcal,p:x.p,c:x.c,f:x.f,
     ...nutritionMenu.weightMeta(x),...(x.g!==undefined?{g:x.g}:{}),...(x.unit_g!==undefined?{unit_g:x.unit_g}:{}),...(typeof x.unit_label==="string"?{unit_label:x.unit_label.slice(0,160)}:{})})),p.time,{name:p.name.slice(0,300)})}
   finally{nuDay=previous}renderNutri();return true
 }

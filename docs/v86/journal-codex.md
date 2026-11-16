@@ -1,0 +1,9 @@
+# v86 — Codex — point 2
+
+### 2026-11-17 — Nutrition de référence
+Décision : repas/menu inconnus → noms proches à choisir ou demande d'ajout, aucune valeur estimée, aucun enregistrement partiel ; photo sans quantité → demande de quantité. Les portions standard déjà présentes dans les fiches restent explicites.
+Contrat : `recalcItem` efface les chiffres/source forgés des inconnus ; `referenceItems` recalcule avant affichage/validation et avant sauvegarde. Les noms exacts des 3006 fiches Ciqual utilisent les valeurs du catalogue « Rechercher un aliment » ; les 189 fiches/alias existants restent disponibles (dont avoine fixée par Sid).
+Fichiers : `32-sidbot`, `39-nutrition`, `40-vues-semaine-mois-annee` (nuSaveMenu seulement), `_shared/nutrition-table.js`, `sidbot/core.ts`, adaptateur `39c` ; `build-muscu-engine.mjs` recopie Ciqual en `_shared/nutrition-ciqual.json` et dans l'adaptateur client, sans construire site/app.js.
+Preuves : `node tests/nutrition-{table,sidbot,menu,mcp}.test.cjs` (chacun exécuté) OK ; `node tests/sidbot-serveur.test.cjs` OK ; `node app/scripts/build-muscu-engine.mjs --check` OK ; `./app/node_modules/.bin/tsc -p app/tsconfig.shell.json --noEmit` OK. Les 3006 fiches sont comparées au catalogue dans nutrition-table.
+Preuves navigateur : `LD_LIBRARY_PATH=/home/sidki/.local/share/refonte-libs/usr/lib/x86_64-linux-gnu node tests/nutrition-v86.test.cjs` OK : vraies fonctions sources dans Chromium, 320/390/1280 clair/sombre ; ce test est ajouté à tests/run.cjs. Ce n'est pas un parcours complet dans l'app assemblée.
+Prochaine étape (Claude) : relire/cherry-pick, construire le bundle, exécuter `node tests/run.cjs` + parcours/captures app. Ici cette commande s'arrête sur le contrôle attendu « site/app.js ne correspond pas à app/src/shell » ; aucun build site/app.js, push, déploiement ou modification de données. Changelog Supabase consulté le 16/11 : https://supabase.com/changelog.md ; aucun changement API/SDK.

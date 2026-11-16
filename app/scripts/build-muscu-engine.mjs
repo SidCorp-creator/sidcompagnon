@@ -18,6 +18,8 @@ const nutritionShell='// @ts-nocheck\n// Generated: edit supabase/functions/_sha
 if(process.argv.includes('--check')){if(read('app/src/shell/39b-menu-contrat.js')!==nutritionShell)throw Error('Stale nutrition contract')}else writeFileSync(new URL('app/src/shell/39b-menu-contrat.js',root),nutritionShell);
 
 // v85 : table nutritionnelle de référence et calculs (même source que la fonction Edge sidbot)
+const ciqual=read('site/ciqual-2025.json');
+if(process.argv.includes('--check')){if(read('supabase/functions/_shared/nutrition-ciqual.json')!==ciqual)throw Error('Stale Ciqual catalogue')}else writeFileSync(new URL('supabase/functions/_shared/nutrition-ciqual.json',root),ciqual);
 const nutritionTable=read('supabase/functions/_shared/nutrition-table.js');
-const tableShell='// @ts-nocheck\n// Generated: edit supabase/functions/_shared/nutrition-table.js.\n'+nutritionTable.replace('export function createNutritionTable','function createNutritionTable')+'\nconst nutritionTable=createNutritionTable();\n';
+const tableShell='// @ts-nocheck\n// Generated: edit supabase/functions/_shared/nutrition-table.js.\n'+nutritionTable.replace('export function createNutritionTable','function createNutritionTable')+'\nconst nutritionTable=createNutritionTable('+JSON.stringify(JSON.parse(ciqual).foods)+');\n';
 if(process.argv.includes('--check')){if(read('app/src/shell/39c-table-nutrition.js')!==tableShell)throw Error('Stale nutrition table')}else writeFileSync(new URL('app/src/shell/39c-table-nutrition.js',root),tableShell);

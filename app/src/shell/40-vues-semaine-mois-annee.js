@@ -266,7 +266,7 @@ async function genMeals(slots,kcals){
   throw aiNeed("menu",{menuRequest:request});
 }
 function nuSaveMenu(p){
-  try{const n=NU(),r=n.menuRequest;if(!r)return false;const g=nutritionMenu.menu(p,r),at=new Date().toISOString();
+  try{const n=NU(),r=n.menuRequest;if(!r)return false;const meals=p.meals.map(m=>{const items=nutritionTable.referenceItems(m.items,{prefer:r.weighing_mode});if(!items)throw Error("reference");return {...m,items}});const g=nutritionMenu.menu({...p,meals},r),at=new Date().toISOString();
     if(r.budget_kind!=="meal"||!n.menu?.meals)n.menu={meals:g.meals,tips:g.tips,at};
     else{for(const m of g.meals){const i=n.menu.meals.findIndex(x=>x.slot===m.slot);if(i<0)n.menu.meals.push(m);else n.menu.meals[i]=m}n.menu.at=at;n.menu.tips=g.tips}
     delete n.menuRequest;mpWipe(nuMP());n.upd=Date.now();save();renderNuMenu();return true;

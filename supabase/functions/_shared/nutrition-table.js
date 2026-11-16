@@ -2,7 +2,7 @@
 // Values per 100 g of edible food. Base: Ciqual 2025 (Anses) where a matching entry exists, USDA FoodData Central otherwise.
 // Row: [name, aliases "a|b", state (r = raw/dry before cooking, c = cooked, "" = eaten as is), kcal, protein, carbs, fat, role, unit g, standard portion g, spoon g].
 // role: starch | protein | fat | veg | fruit | dairy | sauce | sweet | other. unit g: mass of one piece (0 = none). spoon g: one tablespoon (0 = n/a).
-export function createNutritionTable() {
+export function createNutritionTable(ciqualRows=[]) {
   const ROWS=[
     // céréales et féculents
     ["Flocons d'avoine","flocon avoine|avoine|oat|rolled oat|oatmeal","",374,13.4,60,7,"starch",0,40,10],
@@ -223,8 +223,12 @@ export function createNutritionTable() {
   }
   const INDEX=ROWS.map((r,i)=>({i,name:r[0],state:r[2],n:[r[3],r[4],r[5],r[6]],role:r[7],unit:r[8],portion:r[9],spoon:r[10],
     alias:[...new Set(r[1].split("|").concat([r[0]]).map(a=>analyse(a).tokens.sort().join(" ")).filter(Boolean))],rowMethod:analyse(r[0]).method}));
-  // find(name, {prefer:"raw"|"cooked"}) → fiche ou null. Tous les mots utiles de la demande doivent être couverts par un alias (sinon : estimation du modèle).
+  // Exact catalogue names resolve to the same record as “Search for a food”.
+  const catalogue=new Map(ciqualRows.map(([code,name,kcal,p,c,f])=>[fold(name).trim(),{name,kcal,p,c,f,
+    state:analyse(name).state==="r"?"raw":analyse(name).state==="c"?"cooked":"unspecified",role:"other",unit_g:0,portion_g:100,spoon_g:0}]));
+  // find(name, {prefer:"raw"|"cooked"}) → fiche ou null. Tous les mots utiles de la demande doivent être couverts par un alias (sinon : demander un ajout à la table).
   function find(name,opt={}){
+    const exact=catalogue.get(fold(name).trim());if(exact)return {...exact};
     const q=analyse(name);if(!q.tokens.length)return null;const key=[...new Set(q.tokens)].sort().join(" ");
     const want=q.state||(opt.prefer==="raw"?"r":opt.prefer==="cooked"?"c":""),explicit=!!q.state;
     let best=null,score=-1;
@@ -275,15 +279,19 @@ export function createNutritionTable() {
       g=Math.round(g*10)/10;if(!(g>0)||g>5000){unknown.push({text:part,name:food});continue}
       items.push({name:e.name,qty,g,...compute(e,g),weight_state:e.state,source:"table",...(e.unit_g&&n!=null&&g===Math.round(n*e.unit_g*10)/10?{unit_g:e.unit_g}:{}),...(assumed?{assumed_qty:true}:{}),...(e.assumed_state?{assumed_state:true}:{})});
     }
-    return {statement:lead||(allQty&&items.length>0&&!unknown.length),items,unknown};
+    return {statement:lead||(allQty&&items.length+unknown.length>0),items,unknown};
   }
-  // recalc(items, {prefer}) → mêmes ingrédients, valeurs recalculées depuis la table quand l'aliment y est ; sinon valeurs fournies, marquées estimated.
+  // recalc(items, {prefer}) → mêmes ingrédients, valeurs recalculées depuis la table quand l'aliment y est ; sinon aucune valeur nutritionnelle conservée.
   function recalcItem(x,opt={}){
     const g=typeof x.g==="number"?x.g:typeof x.grams==="number"?x.grams:0;
     const prefer=x.weight_state==="raw"||x.weight_state==="cooked"?x.weight_state:opt.prefer;
-    const e=g>0?find(x.name||x.food||"",{prefer}):null;
-    if(!e||x.weight_state==="raw"&&e.state==="cooked"||x.weight_state==="cooked"&&e.state==="raw")return {...x,...(x.source==="table"?{}:{estimated:true})};
-    const out={...x,...compute(e,g),weight_state:e.state,source:"table",role:e.role};delete out.estimated;
+    const e=Number.isFinite(g)&&g>0&&g<=20000?find(x.name||x.food||"",{prefer}):null;
+    if(!e||x.weight_state==="raw"&&e.state==="cooked"||x.weight_state==="cooked"&&e.state==="raw"){
+      // Never trust a caller-supplied source flag or nutrition values for an unknown food.
+      const {kcal,p,c,f,source,estimated,per100,...rest}=x;return {...rest,source:"missing"};
+    }
+    const out={...x,...compute(e,g),weight_state:e.state,source:"table",role:e.role};
+    for(const k of ["estimated","per100","unit_g","unit_label","yield_factor","yield_source"])delete out[k];
     if(e.unit_g&&Math.abs(g/e.unit_g-Math.round(g/e.unit_g))<.15&&g>=e.unit_g*.85)out.unit_g=e.unit_g; // pièces entières (wrap, œuf) : jamais ajustées au gramme
     if(e.state!=="unspecified")out.name=e.name; // le nom de la fiche dit toujours « cru » ou « cuit »
     return out;
@@ -321,14 +329,30 @@ export function createNutritionTable() {
     out.push(en?"Shall I save it?":"Je l'enregistre ?");return out.join("\n");
   }
   const strip=items=>items.map(({assumed_state,assumed_qty,role,...x})=>x);
-  // mealProposal("j'ai mangé 50 g de flocons d'avoine", {date, locale, prefer}) → {reply, actions:[log_meal]} quand TOUT est dans la table, sinon null (le modèle estime).
+  // Suggestions are names only: never substituted or counted without the person's choice.
+  function missingProposal(names,locale="fr"){
+    const en=locale==="en",list=[...new Set(names.map(String))];
+    const words=new Set(list.flatMap(x=>analyse(x).tokens));
+    const close=[...catalogue.values(),...INDEX].map(x=>({name:x.name,score:analyse(x.name).tokens.filter(t=>words.has(t)).length})).filter(x=>x.score>0&&!list.includes(x.name)).sort((a,b)=>b.score-a.score||a.name.length-b.name.length).slice(0,3).map(x=>x.name);
+    return {reply:(en?"Not in the reference table: ":"Absent de la table de référence : ")+list.join(", ")+".\n"+(close.length?(en?"Nearby references (choose one): ":"Références proches (à choisir) : ")+close.join(" ; ")+".\n":"")+
+      (en?'Open “Search for a food” to choose a nearby reference, or add this food with its verified values. No estimate has been made.':
+      'Ouvre « Rechercher un aliment » pour choisir une référence proche, ou ajoute cet aliment avec ses valeurs vérifiées. Aucune estimation effectuée.'),actions:[]};
+  }
+  function referenceItems(items,opt={}){
+    if(!Array.isArray(items)||!items.length)return null;
+    const out=items.map(x=>x&&typeof x.name==="string"?recalcItem(x,opt):null);
+    return out.every(x=>x&&x.source==="table")?strip(out):null;
+  }
+  // mealProposal("j'ai mangé 50 g de flocons d'avoine", {date, locale, prefer}) → {reply, actions:[log_meal]} quand TOUT est dans la table, sinon une demande d’ajout sans chiffres.
   function mealProposal(text,opt={}){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(opt.date||"")||String(text).length>600)return null;
     // un autre jour que la date donnée (« hier », « lundi »…) : au modèle de lire la date, jamais noté aujourd'hui par défaut
     if(/\b(hier|avant hier|yesterday|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|semaine derniere|last week)\b/.test(fold(text).replace(/['’`-]/g," ")))return null;
-    const r=parseFoodText(text,{prefer:opt.prefer||"cooked"});if(!r.statement||r.unknown.length||!r.items.length)return null;
+    const r=parseFoodText(text,{prefer:opt.prefer||"cooked"});if(!r.statement)return null;
+    if(r.unknown.length)return missingProposal(r.unknown.map(x=>x.name),opt.locale);
+    if(!r.items.length)return null;
     const items=strip(r.items),name=items.map(x=>x.name).join(", ").slice(0,300);
     return {reply:mealText(r.items,opt.locale),actions:[{type:"log_meal",label:`${name} · ${total(items).kcal} kcal`.slice(0,120),payload:{date:opt.date,name,items}}]};
   }
-  return {rows:ROWS,fold,analyse,find,compute,parseFoodText,recalcItem,total,fit,mealText,mealProposal,strip};
+  return {rows:ROWS,fold,analyse,find,compute,parseFoodText,recalcItem,total,fit,mealText,mealProposal,missingProposal,referenceItems,strip};
 }

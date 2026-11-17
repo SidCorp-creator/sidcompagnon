@@ -45,3 +45,8 @@ Prochaine étape : accord de Sid pour publier la v87 ; étape 2 de Google Cloud 
 Décision : Google Cloud configuré par Sid (mode Test, gmail.modify, aucun secret). Client Sid'Mail (Claude) + serveur sidbot mail (Codex 5f0baea, relu). Garanties : liste fermée Gmail, confirmation par vrai toucher, rien de gardé.
 Preuve : `node tests/run.cjs` interrompu par l'instabilité connue du Focus (320-dark-react-fr), cette configuration 3/3 seule, puis les 30 tests ciblés OK un par un (dont mail, sidbot-mail, temps, temps-sync).
 Prochaine étape : accord de Sid pour déployer sidbot puis envoyer v88 (contient v87) sur main ; ZDR Groq à activer par Sid ; premier essai réel de la connexion Gmail par Sid.
+
+### 2026-11-17 — Claude — v88 EN LIGNE
+Décision : accord de Sid ; sidbot déployée, puis main = 7572edc (v87 feuille de temps + v88 Sid'Mail + ZDR Groq dans la confidentialité).
+Preuve : sw.js = sidnote-v88, « version 88 », CSP avec accounts.google.com/gsi/client et gmail.googleapis.com, confidentialité à jour ; site 390 et 1280 : 0 erreur JS, 0 refus CSP, script Google chargeable. Tests : 30 ciblés OK, accueil/mail/sidbot-mail relancés après la dernière correction.
+Prochaine étape : premier essai réel par Sid (Réglages → afficher Mails, connecter Gmail, iPhone installé à vérifier).

@@ -1,18 +1,18 @@
 // Fusion à 3 voies (v44.6) : une vieille copie d'appareil ne doit plus remettre en ligne ce qui a été modifié ou supprimé ailleurs.
 // v60 (#3) : la fusion est maintenant en TypeScript (app/src/core/merge.ts → site/react/core.js). Ce test vérifie les deux versions :
 // l'ancienne (gardée en secours dans app.js) et la nouvelle, sur les mêmes cas, puis compare leurs résultats sur des milliers de cas au hasard.
-// Lance : node tests/merge.test.js   (après « cd app && npm run build »)
-const fs=require("fs"),vm=require("vm");
-const src=fs.readFileSync(__dirname+"/../site/app.js","utf8");
-const a=src.indexOf("const baseKey="),b=src.indexOf("function schedulePush");
-const env={L:x=>x,norm:x=>String(x||"").trim().toLowerCase(),forServer:d=>{const c={...d};delete c.ui;return c}};
-// ancienne version (app.js, sans core.js)
-const ctxOld={...env,window:{},ls:{get(){},set(){return true},del(){}},reportErr(){},console};
-vm.createContext(ctxOld);vm.runInContext(src.slice(a,b)+";this.mergeData=mergeData",ctxOld);
-// nouvelle version (core.js)
-const ctxNew={window:{},console,TextEncoder,TextDecoder,btoa,atob,crypto:globalThis.crypto};vm.createContext(ctxNew);vm.runInContext(fs.readFileSync(__dirname+"/../site/react/core.js","utf8"),ctxNew);
-const core=ctxNew.window.SCCore;if(!core){console.log("ÉCHEC : site/react/core.js ne définit pas SCCore");process.exit(1)}
+// Lance : node tests/merge.test.js (sources + bundles) ; SID_MERGE_SOURCES_ONLY=1 pour vérifier les sources sans build.
+const {env,legacy:ctxOld,core}=require('./merge-sources.cjs');
 const VERS=[["ancienne",ctxOld.mergeData],["nouvelle",(l,r,o)=>core.mergeData(l,r,o,env)]];
+// Keep the original generated-artifact coverage in the normal integration suite.
+if(!process.env.SID_MERGE_SOURCES_ONLY){
+  const vm=require('node:vm'),{read}=require('./merge-sources.cjs');
+  const src=read('site/app.js'),old={...env,window:{},ls:{get(){},set(){return true},del(){}},reportErr(){},console};
+  vm.createContext(old);vm.runInContext(src.slice(src.indexOf('const baseKey='),src.indexOf('function schedulePush'))+';this.mergeData=mergeData',old);
+  const bundle={window:{},console,TextEncoder,TextDecoder,btoa,atob,crypto:globalThis.crypto};vm.createContext(bundle);vm.runInContext(read('site/react/core.js'),bundle);
+  if(!bundle.window.SCCore)throw Error('site/react/core.js ne définit pas SCCore');
+  VERS.push(['ancienne bundle',old.mergeData],['nouvelle bundle',(l,r,o)=>bundle.window.SCCore.mergeData(l,r,o,env)]);
+}
 const C=x=>JSON.parse(JSON.stringify(x));let fail=0;
 for(const [nom,M] of VERS){
   const ok=(c,m)=>{if(!c){fail++;console.log(`ÉCHEC (${nom}) :`,m)}};
@@ -23,6 +23,13 @@ for(const [nom,M] of VERS){
   const remoteStop=M({muscuClock:{...running,upd:25}}, {muscuClock:stopped}, {base:clockBase}).muscuClock;
   ok(remoteStop.run===null&&remoteStop.upd===30,"l’arrêt du chrono doit gagner sur une mise à jour plus ancienne");
   ok(M({muscuClock:stopped},{muscuClock:{...running,upd:30}}).muscuClock.run===null,"l’arrêt doit gagner à horodatage égal");
+  const stoppedTime={proj:null,start:0,upd:30},runningTime={proj:'p',start:10,upd:30,ack:20};
+  for(const [l,r] of [[stoppedTime,runningTime],[runningTime,stoppedTime]]){
+    ok(M({timeRun:l},{timeRun:r}).timeRun.proj===null,"temps : arrêt prioritaire à égalité");
+    ok(M({timeRun:l},{timeRun:r},{base:{timeRun:l}}).timeRun.proj===null,"temps : arrêt prioritaire avec base");
+  }
+  const time=M({timeProjects:[{id:'p',name:'Ici',upd:1}],timeLog:[{id:'f-1',end:20,upd:1}]},{timeProjects:[{id:'p',name:'Là',upd:2}],timeLog:[{id:'f-1',end:30,upd:2},{id:'s2',end:40,upd:2}]});
+  ok(time.timeProjects[0].name==='Là'&&time.timeLog.length===2&&time.timeLog[0].end===30,"temps : union et versions récentes");
   // le Mac (ou Claude) a modifié a, supprimé b (sans pierre tombale), changé un réglage, remplacé le programme
   const rem=C(base);rem.todos[0].title="A modifiée";rem.todos.splice(1,1);rem.prefs.x=2;
   rem.muscu.plan={id:"p2",v:2,upd:20};rem.muscu.sessions=[{id:"s3",name:"Nouveau",upd:20,grp:{id:"p2"}}];rem.del={s1:20,s2:20};
@@ -61,21 +68,24 @@ const item=(id)=>({id,title:pick(["A","B","C",""]),upd:pick([0,100,200,300,undef
 const list=()=>ids.filter(()=>chance(.6)).map(item);
 const vault=()=>chance(.5)?null:{id:pick(["v1","v2"]),at:pick([1,2,3])};
 const dataset=()=>{const d={todos:list(),tasks:list(),notes:list().map(n=>chance(.3)?{...n,secret:true,ct:pick(["x","y"])}:n),pwds:list(),docs:list().map(x=>({...x,up:chance(.5),path:"p"})),
-  todoCats:list(),noteFolders:list(),pdfAnns:list(),types:[{name:pick(["Sport","sport ","Cours"])}],prefs:{a:pick([1,2]),b:pick([1,2])},
+  todoCats:list(),noteFolders:list(),pdfAnns:list(),timeProjects:list(),timeLog:list(),timeRun:{proj:pick([null,"a","b"]),start:pick([0,100,200]),upd:pick([100,200,300])},types:[{name:pick(["Sport","sport ","Cours"])}],prefs:{a:pick([1,2]),b:pick([1,2])},
   nutri:{upd:pick([1,2,3]),log:list(),weights:list(),weeks:list(),profile:{w:pick([70,80])}},muscu:{plan:chance(.5)?{id:pick(["p1","p2"]),upd:pick([1,5])}:undefined,sessions:list(),log:list()}};
   if(chance(.4))d.del=Object.fromEntries(ids.filter(()=>chance(.3)).map(k=>[k,now-pick([1000,100*864e5])]));
   if(chance(.2))d.res=Object.fromEntries(ids.filter(()=>chance(.3)).map(k=>[k,now]));
   if(chance(.05))d.wipe=pick(["2026-01-01","2026-02-01"]);
   const v=vault();if(v)d.vault=v;if(chance(.5))d.ui={view:pick(["home","plan"])};return d};
-const vary=d=>{const c=C(d);for(const k of ["todos","tasks","notes","pwds","docs","pdfAnns"])if(chance(.4))c[k]=list();if(chance(.3))c.prefs.a=pick([1,2,3]);if(chance(.3))c.vault=vault()||undefined;
+const vary=d=>{const c=C(d);for(const k of ["todos","tasks","notes","pwds","docs","pdfAnns","timeProjects","timeLog"])if(chance(.4))c[k]=list();if(chance(.3))c.prefs.a=pick([1,2,3]);if(chance(.3))c.vault=vault()||undefined;
   if(chance(.4))c.types=[{name:pick(["Sport","sport ","Cours","cours"])}];
   if(chance(.6))c.notes=(c.notes||[]).map(n=>chance(.5)?{...n,title:pick(["X","Y",n.title]),upd:pick([160,250,300,400])}:n);
   if(chance(.3))c.nutri={...c.nutri,upd:pick([1,2,3,4]),log:list()};if(chance(.3))c.muscu={...c.muscu,plan:{id:pick(["p1","p2","p3"]),upd:pick([1,5,9])},sessions:list()};
+  if(chance(.5))c.timeRun={proj:pick([null,"a","b"]),start:pick([0,150,250]),upd:pick([100,200,300,400]),...(chance(.5)?{ack:250}:{})};
   if(chance(.2))c.del={...(c.del||{}),[pick(ids)]:now-pick([1000,5000])};return c};
 let diff=0;const N=5000;
 for(let i=0;i<N;i++){const base=dataset(),loc=vary(base),rem=vary(base),opt=pick([undefined,{base},{base,since:150},{since:150}]);
-  const o=JSON.stringify(ctxOld.mergeData(C(loc),C(rem),opt&&C(opt))),n=JSON.stringify(core.mergeData(C(loc),C(rem),opt&&C(opt),env));
-  if(o!==n){diff++;if(diff<=3)console.log("ÉCHEC : résultats différents (cas "+i+")\n  ancienne : "+o.slice(0,300)+"\n  nouvelle : "+n.slice(0,300))}}
+  const expected=JSON.stringify(ctxOld.mergeData(C(loc),C(rem),opt&&C(opt)));
+  for(const [name,merge] of VERS.slice(1)){const got=JSON.stringify(merge(C(loc),C(rem),opt&&C(opt)));
+    if(got!==expected){diff++;if(diff<=3)console.log("ÉCHEC : résultats différents ("+name+", cas "+i+")\n  source : "+expected.slice(0,300)+"\n  obtenu : "+got.slice(0,300))}}
+}
 if(diff){fail+=diff;console.log(diff+" cas sur "+N+" diffèrent")}
 // v85 : « je n'aime pas » ajouté sur deux appareils en même temps : les deux entrées restent ; un retrait fait ailleurs est respecté
 for(const [nom,mg] of VERS){const nu=(avoid,upd)=>({nutri:{upd,log:[],menuPrefs:{type:"day",always:{avoid,include:[]}}}}),A={id:"a",t:"champignons"},B={id:"b",t:"arachides"};

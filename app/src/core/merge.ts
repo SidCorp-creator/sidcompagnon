@@ -17,12 +17,13 @@ const jeq = (a: Any, b: Any) => a === b || JSON.stringify(a) === JSON.stringify(
 const isObj = (x: Any): x is Obj => !!x && typeof x === "object" && !Array.isArray(x);
 const idList = (x: Any) => Array.isArray(x) && x.length > 0 && x.every((e) => isObj(e) && e.id !== undefined && e.id !== null);
 // gardés d'un bloc (jamais mélangés champ par champ)
-const M3_ATOM = new Set(["plan", "profile", "menu", "vault", "docVault", "noteVault", "muscuClock", "phx", "grp", "consent"]);
+const M3_ATOM = new Set(["plan", "profile", "menu", "vault", "docVault", "noteVault", "muscuClock", "timeRun", "phx", "grp", "consent"]);
 // changé des deux côtés : le plus récent, sinon cet appareil
 const m3pick = (l: Any, r: Any) => { const t = (x: Any) => isObj(x) ? (+x.upd || +x.at || Date.parse(x.createdAt) || 0) : 0; return t(r) > t(l) ? r : l; };
 
 /** Fusion à 3 voies : b = dernière version du serveur connue ici, l = cet appareil, r = serveur. */
 export function merge3(b: Any, l: Any, r: Any, key?: string): Any {
+  if (key === "timeRun" && isObj(l) && isObj(r)) return (+r.upd || 0) > (+l.upd || 0) || ((+r.upd || 0) === (+l.upd || 0) && !r.proj) ? r : l;
   if (jeq(l, r)) return l; if (jeq(l, b)) return r; if (jeq(r, b)) return l;
   if ((idList(l) || idList(r) || idList(b)) && (l === undefined || Array.isArray(l)) && (r === undefined || Array.isArray(r))) {
     const B = new Map((Array.isArray(b) ? b : []).filter(isObj).map((x: Obj) => [x.id, x])), R = new Map((r || []).filter(isObj).map((x: Obj) => [x.id, x]));
@@ -52,7 +53,7 @@ export function merge3(b: Any, l: Any, r: Any, key?: string): Any {
 /** Fusionne les données d'un autre appareil (rem) avec celles de cet appareil (loc), sans rien perdre. */
 export function mergeData(loc: Obj, rem: Obj, opt: MergeOpt | undefined, env: MergeEnv): Obj {
   const { forServer, norm, L } = env;
-  loc = loc || {}; rem = rem || {}; const since = (opt && opt.since) || 0;
+  loc = loc || {}; rem = rem || {}; const localTime=loc.timeRun,remoteTime=rem.timeRun; const since = (opt && opt.since) || 0;
   // avec la base : la version de cet appareil devient « serveur + ce qui a vraiment changé ici », puis la fusion habituelle s'applique
   if (opt && opt.base && !(rem.wipe || loc.wipe)) {
     const base = opt.base, ui = loc.ui; const l2 = merge3(forServer(base), forServer(loc), forServer(rem));
@@ -92,6 +93,10 @@ export function mergeData(loc: Obj, rem: Obj, opt: MergeOpt | undefined, env: Me
   const out: Obj = { ...rem, ...loc, del, res };
   const localClock=loc.muscuClock,remoteClock=rem.muscuClock;
   if(remoteClock&&(remoteClock.upd>(localClock?.upd||0)||(remoteClock.upd===localClock?.upd&&!remoteClock.run)))out.muscuClock=remoteClock;
+  // Les chronos d’entrée gardent leur priorité même si merge3 prend un raccourci sur la base.
+  if(localTime)out.timeRun=localTime;
+  if(remoteTime&&((+remoteTime.upd||0)>(+localTime?.upd||0)||((+remoteTime.upd||0)===(+localTime?.upd||0)&&!remoteTime.proj)))out.timeRun=remoteTime;
+  out.timeProjects = arrU(loc.timeProjects, rem.timeProjects); out.timeLog = arrU(loc.timeLog, rem.timeLog);
   out.todos = arr(loc.todos, rem.todos); out.tasks = arr(loc.tasks, rem.tasks);
   out.todoCats = arr(loc.todoCats, rem.todoCats); out.docs = arr(loc.docs, rem.docs); out.docFolders = arr(loc.docFolders, rem.docFolders); out.noteFolders = arr(loc.noteFolders, rem.noteFolders);
   out.noteProjects = arrU(loc.noteProjects, rem.noteProjects); out.focusSessions = arrU(loc.focusSessions, rem.focusSessions);

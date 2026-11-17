@@ -38,9 +38,10 @@ function gmLoad(){return new Promise((res,rej)=>{const g=/** @type {any} */(wind
   let s=document.getElementById("gmGis");if(!s){s=document.createElement("script");s.id="gmGis";s.src="https://accounts.google.com/gsi/client";s.async=true;document.head.append(s)}
   s.addEventListener("load",()=>{const g2=/** @type {any} */(window).google?.accounts?.oauth2;g2?res(g2):rej(Error("gis"))});s.addEventListener("error",()=>rej(Error("gis")))})}
 function gmPrepare(){if(gmTc)return Promise.resolve(gmTc);return gmLoad().then(g=>{gmTc=g.initTokenClient({client_id:GM_CLIENT,scope:GM_SCOPE,
-    callback:r=>{if(!r||!r.access_token||!String(r.scope||GM_SCOPE).includes("gmail.modify")){gmErr=L("Connexion refusée ou incomplète. Réessaie, et accepte l'accès à Gmail.");gmState=gmTok?"on":"off";renderMail();return}
+    callback:r=>{if(r&&r.error){gmErr=L(r.error==="access_denied"?"Google a refusé l'accès. Si Google a affiché « Accès bloqué », ta boîte n'est pas encore autorisée : demande à Sid de l'ajouter, puis réessaie.":"Connexion refusée ou incomplète. Réessaie, et accepte l'accès à Gmail.");gmState=gmTok?"on":"off";renderMail();return}
+      if(!r||!r.access_token||!String(r.scope||GM_SCOPE).includes("gmail.modify")){gmErr=L("Connexion refusée ou incomplète. Réessaie, et accepte l'accès à Gmail.");gmState=gmTok?"on":"off";renderMail();return}
       gmTok={t:r.access_token,exp:Date.now()+Math.max(60,+r.expires_in||3600)*1000};gmState="on";gmErr="";data.prefs.mailUsed=1;save();gmList()},
-    error_callback:e=>{gmErr=L(e&&e.type==="popup_closed"?"Fenêtre Google fermée avant la fin.":"La fenêtre Google n'a pas pu s'ouvrir. Autorise les fenêtres pour Sid'Compagnon, puis réessaie.");renderMail()}});return gmTc})}
+    error_callback:e=>{gmErr=L(e&&e.type==="popup_closed"?"Fenêtre Google fermée avant la fin. Si Google a affiché « Accès bloqué », ta boîte n'est pas encore autorisée : demande à Sid de l'ajouter, puis réessaie.":"La fenêtre Google n'a pas pu s'ouvrir. Autorise les fenêtres pour Sid'Compagnon, puis réessaie.");renderMail()}});return gmTc})}
 function gmConnect(){if(!mailConsentOk()){mailConsentAsk();return}
   if(!gmTc){gmErr="";gmPrepare().then(()=>{gmErr=L("Prêt : touche encore « Connecter ma boîte Gmail ».");renderMail()},()=>{gmErr=L("Google ne répond pas. Vérifie ta connexion internet.");renderMail()});return}
   gmTc.requestAccessToken({prompt:""})}

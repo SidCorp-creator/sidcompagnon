@@ -21,7 +21,7 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
   const tag=`${w}-${theme}`,ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<1000}),p=await ctx.newPage(),errors=[],gm=[],bot=[];let gmStatus=200;
   p.on('pageerror',e=>errors.push(e.message));
   // Google Identity Services simulé : la « fenêtre Google » répond tout de suite
-  await p.addInitScript(t=>{window.__noIntro=true;window.__gisAsks=0;window.google={accounts:{oauth2:{initTokenClient:cfg=>({requestAccessToken(){window.__gisAsks++;setTimeout(()=>cfg.callback({access_token:t,expires_in:3600,scope:cfg.scope}),10)}}),revoke(){}}}}},TOK);
+  await p.addInitScript(t=>{window.__noIntro=true;window.__gisAsks=0;window.google={accounts:{oauth2:{initTokenClient:cfg=>(window.__gisCfg=cfg,{requestAccessToken(){window.__gisAsks++;setTimeout(()=>cfg.callback({access_token:t,expires_in:3600,scope:cfg.scope}),10)}}),revoke(){}}}}},TOK);
   await p.route('https://accounts.google.com/**',r=>r.abort());
   await p.route('https://gmail.googleapis.com/**',async r=>{const u=new URL(r.request().url()),path=u.pathname.replace('/gmail/v1/users/me/',''),m=r.request().method();gm.push(m+' '+path+(u.search||''));
     assert.equal(r.request().headers().authorization,'Bearer '+TOK);
@@ -42,8 +42,8 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
   await p.fill('#aName','Mail');await p.fill('#aEmail',`mail-${tag}-${Date.now()}@test.be`);await p.fill('#aPw','secret11');await p.fill('#aPw2','secret11');await p.check('#aAgree');await p.click('#aBtn');await p.click('#onbSkip');
   await p.evaluate(t=>{data.prefs.theme=t;applyLook();show('plan')},theme);
   // l'onglet Mails est masqué par défaut (projet Google en mode Test), on l'affiche comme dans Réglages
-  assert.equal(await p.evaluate(()=>visibleTabs().includes('mail')),false,'Mails masqué par défaut');
-  await p.evaluate(()=>{data.prefs.tabs.mail=true;applyTabs();show('mail')});await p.waitForSelector('#v-mail:not([hidden])');
+  assert.equal(await p.evaluate(()=>visibleTabs().includes('mail')),true,'v88.1 : Mails affiché pour tout le monde');
+  await p.evaluate(()=>show('mail'));await p.waitForSelector('#v-mail:not([hidden])');
   // --- liste fermée : refus avant le réseau ---
   const forb=await p.evaluate(async()=>{const out=[];for(const [m,u] of [['POST','messages/send'],['POST','drafts'],['POST','drafts/send'],['POST','messages/batchDelete'],['DELETE','messages/m1aaaaa'],['POST','messages/import'],['GET','messages/m1aaaaa?format=full'],['POST','settings/forwardingAddresses']]){
     out.push(gmAllowed(m,u));try{await gmFetch(m,u,{});out.push('passé')}catch(e){out.push(e.message)}}return out});
@@ -52,7 +52,13 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
   // --- connexion : accord une fois, puis la fenêtre Google ---
   await p.click('#mlConnect');await p.waitForSelector('#mailConsent:not([hidden])');
   if(w===390&&theme==='light')await p.screenshot({path:`${shots}/v88-mail-${tag}-accord.png`});
-  await p.click('#mailConsentOk');await p.click('#mlConnect');await p.waitForSelector('#mlOn:not([hidden])');await p.waitForSelector('.ml-row');
+  await p.click('#mailConsentOk');
+  // boîte non autorisée dans le projet Google (mode Test) : message clair, pas d'erreur technique
+  for(let i=0;i<50&&!(await p.evaluate(()=>!!window.__gisCfg));i++)await p.waitForTimeout(100);
+  await p.evaluate(()=>window.__gisCfg.callback({error:'access_denied'}));
+  assert.match(await p.textContent('#mlErr'),/Accès bloqué[\s\S]*demande à Sid/);assert.equal(await p.isVisible('#mlOff'),true);
+  await p.evaluate(()=>window.__gisCfg.error_callback({type:'popup_closed'}));assert.match(await p.textContent('#mlErr'),/Fenêtre Google fermée[\s\S]*demande à Sid/);
+  await p.click('#mlConnect');await p.waitForSelector('#mlOn:not([hidden])');await p.waitForSelector('.ml-row');
   assert.equal(await p.locator('.ml-row').count(),4);
   assert.ok(gm.every(x=>/^GET messages(\?|\/[a-z0-9]+\?format=metadata)/.test(x)),'lecture : liste et en-têtes seulement');
   // expéditeur important en tête

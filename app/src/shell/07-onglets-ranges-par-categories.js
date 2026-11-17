@@ -16,8 +16,9 @@ const groupOf=v=>GROUPS.find(g=>g.tabs.includes(v))||GROUPS[0];
 const RESERVED={}; // v39 : Nutrition et Graphiques ouverts à tous (le calcul passe par l'IA de chacun, plus par la clé de Sid)
 const tabAllowed=k=>!RESERVED[k]||!!(session&&Array.isArray(session.feat)&&session.feat.includes(RESERVED[k]));
 const OFF_TABS=["lists"];
-// v88 : Mails (Gmail) masqué tant que la personne ne l'affiche pas (projet Google en mode Test : réservé aux utilisateurs ajoutés par Sid)
-const tabOn=k=>k==="mail"?data.prefs.tabs[k]===true:data.prefs.tabs[k]!==false;
+// v88.1 (choix de Sid) : Mails affiché pour tout le monde, comme les autres onglets ; masquable dans Réglages.
+// Le projet Google reste en mode Test : une boîte non autorisée par Sid reçoit un message clair (voir 29e-mail.js, gmBlockedHint).
+const tabOn=k=>data.prefs.tabs[k]!==false;
 const visibleTabs=()=>[...TABS.filter(([k])=>!OFF_TABS.includes(k)&&tabAllowed(k)&&tabOn(k)).map(([k])=>k),"more"];
 const groupTabs=g=>g.tabs.filter(k=>visibleTabs().includes(k));
 // icônes du dock et de la barre latérale

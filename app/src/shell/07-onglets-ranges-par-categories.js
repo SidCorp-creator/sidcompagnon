@@ -3,20 +3,22 @@
 // v25 : les catégories deviennent des « espaces » (page Espaces + barre latérale sur ordinateur)
 // v42 : trois applications dans l'application mère Sid'Compagnon (même compte, mêmes données) ; Réglages et Compte sont dans Sid'Compagnon
 const GROUPS=[
-  {k:"orga",label:MARQUES.journee,app:"agenda",tabs:["plan","todo"]},
+  {k:"orga",label:MARQUES.journee,app:"agenda",tabs:["plan","todo","mail"]},
   {k:"sport",label:MARQUES.forme,app:"fit",tabs:["muscu","nutri","graph"]},
   {k:"perso",label:MARQUES.note,app:"note",tabs:["notes","pomo","time"]},
   {k:"more",label:MARQUES.compagnon,app:"home",tabs:["more","app"]}];
 const APP_GROUPS=GROUPS.slice(0,3);
 const appOf=v=>v==="home"||v==="spaces"?"home":groupOf(v).app;
-const SHORT={plan:"Agenda",todo:"Tâches",lists:"Listes",pomo:"Focus",time:"Temps",muscu:"Musculation",nutri:"Nutrition",graph:"Graphiques",notes:"Notes",more:"Réglages",app:"Installer l'app"};
+const SHORT={plan:"Agenda",todo:"Tâches",lists:"Listes",pomo:"Focus",time:"Temps",mail:"Mails",muscu:"Musculation",nutri:"Nutrition",graph:"Graphiques",notes:"Notes",more:"Réglages",app:"Installer l'app"};
 const ICON=k=>{const e=$("fnIcons").querySelector(`[data-ic="${k}"]`);return e?e.innerHTML:""};
 const groupOf=v=>GROUPS.find(g=>g.tabs.includes(v))||GROUPS[0];
 // v32 : Nutrition et Graphiques n'apparaissent que pour les comptes qui y ont accès (décidé par le serveur)
 const RESERVED={}; // v39 : Nutrition et Graphiques ouverts à tous (le calcul passe par l'IA de chacun, plus par la clé de Sid)
 const tabAllowed=k=>!RESERVED[k]||!!(session&&Array.isArray(session.feat)&&session.feat.includes(RESERVED[k]));
 const OFF_TABS=["lists"];
-const visibleTabs=()=>[...TABS.filter(([k])=>!OFF_TABS.includes(k)&&tabAllowed(k)&&data.prefs.tabs[k]!==false).map(([k])=>k),"more"];
+// v88 : Mails (Gmail) masqué tant que la personne ne l'affiche pas (projet Google en mode Test : réservé aux utilisateurs ajoutés par Sid)
+const tabOn=k=>k==="mail"?data.prefs.tabs[k]===true:data.prefs.tabs[k]!==false;
+const visibleTabs=()=>[...TABS.filter(([k])=>!OFF_TABS.includes(k)&&tabAllowed(k)&&tabOn(k)).map(([k])=>k),"more"];
 const groupTabs=g=>g.tabs.filter(k=>visibleTabs().includes(k));
 // icônes du dock et de la barre latérale
 const HOMEIC=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>`;
@@ -82,6 +84,7 @@ if(v!=="notes")document.body.classList.remove("note-full");if(v==="more"){try{re
   if(v!=="graph")grTipHide();
   if(v==="pomo"){renderSpotify();renderPomoProj()}
   if(v==="time")renderTime();
+  if(v==="mail"){renderMail();if(mailConsentOk())gmPrepare().catch(()=>{})} // v88 : Google prêt avant le toucher sur « Connecter »
   window.scrollTo(0,0);elanCompact();
   if(v==="home"&&introReady&&INTRO[wasApp])appOutro(wasApp);
 }
@@ -103,6 +106,7 @@ function renderVhead(v){const el=$("vhead");
  if(g.app==="agenda"&&!list.length){progress=L("Aucune activité aujourd'hui");hasProgress=false}
  if(v==="todo"){const day=iso(today()),items=data.todos.filter(t=>!t.paused&&(t.done?doneDay(t)===day:!t.day||tDay(t)===day)),completed=items.filter(t=>t.done).length;progress=`${completed} / ${items.length} ${L("tâches réalisées aujourd'hui")}`;percent=items.length?Math.round(completed/items.length*100):0;hasProgress=true}
  if(v==="todo"&&progress.startsWith("0 / 0")){progress=L("Aucune tâche aujourd'hui");hasProgress=false}
+ if(v==="mail"){progress=mailHead();hasProgress=false} // v88 : non lus de la liste affichée, ou « Gmail non connecté »
  if(v==="pomo"){const r=P.run,segs=r?r.segs:buildSegs(P.cfg),total=r?segs.reduce((a,x)=>a+x.d*MIN,0):pomoLastPosition?pomoLastPosition.total:segs.reduce((a,x)=>a+x.d*MIN,0),taken=r?Math.max(0,Math.min(total,elapsed(r))):pomoLastPosition?total:0,n=r?segs.filter(x=>x.t==="w").length:pomoLastPosition?pomoLastPosition.cycles:segs.filter(x=>x.t==="w").length,cycle=r?segs.slice(0,locate(r,taken).i+1).filter(x=>x.t==="w").length:pomoLastPosition?n:0;progress=!r&&!pomoLastPosition?`${pomoDuration(total/MIN)} · ${n} ${L(n===1?"session":"sessions")}`:`${pomoDuration(taken/MIN)} ${L("sur")} ${pomoDuration(total/MIN)} · ${L("session")} ${Math.min(n,cycle)} ${L("sur")} ${n}`;percent=total?Math.min(100,Math.round(taken/total*1000)/10):0;hasProgress=true}
  if(g.app==="fit"){const n=NU();
   if(v==="muscu"){const p=muSessionProgress();progress=`${p.done} / ${p.total} ${L("séries complètes")}`;percent=p.total?Math.round(p.done/p.total*100):0;hasProgress=true}
@@ -277,10 +281,10 @@ function goToTodo(id){const t=data.todos.find(x=>x.id===id);show("todo");if(!t)r
     r.classList.remove("hl");void r.offsetWidth;r.classList.add("hl")},60)}
 setInterval(()=>{if(data.ui.view==="home"&&!document.hidden)renderHome()},60000);
 function renderTabsCard(){
-  if(shIsl("tabsCard")){try{window.SCIslands.tabsCard($("tabsCard"),{i18n:agI18n(),groups:GROUPS.map(g=>({k:g.k,icon:ICON("g-"+g.k)||"",label:g.label,tabs:g.tabs.filter(tabAllowed).map(k=>k==="more"?{k,label:"Réglages",on:true,fixed:true}:{k,label:TABS.find(t=>t[0]===k)[1],on:data.prefs.tabs[k]!==false})}))});return}catch(e){reportErr("island tabsCard: "+(e&&e.message))}}
+  if(shIsl("tabsCard")){try{window.SCIslands.tabsCard($("tabsCard"),{i18n:agI18n(),groups:GROUPS.map(g=>({k:g.k,icon:ICON("g-"+g.k)||"",label:g.label,tabs:g.tabs.filter(tabAllowed).map(k=>k==="more"?{k,label:"Réglages",on:true,fixed:true}:{k,label:TABS.find(t=>t[0]===k)[1],on:tabOn(k)})}))});return}catch(e){reportErr("island tabsCard: "+(e&&e.message))}}
   $("tabsCard").innerHTML=GROUPS.map(g=>`<div class="tabgrp">${ICON("g-"+g.k)}${L(g.label)}</div><div class="card">`+
     g.tabs.filter(tabAllowed).map(k=>k==="more"?`<div class="row"><span class="grow">${L("Réglages")}</span><span class="small muted">${L("toujours affiché")}</span></div>`
-      :`<label class="row" style="cursor:pointer"><span class="grow">${L(TABS.find(t=>t[0]===k)[1])}</span><input type="checkbox" class="switch" data-tabpref="${k}" ${data.prefs.tabs[k]!==false?"checked":""}></label>`).join("")+`</div>`).join("");
+      :`<label class="row" style="cursor:pointer"><span class="grow">${L(TABS.find(t=>t[0]===k)[1])}</span><input type="checkbox" class="switch" data-tabpref="${k}" ${tabOn(k)?"checked":""}></label>`).join("")+`</div>`).join("");
 }
 $("tabsCard").addEventListener("change",e=>{const c=e.target.closest("[data-tabpref]");if(!c)return;
   data.prefs.tabs[c.dataset.tabpref]=c.checked;save();applyTabs();renderHomeSel();toast(c.checked?"Onglet affiché":"Onglet masqué")});

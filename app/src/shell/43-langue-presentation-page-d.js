@@ -47,7 +47,7 @@ $("langSel").addEventListener("change",e=>setLang(e.target.value));
 function renderHomeSel(){
   const cur=(data.prefs&&data.prefs.home)||"home";
   $("homeSel").innerHTML=`<option value="home">${L("Aujourd'hui")}</option><option value="last">${L("Dernière page ouverte")}</option>`+
-    [...TABS.filter(([k])=>tabAllowed(k)&&data.prefs.tabs[k]!==false),["more","Réglages"]].map(([k,l])=>`<option value="${k}">${L(l)}</option>`).join("");
+    [...TABS.filter(([k])=>tabAllowed(k)&&tabOn(k)),["more","Réglages"]].map(([k,l])=>`<option value="${k}">${L(l)}</option>`).join("");
   $("homeSel").value=[...$("homeSel").options].some(o=>o.value===cur)?cur:"home";
 }
 $("homeSel").addEventListener("change",e=>{data.prefs.home=e.target.value;data.prefs.homeV=1;save();toast("Page d'accueil enregistrée")});
@@ -72,7 +72,7 @@ const ONB_GROUP={orga:["agenda","Organise tes journées","Ton agenda et tes tâc
   sport:["fit","Bouge et mange bien","Ton programme de musculation, ta nutrition et tes progrès en graphiques."],
   perso:["note","Écris et concentre-toi","Tes notes et tes séances Focus."]};
 function openOnb(){
-  onbSel={};TABS.forEach(([k])=>{if(!OFF_TABS.includes(k))onbSel[k]=data.prefs.tabs[k]!==false});
+  onbSel={};TABS.forEach(([k])=>{if(!OFF_TABS.includes(k))onbSel[k]=tabOn(k)});
   document.querySelectorAll("#onbLang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===LANG));
   onbRenderGroups();onbAllLbl();onbLook();$("onb").hidden=false;document.body.style.overflow="hidden";onbGoTo(0);
 }

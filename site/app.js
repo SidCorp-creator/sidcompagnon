@@ -1661,6 +1661,10 @@ const LEGAL={
       "Sid'Bot et les analyses nutritionnelles qui demandent une IA utilisent Groq, fournisseur américain, via les serveurs Sid'Compagnon. Selon Groq, le contenu des requêtes d'inférence n'est pas conservé par défaut, mais des entrées et sorties peuvent être journalisées pour la fiabilité ou la lutte contre les abus jusqu'à 30 jours, ou davantage si la loi l'impose. Groq conserve aussi des métadonnées d'usage distinctes du contenu. Les données conservées par Groq se trouvent aux États-Unis. Aucune activation de l'option Zero Data Retention n'est confirmée ici."
     ],
     [
+      "Gmail (Sid'Mail)",
+      "Si tu connectes ta boîte Gmail dans Sid'Journée, l'autorisation donnée par Google (accès « gmail.modify ») reste sur ton appareil, en mémoire, environ une heure : elle n'est enregistrée ni dans ton compte ni sur nos serveurs. Sid'Compagnon lit seulement l'expéditeur, l'objet, la date et un court extrait des mails affichés ; il ne lit pas les pièces jointes et n'enregistre aucun mail. Il n'envoie jamais de mail, ne crée pas de brouillon et ne supprime jamais rien définitivement ; spam, archive, important et corbeille se font uniquement après ta confirmation. Quand tu poses une question à Sid'Bot sur tes mails, au plus 20 de ces extraits passent par notre fonction Sid'Bot (Supabase, Francfort) puis par Groq (États-Unis), sans être conservés par Sid'Compagnon. Seuls les expéditeurs que tu marques comme importants sont gardés dans ton compte. L'utilisation par Sid'Compagnon des informations reçues des API Google respecte la politique Google API Services User Data Policy, y compris les exigences d'usage limité (Limited Use) : ces données ne servent qu'aux fonctions que tu vois, ne sont ni vendues, ni utilisées pour de la publicité, ni pour entraîner un modèle d'IA, et personne ne les lit. Tu peux retirer l'accès à tout moment : « Déconnecter ma boîte de cet appareil », ou dans ton compte Google (Sécurité → Applications tierces)."
+    ],
+    [
       "Recherche d'aliments",
       "La recherche d'un produit par nom ou code-barres transmet la requête à Open Food Facts par le relais Sid'Compagnon. Ce relais vérifie ta connexion, mais n'envoie ni ton e-mail ni ton identifiant de compte à Open Food Facts. La requête et ses résultats peuvent être mis en cache par le relais jusqu'à 24 heures. Les recherches dans l'index Ciqual se font sur ton appareil, sans envoi de la recherche à l'Anses. Cette recherche de catalogue n'utilise pas Groq."
     ],
@@ -4316,7 +4320,7 @@ async function gmRun(p){const k=p&&GM_KINDS[p.kind];if(!k||!p.ids.length)return;
 const mailConsentOk=()=>!!(data.prefs.mailConsent&&data.prefs.mailConsent.v===1);
 function mailConsentAsk(){$("mailConsent").hidden=false}
 // --- Sid'Bot dans l'onglet Mails (discussion en mémoire, jamais enregistrée) ---
-function mbCtx(){return {today:iso(today()),mail:{items:gmSorted().slice(0,20).map(m=>({id:m.id,from:m.from+(m.addr&&m.addr!==m.from?` <${m.addr}>`:""),subject:m.subject,date:m.date?new Date(m.date).toISOString().slice(0,16):"",snippet:m.snippet})),...(gmQuery?{query:gmQuery}:{})}}}
+function mbCtx(){return {today:iso(today()),mail:{items:gmSorted().slice(0,20).map(m=>({id:m.id,from:(m.from+(m.addr&&m.addr!==m.from?` <${m.addr}>`:"")).slice(0,320),subject:m.subject,date:m.date?new Date(m.date).toISOString().slice(0,16):"",snippet:m.snippet})),...(gmQuery?{query:gmQuery}:{})}}}
 function mbActs(list){const ids=new Set(gmItems.map(x=>x.id));return (Array.isArray(list)?list:[]).map(a=>{if(!a||typeof a!=="object"||!a.payload)return null;const t=String(a.type||"");
   if(t==="mail_search"&&typeof a.payload.q==="string"&&a.payload.q.trim())return {type:t,q:a.payload.q.trim().slice(0,200)};
   const kind=t.startsWith("mail_")?t.slice(5):"";if(!GM_KINDS[kind]||!Array.isArray(a.payload.ids))return null;const keep=a.payload.ids.filter(id=>ids.has(id));return keep.length?{type:t,kind,ids:keep}:null}).filter(Boolean).slice(0,4)}

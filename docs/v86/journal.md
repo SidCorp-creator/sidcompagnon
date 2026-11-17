@@ -40,3 +40,8 @@ Prochaine étape : accord de Sid pour l'envoi sur main + redéploiement de `sidb
 Décision : v86 publiée avec l'accord de Sid (sidbot déployée, puis main 72042f3, site vérifié : version 86, 0 erreur JS en 390 et 1280). Feuille de temps faite (v87, contrat docs/v87/contrat-temps.md ; synchro Codex a570701). Sid'Mail : guidage Google Cloud, étape 1 envoyée à Sid (aucun secret : connexion côté appareil), en attente de son « fait ».
 Preuve : `node tests/run.cjs` EXIT 0 (Élan 17/17, temps-sync, temps, 25 tests ciblés). Seul changement attendu : `.hc-fn` 7 → 8.
 Prochaine étape : accord de Sid pour publier la v87 ; étape 2 de Google Cloud après son « fait ».
+
+### 2026-11-17 — Claude — v88 Sid'Mail prête
+Décision : Google Cloud configuré par Sid (mode Test, gmail.modify, aucun secret). Client Sid'Mail (Claude) + serveur sidbot mail (Codex 5f0baea, relu). Garanties : liste fermée Gmail, confirmation par vrai toucher, rien de gardé.
+Preuve : `node tests/run.cjs` interrompu par l'instabilité connue du Focus (320-dark-react-fr), cette configuration 3/3 seule, puis les 30 tests ciblés OK un par un (dont mail, sidbot-mail, temps, temps-sync).
+Prochaine étape : accord de Sid pour déployer sidbot puis envoyer v88 (contient v87) sur main ; ZDR Groq à activer par Sid ; premier essai réel de la connexion Gmail par Sid.

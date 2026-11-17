@@ -6,6 +6,7 @@
 //  5. vers Sid'Bot : 20 extraits au plus, champs limités ; actions proposées par Sid'Bot filtrées (ids inventés, envoi) et soumises à confirmation.
 // Google est simulé (aucun appel réel). Faux Supabase : tests/serve.js (SID_SITE_PORT).
 const {chromium}=require('../app/node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const core=require('./sidbot-loader.cjs'); // vrai code serveur de Sid'Bot (Codex) : la demande du client doit y passer telle quelle
 const port=process.env.SID_SITE_PORT||8766,shots=process.env.MAIL_SHOTS||'tests/out',TOK='tok-'+Math.random().toString(36).slice(2);
 // --- 1. contrôle du code source : aucune adresse d'envoi / brouillon / suppression définitive, gmRun appelé à un seul endroit ---
 const src=fs.readFileSync(require('node:path').join(__dirname,'../app/src/shell/29e-mail.js'),'utf8');
@@ -30,7 +31,11 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
     if(m==='GET'&&one)return r.fulfill({json:{id:one[0],labelIds:one[3],internalDate:String(Date.now()-3600e3),snippet:'Extrait du mail '+one[0]+' '.repeat(5)+'x'.repeat(400),payload:{headers:[{name:'From',value:one[1]},{name:'Subject',value:one[2]},{name:'Date',value:new Date().toUTCString()}]}}});
     if(m==='POST')return r.fulfill({json:{}});return r.fulfill({status:404,json:{}})});
   // Sid'Bot simulé : propose un spam (dont un id inventé), une corbeille, et une action d'envoi qui doit être ignorée
-  await p.route('**/functions/v1/sidbot',async r=>{const b=r.request().postDataJSON();bot.push(b);
+  await p.route('**/functions/v1/sidbot',async r=>{const b=r.request().postDataJSON();bot.push(b);const v=core.validateRequest(b); // lève bad_request si le client envoie trop ou mal
+    const model={reply:'Un mail ressemble à une arnaque : « Gagnez un iPhone ». Le mail important vient du secrétariat UMons.',actions:[
+      {type:'mail_spam',label:'Spam',payload:{ids:['m2bbbbb','zzinvente']}},{type:'mail_send',label:'Envoyer',payload:{to:'x@y.z',body:'hello'}},{type:'mail_spam',label:'Spam',payload:{ids:['m2bbbbb']}}]};
+    const out=core.validateResult(model,'journee',v.context,v.locale);assert.ok(out.actions.every(a=>a.type.startsWith('mail_')&&a.type!=='mail_send'),'serveur : aucune action d\'envoi');
+    bot.serverActions=out.actions;
     await r.fulfill({json:{reply:'Un mail ressemble à une arnaque : « Gagnez un iPhone ». Le mail important vient du secrétariat UMons.',actions:[
       {type:'mail_spam',label:'Spam',payload:{ids:['m2bbbbb','zzinvente']}},{type:'mail_send',label:'Envoyer',payload:{to:'x@y.z',body:'hello'}},{type:'mail_trash',payload:{ids:['inventeseul']}}]}})});
   await p.goto('http://localhost:'+port);

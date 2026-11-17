@@ -76,7 +76,7 @@ function pomoPlan(){const r=P.run;if(!r||r.pausedAt){chimeCancel("pomo");pomoSch
 function startPomo(){
   pomoLastPosition=null;pomoProgressChange="position";unlockAudio();
   const segs=buildSegs(P.cfg);
-  P.run={id:uid(),segs,startAt:Date.now(),pausedAt:null,pausedTotal:0};lastIdx=0;
+  P.run={id:uid(),segs,startAt:Date.now(),pausedAt:null,pausedTotal:0,proj:(P.cfg&&P.cfg.proj)||null}; // v87 : projet de la feuille de tempslastIdx=0;
   save();chime("w");keepAwake(true);pomoPlan();renderPomo();if(data.ui.view==="pomo"){window.scrollTo(0,0);elanCompact()}
 }
 // v81 : une séance Focus a un identifiant stable (P.run.id) ; sa fin n'est comptée qu'une fois, même si plusieurs onglets ou
@@ -97,7 +97,7 @@ function finishPomo(completed){
   const totalMs=r.segs.reduce((a,x)=>a+x.d*MIN,0),endAt=completed?Math.min(now,r.startAt+(r.pausedTotal||0)+totalMs):now;
   const info={id:r.id,startAt:r.startAt,endAt,workMs:w,completed:!!completed};
   pomoLastPosition=completed?{total:r.segs.reduce((a,x)=>a+x.d*MIN,0),cycles:r.segs.filter(x=>x.t==="w").length}:null;pomoProgressChange=completed?(pomoProgressChange==="skip"?"skip":"cycle"):"position";
-  recordFocusSession(r.id,r.startAt,w);
+  recordFocusSession(r.id,r.startAt,w);tmFromFocus(r.id,r.startAt,w,r.proj);
   P.log[k]=(P.log[k]||0)+w;P.run=null;lastIdx=null;save();keepAwake(false);
   const pre=pomoSched;if(!completed)chimeCancel("pomo");pomoSched=false;
   if(completed){if(!pre)chime("end");toast(`Bravo ! ${hm(w/MIN)} de travail terminées`)}
@@ -164,4 +164,4 @@ function renderPomoStats(){
 setInterval(()=>{if(P.run){tickPomo();if(!$("v-pomo").hidden)renderPomoStats()}},500);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&P.run){unlockAudio();if(!P.run.pausedAt)keepAwake(true);tickPomo();pomoPlan()}});
 
-function renderAll(){renderTodos();renderPlan();renderStats();renderPomo();renderTypes();renderMuscu();renderNotes();renderNutri();if(data.ui.view==="graph")renderGraph();if(data.ui.view==="home")renderHome();if(data.ui.view==="spaces")renderSpaces();renderSide();convTabs()}
+function renderAll(){renderTodos();renderPlan();renderStats();renderPomo();renderTypes();renderMuscu();renderNotes();renderNutri();renderTime();if(data.ui.view==="graph")renderGraph();if(data.ui.view==="home")renderHome();if(data.ui.view==="spaces")renderSpaces();renderSide();convTabs()}

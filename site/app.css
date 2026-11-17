@@ -2922,3 +2922,65 @@ html[data-ds="elan"] :is(.pv-txt-x,.pv-txt-mv,.pv-txt-rs){color:#6527CF}
 html[data-ds="elan"] :is(.pv-txt-x,.pv-txt-mv,.pv-txt-rs)::before{background:#FFFFFF;border:1px solid #6527CF;box-sizing:border-box}
 html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 @media (forced-colors:active){html[data-ds="elan"] .pv-txt textarea:is(:focus,:focus-visible){outline:2px solid CanvasText}}
+/* v87 : feuille de temps (Sid'Note → Temps). Charte Élan : un seul bouton plein par écran (Arrêter quand le chrono tourne,
+   Démarrer dans un projet), chiffres en Barlow Condensed tabulaires, lignes de 56 px, cibles ≥ 44 px. */
+#v-time .tm-run{display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin:0 0 24px}
+#v-time .tm-run.on{border-color:var(--app-ink,var(--ink))}
+#v-time .tm-run-l{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+#v-time .tm-k{font:600 14px/18px var(--font);color:var(--muted)}
+#v-time .tm-clock{font:700 44px/1 var(--digits,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+#v-time .tm-today{font:400 15px/20px var(--font);color:var(--muted)}#v-time .tm-today b{color:var(--ink);font-weight:600}
+#v-time .tm-run .btn{flex:none;min-height:48px;display:inline-flex;align-items:center;gap:8px}
+#v-time .tm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#v-time .tm-head h2{margin:0}
+#v-time .tm-head .btn,#v-time .tm-acts .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#v-time .tm-list{padding:0;margin-top:12px;overflow:hidden}
+#v-time .tm-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;min-height:56px;padding:6px 12px 6px 0;border-top:1px solid var(--line)}
+#v-time .tm-row:first-child{border-top:0}
+#v-time .tm-row.on{background:var(--app-soft,transparent)}
+#v-time .tm-open{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;min-width:0;min-height:44px;justify-content:center;padding:4px 0 4px 16px;cursor:pointer}
+#v-time .tm-open b{font:600 17px/22px var(--font);color:var(--ink);overflow-wrap:anywhere}
+#v-time .tm-open small{font:400 14px/18px var(--font);color:var(--muted)}
+#v-time .tm-open:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:8px}
+#v-time .tm-wk{font:700 18px/1 var(--digits,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+#v-time .tm-go{min-height:44px;min-width:88px}
+#v-time .tm-go.on{background:var(--app);color:var(--on-app);border-color:var(--app)}
+#v-time .tm-new{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+#v-time .tm-lbl{font:600 16px/20px var(--font);color:var(--ink)}
+#v-time .tm-new-row{display:flex;gap:8px;flex-wrap:wrap}
+#v-time .tm-new-row input{flex:1 1 180px;min-width:0;font-size:16px;min-height:48px}
+#v-time .tm-new-row .btn,#v-time .tm-new-row .mini{min-height:48px}
+#v-time .tm-arch{margin-top:16px;min-height:44px}
+#v-time .tm-empty{padding:16px;margin:0}
+#v-time .tm-dhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#v-time .tm-dhead .back,#v-time .tm-dhead .mini{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+#v-time .tm-ptitle{margin:12px 0 16px;overflow-wrap:anywhere}
+#v-time .tm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#v-time .tm-stats>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+#v-time .tm-stats b{font:700 24px/1.1 var(--digits,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+#v-time .tm-stats span{font:400 14px/18px var(--font);color:var(--muted)}
+#v-time .tm-acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+#v-time .tm-acts .btn{flex:1 1 140px}
+#v-time .tm-day{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
+#v-time .tm-dayh{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;font:600 15px/20px var(--font);color:var(--muted);border-bottom:1px solid var(--line)}
+#v-time .tm-dayh span::first-letter{text-transform:uppercase}
+#v-time .tm-dayh b{font:700 17px/20px var(--digits,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+#v-time .tm-sess{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-top:1px solid var(--line);cursor:pointer}
+#v-time .tm-sess:first-of-type{border-top:0}
+#v-time .tm-sess:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#v-time .tm-span{font:500 16px/20px var(--font);font-variant-numeric:tabular-nums;color:var(--ink)}
+#v-time .tm-tag{font:400 13px/16px var(--font);color:var(--muted);overflow-wrap:anywhere}
+#v-time .tm-sess b{font:700 18px/1 var(--digits,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+#v-time .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tm-sheet{display:flex;flex-direction:column;gap:8px}
+.tm-sheet label{font:600 15px/20px var(--font);margin-top:6px}
+.tm-sheet :is(select,input){width:100%;min-height:48px;font-size:16px;box-sizing:border-box}
+.tm-sheet input[type=date],.tm-sheet input[type=time]{-webkit-appearance:none;appearance:none}
+.tm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tm-two>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tm-err{color:var(--err);font:500 15px/20px var(--font);margin:0}
+.tm-sacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tm-sacts .btn{flex:1 1 140px;min-height:48px}
+.tm-sacts .danger{color:var(--err)}
+#pomoProjRow .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#pomoProjRow select{min-height:44px;font-size:16px;flex:1 1 160px;min-width:0}
+@media (max-width:360px){#v-time .tm-run{flex-direction:column;align-items:stretch}#v-time .tm-row{grid-template-columns:minmax(0,1fr) auto}#v-time .tm-wk{display:none}}

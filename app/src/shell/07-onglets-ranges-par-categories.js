@@ -5,11 +5,11 @@
 const GROUPS=[
   {k:"orga",label:MARQUES.journee,app:"agenda",tabs:["plan","todo"]},
   {k:"sport",label:MARQUES.forme,app:"fit",tabs:["muscu","nutri","graph"]},
-  {k:"perso",label:MARQUES.note,app:"note",tabs:["notes","pomo"]},
+  {k:"perso",label:MARQUES.note,app:"note",tabs:["notes","pomo","time"]},
   {k:"more",label:MARQUES.compagnon,app:"home",tabs:["more","app"]}];
 const APP_GROUPS=GROUPS.slice(0,3);
 const appOf=v=>v==="home"||v==="spaces"?"home":groupOf(v).app;
-const SHORT={plan:"Agenda",todo:"Tâches",lists:"Listes",pomo:"Focus",muscu:"Musculation",nutri:"Nutrition",graph:"Graphiques",notes:"Notes",more:"Réglages",app:"Installer l'app"};
+const SHORT={plan:"Agenda",todo:"Tâches",lists:"Listes",pomo:"Focus",time:"Temps",muscu:"Musculation",nutri:"Nutrition",graph:"Graphiques",notes:"Notes",more:"Réglages",app:"Installer l'app"};
 const ICON=k=>{const e=$("fnIcons").querySelector(`[data-ic="${k}"]`);return e?e.innerHTML:""};
 const groupOf=v=>GROUPS.find(g=>g.tabs.includes(v))||GROUPS[0];
 // v32 : Nutrition et Graphiques n'apparaissent que pour les comptes qui y ont accès (décidé par le serveur)
@@ -80,7 +80,8 @@ if(v!=="notes")document.body.classList.remove("note-full");if(v==="more"){try{re
   if(v==="todo"&&!TV().doneCal){TV().doneCal=true;renderTodos()} // v31 : « Réalisées » s'ouvre toujours sur le calendrier
   if(v==="graph")renderGraph();
   if(v!=="graph")grTipHide();
-  if(v==="pomo")renderSpotify();
+  if(v==="pomo"){renderSpotify();renderPomoProj()}
+  if(v==="time")renderTime();
   window.scrollTo(0,0);elanCompact();
   if(v==="home"&&introReady&&INTRO[wasApp])appOutro(wasApp);
 }
@@ -287,6 +288,7 @@ $("tabsCard").addEventListener("change",e=>{const c=e.target.closest("[data-tabp
 // Compteurs de présentation uniquement ; aucun nombre déchiffré avant ouverture.
 function elanCoffreMetric(v){
  if(v==="notes"){const n=NT().length;return `${fmtFull(n)} ${L(n===1?"note":"notes")}`}
+ if(v==="time")return `${L("Aujourd'hui")} · ${tmFmt(tmToday())}`; // v87 : feuille de temps
  return "";
 }
-function elanRefreshCoffreMetric(){const v=data.ui.view;if(v!=="notes")return;const e=$("vhead").querySelector(".elan-progress>span:first-child");if(e)e.textContent=elanCoffreMetric(v)}
+function elanRefreshCoffreMetric(){const v=data.ui.view;if(v!=="notes"&&v!=="time")return;const e=$("vhead").querySelector(".elan-progress>span:first-child");if(e)e.textContent=elanCoffreMetric(v)}

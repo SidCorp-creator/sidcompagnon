@@ -32,6 +32,7 @@
 29-notes-libres.js
 29b-note-pdf.js
 29c-projets.js
+29d-temps.js
 30-fenetre-de-code-a.js
 32-sidbot.js
 33-face-id-touch-id.js

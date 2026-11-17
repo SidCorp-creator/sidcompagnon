@@ -130,7 +130,7 @@ async function apiOld(path,{method="GET",body,token,headers={}}={}){
 }
 // v37 : les erreurs de l'app sont envoyées (table client_errors, lisible seulement dans le tableau de bord Supabase) :
 // au plus 5 par ouverture, sans doublon, jamais en mode essai ni sans connexion. Aucun contenu de l'utilisateur, juste le message technique.
-const APP_V="85";const errSent=new Set();
+const APP_V="86";const errSent=new Set();
 function reportErr(msg,stack){try{
   msg=String(msg||"").slice(0,500);if(!msg||errSent.has(msg)||errSent.size>=5||!session||session.trial||!navigator.onLine||!CONFIGURED)return;errSent.add(msg);
   token().then(t=>api("/rest/v1/client_errors",{method:"POST",token:t,headers:{Prefer:"return=minimal"},
@@ -4186,6 +4186,7 @@ function sbContext(app){const out={today:iso(today())};for(const p of sbCtxParts
 function sbOpen(app,opt){opt=opt||{};if(app==="note"){ncOpen(opt.prompt);return} // v81 : Sid'Note → Claude (connecteur), sans la clé de Sid'Bot
   sbMenuRequest=opt.menuRequest||null;sbApp=SB_APPS[app]?app:"journee";sbImg=opt.img||null;
   $("sbSheet").hidden=false;sbRender();
+  if(sbApp==="forme"){const u=sbUid();ciqualFoods().then(()=>{if(sbUid()===u&&sbApp==="forme"&&!$("sbSheet").hidden)sbRender()}).catch(()=>{})}
   const i=$("sbIn");if(opt.prompt){i.value=opt.prompt;grow(i);if(opt.send){sbSend();return}}
   setTimeout(()=>{if(!matchMedia("(pointer:coarse)").matches)i.focus({preventScroll:true})},80)}
 function sbClose(){$("sbSheet").hidden=true;if(sbCtl){try{sbCtl.abort()}catch(e){}}}
@@ -4208,7 +4209,14 @@ const sbIsNutri=a=>a.type==="save_menu"||a.type==="log_meal";
 function sbBubble(m){if(m.role==="user")return `<div class="sb-msg me notr">${esc(m.content)}${m.img?`<span class="sb-att">${IC("image")||""} ${L("Photo jointe")}</span>`:""}</div>`;
   if(m.role==="error")return `<div class="sb-msg err" role="alert">${IC("alert")||""}<span>${esc(L(m.content))}</span>${m.retry?`<button type="button" class="linkbtn" data-sbretry="1">${L("Réessayer")}</button>`:""}</div>`;
   const acts=(m.actions||[]).map((a,i)=>`<div class="sb-act" data-done="${a.done?1:0}"><span class="grow notr">${esc(sbIsNutri(a)?sbActShort(a):a.label||sbActLabel(a))}</span>${a.done?`<span class="sb-ok">${IC("tick")||""}${L(a.type==="save_menu"?"Menu enregistré":a.type==="edit_note"?"Note modifiée":a.type==="share_note_pdf"?"Exporté":"Ajouté")}</span>`:`<button type="button" class="btn ghost sm" data-sbact="${m.id}:${i}">${L(sbActVerb(a))}</button>`}</div>${sbOpenDiff===m.id+":"+i&&!a.done?sbDiff(m,a,i):""}`).join("");
-  return `<div class="sb-msg bot">${(m.actions||[]).filter(sbIsNutri).map(sbNutriTable).join("")}<div class="notr">${esc(m.content).replace(/\n/g,"<br>")}</div>${acts?`<div class="sb-acts">${acts}</div>`:""}</div>`}
+  return `<div class="sb-msg bot">${(m.actions||[]).filter(sbIsNutri).map(sbNutriTable).join("")}<div class="notr">${esc(m.content).replace(/\n/g,"<br>")}</div>${acts?`<div class="sb-acts">${acts}</div>`:""}${sbFoodButtons(m)}</div>`}
+function sbFoodChoices(choices){return Array.isArray(choices)?choices.slice(0,30).filter(c=>c&&typeof c.missing==="string"&&Array.isArray(c.names)).map(c=>({missing:c.missing.slice(0,300),names:c.names.filter(n=>typeof n==="string"&&nutritionTable.find(n)).slice(0,3)})):[]}
+function sbFoodButtons(m){const choices=sbFoodChoices(m.choices);if(!choices.length)return "";
+  return `<div class="sb-acts">${choices.map((c,i)=>c.names.map((name,j)=>`<button type="button" class="btn ghost notr" style="min-height:44px;white-space:normal" data-sbfood="${esc(m.id)}:${i}:${j}">${esc(name)}</button>`).join("")).join("")}<button type="button" class="btn ghost" style="min-height:44px" data-sbsearch="${esc(m.id)}">${L("Rechercher un aliment")}</button></div>`}
+function sbChoiceText(source,missing,name){const norm=t=>nutritionTable.fold(t).replace(/[’]/g,"'");const at=norm(source).indexOf(norm(missing));return at<0?null:source.slice(0,at)+name+source.slice(at+missing.length)}
+function sbChooseFood(mid,i,j){const m=sbMsgs(sbApp).find(m=>m.id===mid),c=m&&sbFoodChoices(m.choices)[i],name=c&&c.names[j];if(!name||!nutritionTable.find(name))return;
+  const text=sbChoiceText(m.sourceText||"",c.missing,name);if(!text)return;if(typeof sbMenuRequest!=="undefined"&&sbMenuRequest){for(const k of ["must_include","notes"]){const v=sbChoiceText(sbMenuRequest[k]||"",c.missing,name);if(v)sbMenuRequest[k]=v}if(NU().menuRequest)NU().menuRequest=sbMenuRequest}$("sbIn").value=text;sbSend()}
+function sbFoodSearch(mid){const m=sbMsgs(sbApp).find(m=>m.id===mid);sbClose();show("nutri");$("nuMealAdd").click();$("foodCatalog").open=true;$("foodCatalogQuery").value=m?.choices?.[0]?.missing||"";$("foodCatalogQuery").focus()}
 const sbActShort=a=>a.type==="save_menu"?L("Menu prévu"):String((a.payload||{}).name||"").slice(0,80);
 function sbRender(){const A=SB_APPS[sbApp],msgs=sbMsgs(sbApp);
   $("sbTitle").textContent=SB_NAME;$("sbSub").textContent=`${L("Avec")} ${A.label}`;
@@ -4235,8 +4243,8 @@ async function sbSend(retry){if(sbBusy)return;const i=$("sbIn");let text=i.value
   const fail=(code,again)=>{sbBusy=false;if(!same())return;sbPush(app,{id:uid(),role:"error",content:SB_ERR[code]||SB_ERR.unavailable,retry:!!again},uid0);sbRender()};
   if(!retry){sbPush(app,{id:uid(),role:"user",content:text.slice(0,4000),img:!!sbImg},uid0);i.value="";grow(i)}
   // v85 : Sid'Bot ne demande jamais les calories. Aliments tous connus de la table : proposition immédiate, sans réseau ni quota.
-  if(app==="forme"&&!sbImg){const local=sbLocalMeal(text);
-    if(local){sbMenuRequest=null;sbPush(app,{id:uid(),role:"assistant",content:local.reply,actions:local.actions.filter(sbActOk)},uid0);sbRender();return}
+  if(app==="forme"&&!sbImg){sbBusy=true;try{await ciqualFoods()}catch{}sbBusy=false;if(!same())return;const local=sbLocalMeal(text);
+    if(local){sbMenuRequest=null;sbPush(app,{id:uid(),role:"assistant",content:local.reply,actions:local.actions.filter(sbActOk),choices:local.choices||[],sourceText:text},uid0);sbRender();return}
     // « que manger ce soir », « fais-moi un dîner à 983 kcal » : vraie demande de menu, calée sur les kcal restantes et les réglages
     if(!sbMenuRequest&&session&&!isTrial()){const want=sbMenuIntent(text);
       if(want&&want.error){sbPush(app,{id:uid(),role:"assistant",content:want.error,actions:[]},uid0);sbRender();return}
@@ -4262,7 +4270,7 @@ async function sbSend(retry){if(sbBusy)return;const i=$("sbIn");let text=i.value
       fail(code,code==="rate"||code==="timeout"||code==="unavailable");return}
     sbImg=null;
     const actions=(Array.isArray(j.actions)?j.actions:[]).filter(sbActOk).slice(0,5).map(a=>({type:a.type,payload:a.payload,label:String(a.label||"").slice(0,160)}));
-    sbPush(app,{id:uid(),role:"assistant",content:String(j.reply||"").slice(0,8000),actions,...(noteRef?{noteRef,noteVer,noteFull:!!(ctx.note&&ctx.note.complete)}:{})},uid0);sbBusy=false;sbRender()}
+    sbPush(app,{id:uid(),role:"assistant",content:String(j.reply||"").slice(0,8000),actions,choices:sbFoodChoices(j.choices),sourceText:text,...(noteRef?{noteRef,noteVer,noteFull:!!(ctx.note&&ctx.note.complete)}:{})},uid0);sbBusy=false;sbRender()}
   catch(e){clearTimeout(tm);fail(e&&e.name==="AbortError"&&!$("sbSheet").hidden?"timeout":navigator.onLine?"unavailable":"offline",true)}}
 function sbLocalMeal(text){
   if(typeof nutritionTable==="undefined")return null;let t=String(text),day=iso(today());
@@ -4280,14 +4288,14 @@ function sbMenuIntent(text){
 // ---- actions proposées : validées ici, appliquées seulement après un toucher ----
 const SB_D=/^\d{4}-\d{2}-\d{2}$/,SB_T=/^([01]\d|2[0-3]):[0-5]\d$/;
 function sbActOk(a){if(!a||typeof a!=="object"||!a.payload||typeof a.payload!=="object")return false;const p=a.payload;
-  if(a.type==="save_menu"){try{if(!NU().menuRequest)return false;nutritionMenu.menu(p,NU().menuRequest);return true}catch{return false}}
+  if(a.type==="save_menu"){try{if(!NU().menuRequest)return false;const meals=p.meals.map(m=>({...m,items:nutritionTable.referenceItems(m.items,{prefer:NU().menuRequest.weighing_mode})}));if(meals.some(m=>!m.items))return false;nutritionMenu.menu({...p,meals},NU().menuRequest);p.meals=meals;return true}catch{return false}}
   if(a.type==="add_task")return typeof p.title==="string"&&p.title.trim()&&SB_D.test(p.date||"")&&(!p.time||SB_T.test(p.time));
   if(a.type==="add_note")return typeof p.title==="string"&&typeof (p.body??"")==="string";
   if(a.type==="edit_note")return typeof p.body==="string"&&p.body.length<=8000&&(p.title===undefined||(typeof p.title==="string"&&p.title.length<=300));
   if(a.type==="share_note_pdf")return true;
   // contrat figé avec Codex (v76) : {date,time?,name,items:[{name,qty,kcal,p,c,f,g?,unit_g?,unit_label?}]} ; kcal/p/c/f = totaux de la quantité
-  if(a.type==="log_meal")return typeof nuLogFromBot==="function"&&SB_D.test(p.date||"")&&(!p.time||SB_T.test(p.time))&&typeof p.name==="string"&&p.name.trim()!==""&&
-    Array.isArray(p.items)&&p.items.length>0&&p.items.length<=30&&p.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&["kcal","p","c","f"].every(k=>Number.isFinite(+x[k])&&+x[k]>=0&&+x[k]<1e4));
+  if(a.type==="log_meal"){const items=nutritionTable.referenceItems(p.items);if(!items)return false;p.items=items;return typeof nuLogFromBot==="function"&&SB_D.test(p.date||"")&&(!p.time||SB_T.test(p.time))&&typeof p.name==="string"&&p.name.trim()!==""&&
+    Array.isArray(p.items)&&p.items.length>0&&p.items.length<=30&&p.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&["kcal","p","c","f"].every(k=>Number.isFinite(+x[k])&&+x[k]>=0&&+x[k]<1e4));}
   return false}
 function sbApply(a){const p=a.payload;
   if(a.type==="save_menu"){const ok=nuSaveMenu(p);if(ok){sbMenuRequest=null;toast(L("Menu enregistré"))}return ok}
@@ -4335,6 +4343,8 @@ $("sbClose").addEventListener("click",sbClose);
 $("sbSheet").addEventListener("click",e=>{if(e.target.id==="sbSheet"){sbClose();return}
   const ap=e.target.closest("[data-sbapp]");if(ap){if(ap.dataset.sbapp==="note"){sbClose();ncOpen();return}sbApp=ap.dataset.sbapp;sbImg=null;sbRender();return}
   const cx=e.target.closest("[data-sbctx]");if(cx){const p=sbCtxParts(sbApp).find(x=>x.k===cx.dataset.sbctx);if(!p)return;const k=sbSK(sbApp,p);sbShare[k]=!(sbShare[k]??p.on);sbRender();return}
+  const food=e.target.closest("[data-sbfood]");if(food){const [mid,i,j]=food.dataset.sbfood.split(":");sbChooseFood(mid,+i,+j);return}
+  const search=e.target.closest("[data-sbsearch]");if(search){sbFoodSearch(search.dataset.sbsearch);return}
   const sg=e.target.closest("[data-sbsugg]");if(sg){$("sbIn").value=sg.textContent;sbSend();return}
   if(e.target.closest("[data-sbretry]")){const h=sbHist();h[sbApp]=sbMsgs(sbApp).filter(m=>m.role!=="error");sbSave(h);sbSend(true);return}
   if(e.target.closest("#sbImgDel")){sbImg=null;sbRender();return}
@@ -4960,11 +4970,10 @@ async function nuCall(kind,payload){payload=payload||{};
   if(!(await nuConsent()))throw new Error(L("Il faut ton accord pour utiliser Nutrition (données de santé)."));
   if(kind==="profil")return nuProfileLocal(payload.data||{});
   if(kind==="aliment"&&!payload.image&&String(payload.text||"").trim()){
+    try{await ciqualFoods()}catch{}
     const local=await nuLocalWeighed(payload.text);if(local)return local;
     const known=nuTableMeal(payload.text);if(known)return known; // v85 : aliments courants chiffrés par la table, sans question ni attente
-    if(!navigator.onLine)throw new Error(L("Pas de connexion internet"));
-    const j=await api("/functions/v1/nutrition",{method:"POST",token:await token(),body:{kind,lang:LANG,text:payload.text}});
-    if(j&&j.result){j.result._src="memory";return j.result}}
+    throw aiNeed(kind,payload)}
   throw aiNeed(kind,payload)}
 // v85 : « 50 g de flocons d'avoine », « 2 œufs et une banane » → résultat direct depuis la table de référence (même calcul que Sid'Bot)
 function nuTableMeal(text){
@@ -5005,7 +5014,7 @@ function aiPrompt(kind,p){const d=(p&&p.data)||{};
 function nuDayNote(){if(nuDay>=iso(today()))return "";const d=parse(nuDay),txt=`${DOWL[d.getDay()]} ${d.getDate()} ${MOL[d.getMonth()].toLowerCase()}`;
   return T3(` C'était le ${txt} : note-le à la date ${nuDay} (pas aujourd'hui).`,` It was on ${nuDay}: log it on that date (not today).`)}
 function aiPrompt0(kind,p){const d=(p&&p.data)||{};
-  if(kind==="aliment"&&p.image)return T3("Voici la photo de mon assiette : estime ce que j'ai mangé.","Here is a photo of my plate: estimate what I ate.");
+  if(kind==="aliment"&&p.image)return T3("Voici la photo de mon assiette : identifie les aliments sans estimer les quantités ni les valeurs.","Here is a photo of my plate: identify foods without estimating quantities or values.");
   if(kind==="aliment")return T3(`J'ai mangé : ${p.text}`,`I ate: ${p.text}`);
   if(kind==="menu"&&p.menuRequest)return nutritionMenu.prompt(p.menuRequest,LANG==="en");
   if(kind==="recette"){const f=(d.foods||[]).map(x=>`${x.food}${x.grams?` ${x.grams} g`:""}`).join(", ");
@@ -5379,7 +5388,8 @@ function nuLogFromBot(p){
     p.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)||typeof p.name!=="string"||!p.name.trim()||!Array.isArray(p.items)||!p.items.length||p.items.length>30)return false;
   if(!p.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&typeof x.qty==="string"&&["kcal","p","c","f"].every(k=>typeof x[k]==="number"&&isFinite(x[k])&&x[k]>=0&&x[k]<=20000)&&
     (x.g===undefined||typeof x.g==="number"&&isFinite(x.g)&&x.g>=0&&x.g<=20000)&&(x.unit_g===undefined||typeof x.unit_g==="number"&&isFinite(x.unit_g)&&x.unit_g>0&&x.unit_g<=20000)))return false;
-  const previous=nuDay;try{nuDay=p.date;nuAddItems(p.items.map(x=>({name:x.name.slice(0,300),qty:x.qty.slice(0,120),kcal:x.kcal,p:x.p,c:x.c,f:x.f,
+  const refs=nutritionTable.referenceItems(p.items);if(!refs)return false;
+  const previous=nuDay;try{nuDay=p.date;nuAddItems(refs.map(x=>({name:x.name.slice(0,300),qty:x.qty.slice(0,120),kcal:x.kcal,p:x.p,c:x.c,f:x.f,
     ...nutritionMenu.weightMeta(x),...(x.g!==undefined?{g:x.g}:{}),...(x.unit_g!==undefined?{unit_g:x.unit_g}:{}),...(typeof x.unit_label==="string"?{unit_label:x.unit_label.slice(0,160)}:{})})),p.time,{name:p.name.slice(0,300)})}
   finally{nuDay=previous}renderNutri();return true
 }
@@ -5392,18 +5402,14 @@ function ciqualFoods(){
   return ciqualRequest||(ciqualRequest=fetch("./ciqual-2025.json").then(response=>{
     if(!response.ok)throw new Error("Ciqual");
     return response.json();
-  }).then(data=>data.foods.map(([code,name,kcal,p,c,f])=>({
+  }).then(data=>{nutritionTable.setCatalogue(data.foods);return data.foods.map(([code,name,kcal,p,c,f])=>({
     code,name,kcal,p,c,f,weight_state:nutritionMenu.inferState(name),basis:"100g",source:CIQUAL_SOURCE,key:nz(name).replace(/œ/g,"oe")
-  }))).catch(error=>{ciqualRequest=null;throw error}));
+  }))}).catch(error=>{ciqualRequest=null;throw error}));
 }
 
 async function ciqualSearch(query){
-  const key=nz(query).replace(/œ/g,"oe"),terms=key.match(/[a-z0-9]+/g)||[];
-  if(!terms.length)return [];
-  const foods=await ciqualFoods();
-  return foods.filter(food=>terms.every(term=>food.key.includes(term)))
-    .sort((a,b)=>Number(b.key.startsWith(key))-Number(a.key.startsWith(key))||a.name.length-b.name.length)
-    .slice(0,6);
+  const foods=await ciqualFoods(),names=nutritionTable.search(query);
+  return names.map(name=>foods.find(f=>f.name===name)).filter(Boolean);
 }
 
 async function offCatalog(body){
@@ -5584,7 +5590,7 @@ const nutritionMenu=createNutritionMenu();
 // Values per 100 g of edible food. Base: Ciqual 2025 (Anses) where a matching entry exists, USDA FoodData Central otherwise.
 // Row: [name, aliases "a|b", state (r = raw/dry before cooking, c = cooked, "" = eaten as is), kcal, protein, carbs, fat, role, unit g, standard portion g, spoon g].
 // role: starch | protein | fat | veg | fruit | dairy | sauce | sweet | other. unit g: mass of one piece (0 = none). spoon g: one tablespoon (0 = n/a).
-function createNutritionTable() {
+function createNutritionTable(ciqualRows=[]) {
   const ROWS=[
     // céréales et féculents
     ["Flocons d'avoine","flocon avoine|avoine|oat|rolled oat|oatmeal","",374,13.4,60,7,"starch",0,40,10],
@@ -5805,12 +5811,20 @@ function createNutritionTable() {
   }
   const INDEX=ROWS.map((r,i)=>({i,name:r[0],state:r[2],n:[r[3],r[4],r[5],r[6]],role:r[7],unit:r[8],portion:r[9],spoon:r[10],
     alias:[...new Set(r[1].split("|").concat([r[0]]).map(a=>analyse(a).tokens.sort().join(" ")).filter(Boolean))],rowMethod:analyse(r[0]).method}));
-  // find(name, {prefer:"raw"|"cooked"}) → fiche ou null. Tous les mots utiles de la demande doivent être couverts par un alias (sinon : estimation du modèle).
+  // Exact catalogue names resolve to the same record as “Search for a food”.
+  const catalogueKey=name=>fold(name).replace(/['’`]/g," ").replace(/\s+/g," ").trim();
+  let catalogue=new Map(ciqualRows.map(([code,name,kcal,p,c,f])=>[catalogueKey(name),{name,kcal,p,c,f,
+    state:analyse(name).state==="r"?"raw":analyse(name).state==="c"?"cooked":"unspecified",role:"other",unit_g:0,portion_g:100,spoon_g:0}]));
+  // find(name, {prefer:"raw"|"cooked"}) → fiche ou null. Tous les mots utiles de la demande doivent être couverts par un alias (sinon : demander un ajout à la table).
   function find(name,opt={}){
+    const literal=fold(name).trim().replace(/[’]/g,"'");
+    const fixed=ROWS.filter(r=>[r[0],...r[1].split("|")].some(n=>catalogueKey(n)===catalogueKey(name)));
+    const exact=catalogue.get(catalogueKey(name));if(!fixed.length&&exact)return {...exact};
     const q=analyse(name);if(!q.tokens.length)return null;const key=[...new Set(q.tokens)].sort().join(" ");
+    if(!fixed.length&&/\b(petit|petite|sans|nature|doux)\b/.test(literal))return null;
     const want=q.state||(opt.prefer==="raw"?"r":opt.prefer==="cooked"?"c":""),explicit=!!q.state;
     let best=null,score=-1;
-    for(const e of INDEX){if(!e.alias.includes(key))continue;
+    for(const e of INDEX){if(fixed.length?!fixed.includes(ROWS[e.i]):!e.alias.includes(key))continue;
       if(explicit&&e.state&&e.state!==q.state)continue;
       let s=0;if(!e.state)s+=explicit?3:4;else if(e.state===want)s+=explicit?4:3;else if(!want&&e.state==="c")s+=1; // sans état dit : la fiche « telle quelle » d'abord (œuf), sinon l'état préféré
       if(q.method&&e.rowMethod===q.method)s+=2;else if(q.method&&e.rowMethod)s-=1;else if(!q.method&&e.rowMethod)s-=1;
@@ -5831,7 +5845,8 @@ function createNutritionTable() {
     let s=" "+fold(text).replace(/['’`]/g," ").replace(/(\d),(\d)/g,"$1.$2").replace(/[.!?;:]+(\s|$)/g," $1").replace(/\s+/g," ").trim();
     s=s.trim();const lead=LEAD.test(s);if(lead)s=s.replace(LEAD,"");s=s.replace(TAIL,"").trim();
     if(!s)return {statement:false,items:[],unknown:[]};
-    const parts=s.split(/\s*(?:,|\+|\bet\b|\band\b|\bavec\b|\bwith\b|\bpuis\b)\s*/).map(x=>x.trim()).filter(Boolean);
+    const whole=s.replace(/^\d+(?:\.\d+)?\s*(?:kg|g|ml|cl|l)\s+(?:de |d |of )?/,"");
+    const parts=find(whole,opt)?[s]:s.split(/\s*(?:,|\+|\bet\b|\band\b|\bavec\b|\bwith\b|\bpuis\b)\s*/).map(x=>x.trim()).filter(Boolean);
     const items=[],unknown=[];let allQty=true;
     for(const part of parts){
       let m=part.match(/^(\d+(?:\.\d+)?)\s*(kg|kilo|kilos|g|gr|grammes?|grams?|ml|cl|l|litres?|cas|cs|cac|cc|c a s(?:oupe)?|c a c(?:afe)?|cuilleres? a soupe|cuilleres? a cafe|tbsp|tsp|tranches?|slices?|portions?|bols?|verres?|tasses?|poignees?|pieces?|x)?(?![a-z0-9])\s*(?:de |d |of )?(.+)$/),n=null,unit="",food=part;
@@ -5857,15 +5872,19 @@ function createNutritionTable() {
       g=Math.round(g*10)/10;if(!(g>0)||g>5000){unknown.push({text:part,name:food});continue}
       items.push({name:e.name,qty,g,...compute(e,g),weight_state:e.state,source:"table",...(e.unit_g&&n!=null&&g===Math.round(n*e.unit_g*10)/10?{unit_g:e.unit_g}:{}),...(assumed?{assumed_qty:true}:{}),...(e.assumed_state?{assumed_state:true}:{})});
     }
-    return {statement:lead||(allQty&&items.length>0&&!unknown.length),items,unknown};
+    return {statement:lead||(allQty&&items.length+unknown.length>0),items,unknown};
   }
-  // recalc(items, {prefer}) → mêmes ingrédients, valeurs recalculées depuis la table quand l'aliment y est ; sinon valeurs fournies, marquées estimated.
+  // recalc(items, {prefer}) → mêmes ingrédients, valeurs recalculées depuis la table quand l'aliment y est ; sinon aucune valeur nutritionnelle conservée.
   function recalcItem(x,opt={}){
     const g=typeof x.g==="number"?x.g:typeof x.grams==="number"?x.grams:0;
     const prefer=x.weight_state==="raw"||x.weight_state==="cooked"?x.weight_state:opt.prefer;
-    const e=g>0?find(x.name||x.food||"",{prefer}):null;
-    if(!e||x.weight_state==="raw"&&e.state==="cooked"||x.weight_state==="cooked"&&e.state==="raw")return {...x,...(x.source==="table"?{}:{estimated:true})};
-    const out={...x,...compute(e,g),weight_state:e.state,source:"table",role:e.role};delete out.estimated;
+    const e=Number.isFinite(g)&&g>0&&g<=20000?find(x.name||x.food||"",{prefer}):null;
+    if(!e||x.weight_state==="raw"&&e.state==="cooked"||x.weight_state==="cooked"&&e.state==="raw"){
+      // Never trust a caller-supplied source flag or nutrition values for an unknown food.
+      const {kcal,p,c,f,source,estimated,per100,...rest}=x;return {...rest,source:"missing"};
+    }
+    const out={...x,...compute(e,g),weight_state:e.state,source:"table",role:e.role};
+    for(const k of ["estimated","per100","unit_g","unit_label","yield_factor","yield_source"])delete out[k];
     if(e.unit_g&&Math.abs(g/e.unit_g-Math.round(g/e.unit_g))<.15&&g>=e.unit_g*.85)out.unit_g=e.unit_g; // pièces entières (wrap, œuf) : jamais ajustées au gramme
     if(e.state!=="unspecified")out.name=e.name; // le nom de la fiche dit toujours « cru » ou « cuit »
     return out;
@@ -5903,16 +5922,37 @@ function createNutritionTable() {
     out.push(en?"Shall I save it?":"Je l'enregistre ?");return out.join("\n");
   }
   const strip=items=>items.map(({assumed_state,assumed_qty,role,...x})=>x);
-  // mealProposal("j'ai mangé 50 g de flocons d'avoine", {date, locale, prefer}) → {reply, actions:[log_meal]} quand TOUT est dans la table, sinon null (le modèle estime).
+  // Suggestions are names only: never substituted or counted without the person's choice.
+  function missingProposal(names,locale="fr"){
+    const en=locale==="en",list=[...new Set(names.map(String))];
+    const choices=list.map(missing=>{let found=search(missing,3);if(!found.length){const terms=analyse(missing).tokens;const score=name=>{const words=new Set(analyse(name).tokens);return terms.filter(t=>words.has(t)).length};found=[...new Set(terms.flatMap(t=>search(t,catalogue.size)))].sort((a,b)=>score(b)-score(a)).slice(0,3)}return {missing,names:found}});
+    const close=[...new Set(choices.flatMap(c=>c.names))].slice(0,3);
+    return {reply:(en?"Not in the reference table: ":"Absent de la table de référence : ")+list.join(", ")+".\n"+(close.length?(en?"Nearby references (choose one): ":"Références proches (à choisir) : ")+close.join(" ; ")+".\n":"")+
+      (en?'Open “Search for a food” to choose a nearby reference, or add this food with its verified values. No estimate has been made.':
+      'Ouvre « Rechercher un aliment » pour choisir une référence proche, ou ajoute cet aliment avec ses valeurs vérifiées. Aucune estimation effectuée.'),actions:[],choices};
+  }
+  function setCatalogue(rows){catalogue=new Map(rows.map(([code,name,kcal,p,c,f])=>[catalogueKey(name),{name,kcal,p,c,f,state:analyse(name).state==="r"?"raw":analyse(name).state==="c"?"cooked":"unspecified",role:"other",unit_g:0,portion_g:100,spoon_g:0}]))}
+  // Same normalization/filter/order as the food-search screen (no automatic substitution).
+  function search(query,limit=6){const key=fold(query),terms=key.match(/[a-z0-9]+/g)||[];if(!terms.length)return [];
+    return [...catalogue.values()].filter(f=>terms.every(t=>fold(f.name).includes(t))).sort((a,b)=>Number(fold(b.name).startsWith(key))-Number(fold(a.name).startsWith(key))||a.name.length-b.name.length).slice(0,limit).map(f=>f.name)}
+  function referenceItems(items,opt={}){
+    if(!Array.isArray(items)||!items.length)return null;
+    const out=items.map(x=>x&&typeof x.name==="string"?recalcItem(x,opt):null);
+    return out.every(x=>x&&x.source==="table")?strip(out):null;
+  }
+  // mealProposal("j'ai mangé 50 g de flocons d'avoine", {date, locale, prefer}) → {reply, actions:[log_meal]} quand TOUT est dans la table, sinon une demande d’ajout sans chiffres.
   function mealProposal(text,opt={}){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(opt.date||"")||String(text).length>600)return null;
     // un autre jour que la date donnée (« hier », « lundi »…) : au modèle de lire la date, jamais noté aujourd'hui par défaut
     if(/\b(hier|avant hier|yesterday|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|semaine derniere|last week)\b/.test(fold(text).replace(/['’`-]/g," ")))return null;
-    const r=parseFoodText(text,{prefer:opt.prefer||"cooked"});if(!r.statement||r.unknown.length||!r.items.length)return null;
+    if(/[?]|\b(est ce|trop de|is it|too much)\b/.test(fold(text).replace(/-/g," ")))return null;
+    const r=parseFoodText(text,{prefer:opt.prefer||"cooked"});if(!r.statement)return null;
+    if(r.unknown.length)return missingProposal(r.unknown.map(x=>x.name),opt.locale);
+    if(!r.items.length)return null;
     const items=strip(r.items),name=items.map(x=>x.name).join(", ").slice(0,300);
     return {reply:mealText(r.items,opt.locale),actions:[{type:"log_meal",label:`${name} · ${total(items).kcal} kcal`.slice(0,120),payload:{date:opt.date,name,items}}]};
   }
-  return {rows:ROWS,fold,analyse,find,compute,parseFoodText,recalcItem,total,fit,mealText,mealProposal,strip};
+  return {rows:ROWS,fold,analyse,find,compute,parseFoodText,recalcItem,total,fit,mealText,mealProposal,missingProposal,referenceItems,setCatalogue,search,strip};
 }
 
 const nutritionTable=createNutritionTable();
@@ -6185,7 +6225,7 @@ async function genMeals(slots,kcals){
   throw aiNeed("menu",{menuRequest:request});
 }
 function nuSaveMenu(p){
-  try{const n=NU(),r=n.menuRequest;if(!r)return false;const g=nutritionMenu.menu(p,r),at=new Date().toISOString();
+  try{const n=NU(),r=n.menuRequest;if(!r)return false;const meals=p.meals.map(m=>{const items=nutritionTable.referenceItems(m.items,{prefer:r.weighing_mode});if(!items)throw Error("reference");return {...m,items}});const g=nutritionMenu.menu({...p,meals},r),at=new Date().toISOString();
     if(r.budget_kind!=="meal"||!n.menu?.meals)n.menu={meals:g.meals,tips:g.tips,at};
     else{for(const m of g.meals){const i=n.menu.meals.findIndex(x=>x.slot===m.slot);if(i<0)n.menu.meals.push(m);else n.menu.meals[i]=m}n.menu.at=at;n.menu.tips=g.tips}
     delete n.menuRequest;mpWipe(nuMP());n.upd=Date.now();save();renderNuMenu();return true;
@@ -6661,7 +6701,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderPla
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // une nouvelle version est en ligne (CACHE de sw.js) → l'app se recharge toute seule au retour, si rien n'est en cours
 // (sinon un iPhone garde l'ancien programme en mémoire tant que l'app n'est pas fermée complètement)
-const BUILD="sidnote-v85";
+const BUILD="sidnote-v86";
 async function updCheck(){try{const t=await (await fetch("sw.js",{cache:"no-store"})).text(),m=/CACHE = "([^"]+)"/.exec(t);
   if(!m||m[1]===BUILD)return;const busy=document.querySelector(".sheet-bg:not([hidden])")||document.body.classList.contains("note-full")||(P&&P.run)||nuBusy||
     (document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.activeElement?.isContentEditable;

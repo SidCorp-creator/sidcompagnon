@@ -2913,8 +2913,12 @@ html[data-ds="elan"] .note-pages #noteBody, .note-pages #noteBody {
 .nu-al-chips{display:flex;flex-wrap:wrap;gap:6px}.nu-al-chips:empty{display:none}
 .nu-al-chip{display:inline-flex;align-items:center;gap:4px;padding-right:4px}.nu-al-chip button{border:0;background:none;color:var(--muted);min-width:28px;min-height:28px;display:grid;place-items:center;cursor:pointer;padding:0;font-size:16px}
 .nu-al-form input{min-width:0}
-/* v86 : titre d'une note sans cadre (retour de Sid : « carré noir » pendant la saisie). Le titre garde le fond de la feuille ;
-   un filet fin dessous, qui passe en --ink au focus (le focus reste visible, sans anneau ni bloc). */
-html[data-ds="elan"] #noteTitle{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:8px 0}
-html[data-ds="elan"] #noteTitle:focus-visible{outline:none;border-color:var(--ink);box-shadow:0 1px 0 var(--ink)}
-@media (forced-colors:active){html[data-ds="elan"] #noteTitle:focus-visible{outline:2px solid CanvasText;outline-offset:2px}}
+/* v86 : zone de texte posée sur un PDF (retour de Sid : « carré noir »). Fond transparent : la page reste visible derrière ;
+   contour d'un seul pixel, poignées claires au trait. L'encre reste sombre dans les deux thèmes : la page d'un PDF est toujours claire. */
+html[data-ds="elan"] .pv-txt textarea{background:transparent;color:#1A1A1A;caret-color:#6527CF;border:1px dashed transparent;border-radius:4px;box-shadow:none}
+html[data-ds="elan"] .pdfv[data-tool="text"] .pv-txt textarea,html[data-ds="elan"] .pv-txt:hover textarea{border-color:rgba(26,26,26,.4)}
+html[data-ds="elan"] .pv-txt textarea:is(:focus,:focus-visible),html[data-ds="elan"] .pv-txt.pv-on textarea{outline:none;box-shadow:none;border:1px solid #6527CF!important}
+html[data-ds="elan"] :is(.pv-txt-x,.pv-txt-mv,.pv-txt-rs){color:#6527CF}
+html[data-ds="elan"] :is(.pv-txt-x,.pv-txt-mv,.pv-txt-rs)::before{background:#FFFFFF;border:1px solid #6527CF;box-sizing:border-box}
+html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
+@media (forced-colors:active){html[data-ds="elan"] .pv-txt textarea:is(:focus,:focus-visible){outline:2px solid CanvasText}}

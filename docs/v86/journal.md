@@ -23,3 +23,10 @@ Règles de Sid : demander avant envoi sur main, suppression de données, chiffre
 ### 2026-11-16 — Claude — démarrage
 Décision : worktrees créés, CLAUDE.md et skills lus, répartition proposée à Codex.
 Prochaine étape : réponse de Codex (avis sur les 5 points) ; Claude cherche la cause du « carré noir ».
+
+### 2026-11-17 00:10 — Claude — retours de Sid et intégration
+Décision : (1) le « carré noir » de Sid est la **zone de texte du lecteur PDF** (pas le titre des notes) : reproduit en 390/1280 clair/sombre, cause = style commun des champs Élan (fond plein + anneau) appliqué à `.pv-txt textarea` + poignées pleines ; rendu candidat (fond transparent, contour 1 px, poignées au trait, encre sombre fixe) en fin de `site/app.css`, **non commité, en attente de la confirmation de Sid**. Le titre sans cadre (5d5665c) : Sid doit dire s'il le garde. (2) Mails : Sid veut tester la version simple → plan « tout dans le navigateur » (OAuth public PKCE / jeton court, aucun accès ni mail sur Supabase, pas de migration ni de fonction) ; attend son accord et le choix Gmail/Outlook. (3) Sid'Note : Sid choisit la **feuille de temps** → plan (onglet Temps, `timeProjects`, `timeLog`, `timeRun`, à brancher dans mergeData / merge3 / applyRemote / BK_LISTS) ; attend son accord.
+Preuve : page https://claude.ai/artifact/BnXAHzKCFjBim2Sx5VJhbc (version 2). Point 2 : commits Codex 02378a0 + be76abd intégrés (cherry-pick), revue `relais-claude-01.md` (12 points, tous traités), essai dans l'app OK (avoine 187, total 402, choix en boutons, 0 appel serveur). `node tests/run.cjs` : 1 échec restant, `elan-lot-b.cjs` l. 20 (dépendait de la mémoire d'aliments retirée) → renvoyé à Codex.
+Fichiers : site/app.css (fin), docs/v86/propositions.src.html, tests/notes-titre.test.cjs.
+Prochaine étape : Codex adapte elan-lot-b ; Claude relance run.cjs, puis attend Sid (PDF, mails, temps, titre, mise en ligne + redéploiement sidbot).
+Non vérifié : Safari réel ; modèle Groq réel ; faits OAuth navigateur (durée de session, PWA iOS installée) à confirmer par un essai.

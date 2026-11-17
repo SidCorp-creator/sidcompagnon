@@ -28,7 +28,7 @@ const LEGAL={
     ],
     [
       "Sid'Bot et Groq",
-      "Sid'Bot et les analyses nutritionnelles qui demandent une IA utilisent Groq, fournisseur américain, via les serveurs Sid'Compagnon. Selon Groq, le contenu des requêtes d'inférence n'est pas conservé par défaut, mais des entrées et sorties peuvent être journalisées pour la fiabilité ou la lutte contre les abus jusqu'à 30 jours, ou davantage si la loi l'impose. Groq conserve aussi des métadonnées d'usage distinctes du contenu. Les données conservées par Groq se trouvent aux États-Unis. Aucune activation de l'option Zero Data Retention n'est confirmée ici."
+      "Sid'Bot et les analyses nutritionnelles qui demandent une IA utilisent Groq, fournisseur américain, via les serveurs Sid'Compagnon. Selon Groq, le contenu des requêtes d'inférence n'est pas conservé par défaut, mais des entrées et sorties peuvent être journalisées pour la fiabilité ou la lutte contre les abus jusqu'à 30 jours, ou davantage si la loi l'impose. Groq conserve aussi des métadonnées d'usage distinctes du contenu. Depuis le 17 novembre 2026, l'option Zero Data Retention de Groq est activée pour Sid'Compagnon : Groq ne conserve plus ces échanges pour la fiabilité ni pour la lutte contre les abus. Les données que Groq conserverait encore (métadonnées d'usage) se trouvent aux États-Unis."
     ],
     [
       "Gmail (Sid'Mail)",

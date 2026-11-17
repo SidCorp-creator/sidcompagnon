@@ -30,3 +30,8 @@ Preuve : page https://claude.ai/artifact/BnXAHzKCFjBim2Sx5VJhbc (version 2). Poi
 Fichiers : site/app.css (fin), docs/v86/propositions.src.html, tests/notes-titre.test.cjs.
 Prochaine étape : Codex adapte elan-lot-b ; Claude relance run.cjs, puis attend Sid (PDF, mails, temps, titre, mise en ligne + redéploiement sidbot).
 Non vérifié : Safari réel ; modèle Groq réel ; faits OAuth navigateur (durée de session, PWA iOS installée) à confirmer par un essai.
+
+### 2026-11-17 — Claude — v86 prête en local
+Décision : Sid valide la zone de texte PDF (faite) et choisit Gmail sans vérification pour Sid'Bot + mails (plan n° 2 sur la page, pas codé). Titre des notes remis comme avant. Feuille de temps : plan remontré, accord attendu.
+Preuve : commits Codex dd1c5ab, 44f7545, 3ea9e1b, c958c7c intégrés ; `node tests/run.cjs` : unitaires OK, Élan 16/17 au 1er passage (390-dark-react-fr, Focus « position » au lieu de « cycle » = minutage instable connu, puis 3/3 OK seul), 23/23 tests ciblés OK (smartphone et ordinateur, clair et sombre).
+Prochaine étape : accord de Sid pour l'envoi sur main + redéploiement de `sidbot` ; feuille de temps après son accord ; mails après le projet Google Cloud de Sid.

@@ -35,3 +35,8 @@ Non vérifié : Safari réel ; modèle Groq réel ; faits OAuth navigateur (dur�
 Décision : Sid valide la zone de texte PDF (faite) et choisit Gmail sans vérification pour Sid'Bot + mails (plan n° 2 sur la page, pas codé). Titre des notes remis comme avant. Feuille de temps : plan remontré, accord attendu.
 Preuve : commits Codex dd1c5ab, 44f7545, 3ea9e1b, c958c7c intégrés ; `node tests/run.cjs` : unitaires OK, Élan 16/17 au 1er passage (390-dark-react-fr, Focus « position » au lieu de « cycle » = minutage instable connu, puis 3/3 OK seul), 23/23 tests ciblés OK (smartphone et ordinateur, clair et sombre).
 Prochaine étape : accord de Sid pour l'envoi sur main + redéploiement de `sidbot` ; feuille de temps après son accord ; mails après le projet Google Cloud de Sid.
+
+### 2026-11-17 — Claude — v86 en ligne, v87 feuille de temps prête
+Décision : v86 publiée avec l'accord de Sid (sidbot déployée, puis main 72042f3, site vérifié : version 86, 0 erreur JS en 390 et 1280). Feuille de temps faite (v87, contrat docs/v87/contrat-temps.md ; synchro Codex a570701). Sid'Mail : guidage Google Cloud, étape 1 envoyée à Sid (aucun secret : connexion côté appareil), en attente de son « fait ».
+Preuve : `node tests/run.cjs` EXIT 0 (Élan 17/17, temps-sync, temps, 25 tests ciblés). Seul changement attendu : `.hc-fn` 7 → 8.
+Prochaine étape : accord de Sid pour publier la v87 ; étape 2 de Google Cloud après son « fait ».

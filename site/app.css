@@ -2943,8 +2943,8 @@ html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 #v-time .tm-open small{font:400 14px/18px var(--font);color:var(--muted)}
 #v-time .tm-open:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:8px}
 #v-time .tm-wk{font:700 18px/1 var(--digits,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
-#v-time .tm-go{min-height:44px;min-width:88px}
-#v-time .tm-go.on{background:var(--app);color:var(--on-app);border-color:var(--app)}
+#v-time .tm-go{min-height:44px;min-width:96px;padding:0 14px;border-radius:var(--r-ctl,10px);background:transparent;color:var(--app-ink,var(--ink));box-shadow:inset 0 0 0 1.5px var(--app-ink,var(--ink));font:600 15px/1 var(--font)}
+#v-time .tm-go.on{box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
 #v-time .tm-new{display:flex;flex-direction:column;gap:8px;margin-top:20px}
 #v-time .tm-lbl{font:600 16px/20px var(--font);color:var(--ink)}
 #v-time .tm-new-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -2959,8 +2959,9 @@ html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 #v-time .tm-stats>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
 #v-time .tm-stats b{font:700 24px/1.1 var(--digits,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;color:var(--ink)}
 #v-time .tm-stats span{font:400 14px/18px var(--font);color:var(--muted)}
-#v-time .tm-acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
-#v-time .tm-acts .btn{flex:1 1 140px}
+#v-time .tm-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0 8px}
+#v-time .tm-acts .btn{min-width:0;white-space:nowrap;padding-inline:10px}
+#v-time .tm-acts .btn:first-child{grid-column:1/-1}
 #v-time .tm-day{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
 #v-time .tm-dayh{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;font:600 15px/20px var(--font);color:var(--muted);border-bottom:1px solid var(--line)}
 #v-time .tm-dayh span::first-letter{text-transform:uppercase}

@@ -10,15 +10,14 @@ const H=3600e3,BASE=new Date('2026-11-17T09:00:00').getTime();
   const tag=`${w}-${theme}-${fallback?'secours':'react'}-${lang}`;
   const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<1000}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.clock.setFixedTime(new Date(BASE));
-  await p.addInitScript(f=>{window.__noIntro=true;window.__noIslands=f},fallback);
+  await p.addInitScript(({fallback,lang})=>{window.__noIntro=true;window.__noIslands=fallback;localStorage.setItem('sidnote-lang',JSON.stringify(lang))},{fallback,lang});
   await p.goto('http://localhost:'+port);
-  if(lang==='en')await p.evaluate(()=>{localStorage.setItem('sidnote-lang','en')}),await p.reload();
   await p.fill('#aName','Temps');await p.fill('#aEmail',`temps-${tag}-${Date.now()}@test.be`);await p.fill('#aPw','secret11');await p.fill('#aPw2','secret11');await p.check('#aAgree');await p.click('#aBtn');await p.click('#onbSkip');
   await p.evaluate(t=>{data.prefs.theme=t;applyLook();show('notes')},theme);
   // l'onglet Temps est dans la barre de Sid'Note, à côté de Notes et Focus
   const tabs=await p.evaluate(()=>[...document.querySelectorAll('#navIn [data-go]')].map(b=>b.dataset.go));
   assert.ok(tabs.includes('time')&&tabs.includes('notes')&&tabs.includes('pomo'),'onglet Temps dans Sid\'Note : '+tabs);
-  await p.click('#navIn [data-go="time"]');await p.waitForSelector('#v-time:not([hidden])');
+  await p.locator('[data-go="time"]:visible').first().click();await p.waitForSelector('#v-time:not([hidden])');
   assert.match(await p.textContent('#tmList'),lang==='en'?/Create your first project/:/Crée ton premier projet/,'liste vide expliquée');
   // créer deux projets
   for(const n of ['Stage','Mémoire']){await p.fill('#tmNewIn',n);await p.click('#tmNewForm button[type=submit]')}

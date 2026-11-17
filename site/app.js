@@ -178,9 +178,10 @@ function baseSet(uidv,at,d){if(!at||!d)return;if(!ls.set(baseKey(uidv),{at,data:
 const jeq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const idList=x=>Array.isArray(x)&&x.length>0&&x.every(e=>isObj(e)&&e.id!==undefined&&e.id!==null);
-const M3_ATOM=new Set(["plan","profile","menu","vault","docVault","noteVault","muscuClock","phx","grp","consent"]); // gardés d'un bloc (jamais mélangés champ par champ)
+const M3_ATOM=new Set(["plan","profile","menu","vault","docVault","noteVault","muscuClock","timeRun","phx","grp","consent"]); // gardés d'un bloc (jamais mélangés champ par champ)
 const m3pick=(l,r)=>{const t=x=>isObj(x)?(+x.upd||+x.at||Date.parse(x.createdAt)||0):0;return t(r)>t(l)?r:l}; // changé des deux côtés : le plus récent, sinon cet appareil
 function merge3(b,l,r,key){
+  if(key==="timeRun"&&isObj(l)&&isObj(r))return (+r.upd||0)>(+l.upd||0)||((+r.upd||0)===(+l.upd||0)&&!r.proj)?r:l; // chrono indivisible ; arrêt prioritaire même avec une base
   if(jeq(l,r))return l;if(jeq(l,b))return r;if(jeq(r,b))return l;
   if((idList(l)||idList(r)||idList(b))&&(l===undefined||Array.isArray(l))&&(r===undefined||Array.isArray(r))){
     const B=new Map((Array.isArray(b)?b:[]).filter(isObj).map(x=>[x.id,x])),R=new Map((r||[]).filter(isObj).map(x=>[x.id,x])),out=[],seen=new Set();
@@ -203,7 +204,7 @@ function mergeData(loc,rem,opt){
   if(window.SCCore&&window.SCCore.mergeData&&!window.__noCore){try{return window.SCCore.mergeData(loc,rem,opt,{forServer,norm,L})}catch(e){try{reportErr("core merge: "+(e&&e.message))}catch(x){}}}
   return mergeDataOld(loc,rem,opt)}
 function mergeDataOld(loc,rem,opt){
-  loc=loc||{};rem=rem||{};const since=(opt&&opt.since)||0;
+  loc=loc||{};rem=rem||{};const localTime=loc.timeRun,remoteTime=rem.timeRun;const since=(opt&&opt.since)||0;
   // v44.6 : avec la base, on reconstruit d'abord la version de cet appareil comme « serveur + ce qui a vraiment changé ici »,
   // puis la fusion habituelle (pierres tombales, notes en conflit, coffres…) s'applique à cette version-là
   if(opt&&opt.base&&!(rem.wipe||loc.wipe)){const base=opt.base,ui=loc.ui;const l2=merge3(forServer(base),forServer(loc),forServer(rem));
@@ -230,6 +231,10 @@ function mergeDataOld(loc,rem,opt){
   const out={...rem,...loc,del,res};
   const localClock=loc.muscuClock,remoteClock=rem.muscuClock;
   if(remoteClock&&(remoteClock.upd>(localClock?.upd||0)||(remoteClock.upd===localClock?.upd&&!remoteClock.run)))out.muscuClock=remoteClock;
+  // Les chronos d’entrée gardent leur priorité même si merge3 prend un raccourci sur la base.
+  if(localTime)out.timeRun=localTime;
+  if(remoteTime&&((+remoteTime.upd||0)>(+localTime?.upd||0)||((+remoteTime.upd||0)===(+localTime?.upd||0)&&!remoteTime.proj)))out.timeRun=remoteTime;
+  out.timeProjects=arrU(loc.timeProjects,rem.timeProjects);out.timeLog=arrU(loc.timeLog,rem.timeLog);
   out.todos=arr(loc.todos,rem.todos);out.tasks=arr(loc.tasks,rem.tasks);
   out.todoCats=arr(loc.todoCats,rem.todoCats);out.docs=arr(loc.docs,rem.docs);out.docFolders=arr(loc.docFolders,rem.docFolders);out.noteFolders=arr(loc.noteFolders,rem.noteFolders);
   out.noteProjects=arrU(loc.noteProjects,rem.noteProjects);out.focusSessions=arrU(loc.focusSessions,rem.focusSessions);
@@ -326,7 +331,7 @@ function applyRemote(d){
   for(const k of Object.keys(data))if(k!=="ui"&&k!=="pomo")delete data[k];
   for(const k of Object.keys(d))if(k!=="ui"&&k!=="pomo")data[k]=d[k];
   if(d.pomo&&data.pomo&&d.pomo!==data.pomo){const np=JSON.parse(JSON.stringify(d.pomo));for(const k of Object.keys(data.pomo))delete data.pomo[k];Object.assign(data.pomo,np)}
-  ["todos","tasks","courses","types","todoCats","docs","docFolders","noteFolders","notes","pwds","pdfAnns"].forEach(k=>{if(!Array.isArray(data[k]))data[k]=[]});
+  ["todos","tasks","courses","types","todoCats","docs","docFolders","noteFolders","notes","pwds","pdfAnns","timeProjects","timeLog"].forEach(k=>{if(!Array.isArray(data[k]))data[k]=[]});
   data.prefs=data.prefs||{};data.prefs.tabs=data.prefs.tabs||{plan:true,todo:true,pomo:true,app:true};
   data.muscu=data.muscu||{sessions:[]};if(!Array.isArray(data.muscu.sessions))data.muscu.sessions=[];
   data.nutri=data.nutri||{};["log","weights","weeks"].forEach(k=>{if(!Array.isArray(data.nutri[k]))data.nutri[k]=[]});
@@ -1573,7 +1578,7 @@ $("wipeBtn").addEventListener("click",async e=>{
   }catch(ex){b.disabled=false;delete b.dataset.armed;b.textContent=L("Supprimer mes données");toast(ex instanceof TypeError?L("Pas de connexion internet"):L("Suppression impossible : ")+(ex.message||""))}
 });
 // restauration : aperçu, puis Fusionner (rien n'est perdu) ou Remplacer (confirmation), sans jamais casser les coffres
-const BK_LISTS=[["pdfAnns","Annotations de PDF"],["todos","Tâches"],["tasks","Activités de l'agenda"],["notes","Notes"],["noteProjects",null],["focusSessions","Séances Focus"],["muscu.sessions","Séances de musculation"],["muscu.log","Séances faites (programme)"],["nutri.log","Repas notés"],["pwds",null],["docs",null],["todoCats",null],["docFolders",null],["noteFolders",null],["nutri.weights",null],["nutri.weeks",null]];
+const BK_LISTS=[["pdfAnns","Annotations de PDF"],["todos","Tâches"],["tasks","Activités de l'agenda"],["notes","Notes"],["noteProjects",null],["focusSessions","Séances Focus"],["timeProjects","Projets (temps)"],["timeLog","Sessions de travail"],["muscu.sessions","Séances de musculation"],["muscu.log","Séances faites (programme)"],["nutri.log","Repas notés"],["pwds",null],["docs",null],["todoCats",null],["docFolders",null],["noteFolders",null],["nutri.weights",null],["nutri.weeks",null]];
 const bkGet=(d,k)=>{const v=k.split(".").reduce((o,x)=>o&&o[x],d);return Array.isArray(v)?v.filter(x=>x&&x.id):[]};
 function bkParse(j){
   if(j&&typeof j==="object"&&j.data&&typeof j.data==="object"&&/^(sidnote|Sid'note)$/.test(j.app||""))return {d:j.data,at:j.exported};

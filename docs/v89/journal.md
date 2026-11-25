@@ -13,3 +13,8 @@ Prochaine étape : relecture sécurité par Codex.
 ### 2026-11-25 — Claude — point 4, ouverture de Sid'Mail (recherche, aucun changement)
 Preuve : docs Google support.google.com/cloud/answer/13463817, 13464323, developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification, …/gmail/api/reference/rest/v1/users.messages/modify ; Microsoft learn.microsoft.com/…/graph/permissions-reference#mailreadwrite et …/publisher-verification-overview (lus le 25 nov. 2026 par un sous-agent).
 Décision proposée à Sid : rester en mode Test pour les proches ; Outlook (Graph Mail.ReadWrite, SPA + PKCE) gratuit et ouvert aux comptes perso ; vérification Gmail possible si Sid le veut (≈ 6 semaines, chaque année ; audit CASA peut-être évité car rien ne passe par un serveur, sinon ≈ 540-720 $/an non confirmé). IMAP / mot de passe d'application écartés (serveur avec secrets).
+
+### 2026-11-25 — Claude — intégration et tests
+Décision : Focus de Codex intégré (4df3152), version 89 (APP_V, BUILD, CACHE, index), relecture sécurité de Codex sur Sid'Mail : aucun blocage, défaut de sélection corrigé. `chrono-persistant` attendait l'ancien bloc allongé (1/1/2 → 2 min) : réglage passé à 1/1/3, intention du test inchangée.
+Preuve : `node tests/run.cjs` : unitaires + Élan (toutes configurations) OK jusqu'à chrono-persistant ; puis chrono-persistant 2/2 OK seul et les 14 tests suivants OK un par un (dont mail). shell.test.js OK (sidnote-v89).
+Prochaine étape : décisions de Sid (Focus 55 min ou 1 h, Obsidian, notifications, ouverture Sid'Mail, mise en ligne).

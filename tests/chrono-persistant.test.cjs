@@ -39,8 +39,8 @@ const {chromium}=require('../app/node_modules/playwright'),assert=require('node:
  assert.ok(await a2.evaluate(i=>!!(P.done&&P.done[i]),id),'fin enregistrée');
  console.log('ok  arrêt propagé à l\'autre onglet, historique identique',logA);
  // 5. fin naturelle vue par deux onglets ouverts : comptée une seule fois
- await a2.evaluate(()=>{localStorage.removeItem('test-fin');P.log={};P.cfg={work:1,brk:1,total:2};save();renderPomo()});
- await until(b2,()=>P.cfg.total===2);
+ await a2.evaluate(()=>{localStorage.removeItem('test-fin');P.log={};P.cfg={work:1,brk:1,total:3};save();renderPomo()});
+ await until(b2,()=>P.cfg.total===3);
  await a2.click('#pomoStart');const id2=await a2.evaluate(()=>P.run.id);await until(b2,i=>P.run&&P.run.id===i,id2);
  await until(a2,()=>!P.run,null,8000);await until(b2,()=>!P.run,null,8000);await a2.waitForTimeout(600);
  const fin=await a2.evaluate(()=>JSON.parse(localStorage.getItem('test-fin')||'[]'));

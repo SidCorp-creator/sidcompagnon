@@ -1,10 +1,12 @@
 ---
 type: décision
 date: 2026-11-25
-statut: en attente
+statut: actif
 tags: [decision, sidmail]
 ---
-# Ouverture de Sid'Mail à tous — en attente de Sid
+# Ouverture de Sid'Mail à tous — décidé : Gmail reste en mode Test
+
+**Décision de Sid (25 nov. 2026)** : rester en mode Test (proches ajoutés à la main, 100 au plus). Pas de vérification Google, pas d'Outlook pour l'instant.
 
 Recherche du 25 nov. 2026 (docs officielles, liens dans [[v89-claude]]) :
 - Gmail : aucune autorisation plus légère que `gmail.modify` ne permet lu / archive / spam / corbeille. Publication = vérification de la marque + du scope restreint (≈ 6 semaines, chaque année) ; audit CASA peut-être évité car rien ne passe par un serveur (Google décide), sinon ≈ 540-720 $/an (non confirmé).

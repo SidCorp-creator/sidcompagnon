@@ -9,9 +9,10 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 À lire **seul** en début de session, puis seulement les notes utiles au lot. Vérifier d'abord branche, `git log --oneline -3` et le journal du lot : cette note peut dater de `main`.
 
 ## État
-- **En ligne** : v88 (main = 7572edc, 17 nov. 2026). https://sidcompagnon.com (Vercel).
-- **En cours** : v89 (branche `v89-claude`, worktree `~/sidcompagnon-v89` ; Codex `~/sidcompagnon-v89-codex`). Contient aussi la 88.1, jamais publiée. Rien poussé.
-- **Attend Sid** : mise en ligne v89 ; notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md)) ; [ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
+- **En ligne** : v89 (25 nov. 2026, avec la 88.1 ; branche `v89-claude` envoyée sur `main`, aucune fonction redéployée). https://sidcompagnon.com (Vercel).
+- Worktrees v89 : Claude `~/sidcompagnon-v89`, Codex `~/sidcompagnon-v89-codex`.
+- **Attend Sid** : notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md), possibles seulement app ouverte).
+- Gmail **reste en mode Test** (choix de Sid, 25 nov.) : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
 
 ## Règles d'or
 1. [Rien d'irréversible sans Sid](Décisions/Rien%20d'irréversible%20sans%20Sid.md) : main, données, chiffrement, migration, fonction Supabase, Google Cloud.

@@ -29,3 +29,7 @@ Prochaine étape : décisions de Sid (Focus 55 min ou 1 h, Obsidian, notificatio
 Décision : Focus — le reste devient une pause finale (1 h = 25+5+25+5). Coffre `memoire/` créé : accueil, 11 notes d'architecture, 6 décisions, 8 pièges, journaux et relais v89 déplacés, ancien CLAUDE.md recopié en entier dans `Historique/`. CLAUDE.md (≈ 25 lignes) et AGENTS.md (nouveau) pointent vers l'accueil. Skill `obsidian-markdown` (kepano/obsidian-skills b110b2f, documentation seule, relue) installé pour les deux agents.
 Preuve : elan lot A 390/320/1280 clair-sombre React-secours OK, chrono-persistant OK, temps OK ; liens du coffre vérifiés par script ; marques et shell OK.
 Prochaine étape : Codex lit l'accueil et écrit désormais dans `memoire/Journal/v89-codex.md` ; accord de Sid pour la mise en ligne.
+
+### 2026-11-25 — Claude — mise en ligne v89
+Décision : accord de Sid pour la mise en ligne ; Gmail reste en mode Test. Aucun changement dans `supabase/` ni `site/vercel.json` : aucune fonction à déployer.
+Prochaine étape : vérifier le site en ligne (version 89, 0 erreur JS en 390 et 1280).

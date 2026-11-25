@@ -13,7 +13,7 @@ function buildSegs({work,brk,total}){
   const segs=[];let t=0;
   while(t<total){
     const w=Math.min(work,total-t);segs.push({t:"w",d:w});t+=w;
-    if(total-t<=brk){segs[segs.length-1].d+=total-t;break} // pas de pause finale : le reste s'ajoute au dernier travail
+    if(total-t<=brk)break; // Aucun autre bloc de travail ne tient après la pause.
     segs.push({t:"b",d:brk});t+=brk;
   }
   return segs;

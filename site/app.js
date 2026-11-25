@@ -4318,6 +4318,12 @@ async function gmRun(p){const k=p&&GM_KINDS[p.kind];if(!k||!p.ids.length)return;
     toast(`${L(k.fr)} : ${done} ${L(done>1?"mails":"mail")}`)}
   catch(e){if(e.message!=="gm:auth")toast(L("Gmail a refusé l'action. Rien d'autre n'a été changé."))}
   gmSel.clear();gmBusy=false;if(gmOk())await gmList(gmQuery);else renderMail()}
+// lu / non lu (v89) : seulement l'étiquette UNREAD, réversible, sans fenêtre de confirmation ; appelé uniquement par un vrai toucher (écouteur ci-dessous)
+async function gmMark(ids,unread){ids=[...new Set(ids)].filter(id=>gmItems.some(x=>x.id===id));if(!ids.length||gmBusy)return;if(!gmOk()){gmExpire();return}gmBusy=true;renderMail();
+  try{await gmFetch("POST","messages/batchModify",{ids,addLabelIds:unread?["UNREAD"]:[],removeLabelIds:unread?[]:["UNREAD"]});
+    for(const m of gmItems)if(ids.includes(m.id))m.unread=unread;gmSel.clear();toast(`${L(unread?"Marqué non lu":"Marqué lu")} : ${ids.length} ${L(ids.length>1?"mails":"mail")}`)}
+  catch(e){if(e.message!=="gm:auth")toast(L("Gmail a refusé l'action. Rien d'autre n'a été changé."))}
+  gmBusy=false;renderMail()}
 // --- accord (une fois) : ce qui part, où, et ce qui n'est jamais fait ---
 const mailConsentOk=()=>!!(data.prefs.mailConsent&&data.prefs.mailConsent.v===1);
 function mailConsentAsk(){$("mailConsent").hidden=false}
@@ -4356,6 +4362,7 @@ function renderMail(){const v=$("v-mail");if(!v)return;const on=gmOk();
   const vip=new Set(mailVip()),list=gmSorted();
   $("mlQ").textContent=gmQuery?`${L("Recherche")} : ${gmQuery}`:L("Boîte de réception · 14 derniers jours");$("mlReset").hidden=!gmQuery;
   $("mlList").innerHTML=gmBusy&&!list.length?`<p class="muted ml-empty">${L("Lecture de ta boîte…")}</p>`:list.length?list.map(m=>mailRowHtml(m,vip.has(m.addr))).join(""):`<p class="muted ml-empty">${L("Aucun mail ici.")}</p>`;
+  const k=list.filter(m=>gmSel.has(m.id)).length,all=/** @type {HTMLInputElement} */($("mlAll"));all.checked=!!list.length&&k===list.length;all.indeterminate=k>0&&k<list.length;all.disabled=!list.length;
   const n=gmSel.size;$("mlActs").hidden=!n;$("mlSelN").textContent=`${n} ${L(n>1?"mails choisis":"mail choisi")}`;
   $("mbLog").innerHTML=mbHtml();$("mbSend").disabled=mbBusy;$("mbBusy").hidden=!mbBusy;$("mlBusy").hidden=!gmBusy}
 /* ---------- événements ---------- */
@@ -4365,9 +4372,10 @@ $("v-mail").addEventListener("click",e=>{const t=e.target;let b;
   if(t.closest("#mlReset"))return gmList("");
   if(t.closest("#mlLogout"))return gmDisconnect();
   if((b=t.closest("[data-mlvip]"))){const a=b.dataset.mlvip,l=mailVip();if(l.includes(a))data.prefs.mailVip=l.filter(x=>x!==a);else if(a)l.push(a);save();renderMail();return}
+  if((b=t.closest("[data-mlmark]"))){if(e.isTrusted)gmMark([...gmSel],b.dataset.mlmark==="unread");return}
   if((b=t.closest("[data-mlact]")))return mailConfirmOpen(b.dataset.mlact,[...gmSel]);
   if((b=t.closest("[data-mbact]"))){const [i,k]=b.dataset.mbact.split(":").map(Number),a=mbMsgs[i]&&mbMsgs[i].acts&&mbMsgs[i].acts[k];if(a)mailConfirmOpen(a.kind,a.ids);return}});
-$("v-mail").addEventListener("change",e=>{const c=e.target.closest("[data-mlsel]");if(!c)return;if(c.checked)gmSel.add(c.dataset.mlsel);else gmSel.delete(c.dataset.mlsel);renderMail()});
+$("v-mail").addEventListener("change",e=>{if(e.target.id==="mlAll"){if(/** @type {HTMLInputElement} */(e.target).checked)gmSorted().forEach(m=>gmSel.add(m.id));else gmSel.clear();renderMail();return}const c=e.target.closest("[data-mlsel]");if(!c)return;if(c.checked)gmSel.add(c.dataset.mlsel);else gmSel.delete(c.dataset.mlsel);renderMail()});
 $("mlSearch").addEventListener("submit",e=>{e.preventDefault();const q=$("mlSearchIn").value.trim();gmList(q)});
 $("mbForm").addEventListener("submit",e=>{e.preventDefault();const i=$("mbIn"),t=i.value.trim();if(!t)return;i.value="";mbSend(t)});
 // « Confirmer » : seul chemin vers une action sur les mails ; un clic simulé par un script (isTrusted faux) ne fait rien

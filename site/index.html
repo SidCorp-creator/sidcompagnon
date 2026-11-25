@@ -295,7 +295,8 @@
     <div id="mlOn" hidden>
       <form class="ml-search" id="mlSearch" role="search"><label for="mlSearchIn" class="sr">Chercher dans Gmail</label><input id="mlSearchIn" type="search" maxlength="200" autocomplete="off" placeholder="Chercher (ex. from:banque, facture)"><button type="submit" class="btn ghost">Chercher</button></form>
       <div class="ml-bar"><span id="mlQ" class="small muted"></span><span class="ml-bar-r"><button type="button" class="mini" id="mlReset" hidden>Boîte de réception</button><button type="button" class="mini" id="mlRefresh">Actualiser</button><span id="mlBusy" class="small muted" hidden>…</span></span></div>
-      <div class="ml-acts" id="mlActs" hidden><span id="mlSelN"></span><button type="button" class="mini" data-mlact="important">Important</button><button type="button" class="mini" data-mlact="archive">Archiver</button><button type="button" class="mini" data-mlact="spam">Spam</button><button type="button" class="mini danger" data-mlact="trash">Corbeille</button></div>
+      <label class="ml-all" id="mlAllL"><input type="checkbox" id="mlAll"><span>Tout sélectionner</span></label>
+      <div class="ml-acts" id="mlActs" hidden><span id="mlSelN"></span><button type="button" class="mini" data-mlmark="read">Marquer lu</button><button type="button" class="mini" data-mlmark="unread">Marquer non lu</button><button type="button" class="mini" data-mlact="important">Important</button><button type="button" class="mini" data-mlact="archive">Archiver</button><button type="button" class="mini" data-mlact="spam">Spam</button><button type="button" class="mini danger" data-mlact="trash">Corbeille</button></div>
       <div class="card ml-list" id="mlList"></div>
       <h2>Demander à Sid'Bot</h2>
       <p class="small muted">Sid'Bot lit les mails affichés (expéditeur, objet, date et un court extrait) pour répondre. Cette discussion n'est pas gardée : elle disparaît quand tu fermes l'app.</p>

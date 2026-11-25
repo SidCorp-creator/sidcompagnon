@@ -17,3 +17,7 @@ Preuve : le dernier bloc faisait 30 min dans buildSegs avec la configuration 25/
 Fichiers : app/src/shell/15-pomodoro.js, tests/elan-lot-a.cjs.
 Vérifié : build isolé `cd app && npm run build`, 4 préréglages et 4 bornes, puis `ELAN_LOT_A_ONLY=1 ELAN_CASE=390-light-react-fr,1280-light-react-fr node tests/elan.js` sur faux backend : les deux passent.
 Prochaine étape : relecture Claude, puis rebuild des fichiers générés à l’intégration. Smartphone émulé. Synchro entre comptes/appareils réels non vérifiée.
+
+### 2026-11-25 — Codex — relecture Sid’Mail
+Vérifié : diff 9e6e4b9 et ses tests. Le chemin lu/non lu limite le POST aux IDs présents dans gmItems et à UNREAD. Les autres mutations conservent la confirmation.
+Suivi : pendant une requête Gmail, une nouvelle sélection pouvait être effacée au retour. Claude a corrigé gmMark pour retirer uniquement les IDs traités.

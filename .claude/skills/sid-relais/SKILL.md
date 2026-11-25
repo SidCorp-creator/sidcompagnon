@@ -8,7 +8,7 @@ description: Travail à deux (Claude Code + Codex) sur Sid'Compagnon avec un min
 Skill de projet (v77, 8 nov. 2026). Commun : `.claude/skills/sid-relais/` (Claude Code) = `.agents/skills/sid-relais/` (Codex, lien). Aucun skill externe de gestion du contexte n'a été audité : celui-ci le remplace. Il n'affaiblit **aucune** vérification ni règle de sécurité.
 
 ## 1. Avant de lire
-- Consulter d'abord la **carte** (§ 5) et le dernier `docs/refonte/relais-codex-NN.md` ; ne pas réexplorer ce qui y est conclu.
+- Lire d'abord `memoire/00 Accueil.md` (coffre Obsidian, v89), puis la **carte** (§ 5) et le dernier `docs/refonte/relais-codex-NN.md` ; ne pas réexplorer ce qui y est conclu.
 - Chercher avant de lire : `grep -n`/`rg -n` avec un motif précis, puis lire **la plage utile** (`sed -n a,bp`, `Read offset/limit`). Jamais un fichier de plus de 200 lignes en entier sans raison (`site/app.js`, `i18n.js`, `index.html`, `app.css` : toujours par motif).
 - Sorties bornées : `| head`, `| tail`, `cut -c1-200`, `grep -c` pour compter, `--stat` pour un diff.
 - Charger seulement les skills du lot (ex. `sid-charte` pour l'interface). Pas de sous-agent sans bénéfice clair (il repart de zéro). Ce skill n'autorise pas à lancer d'autres agents : le travail en cours est limité à Claude Code et Codex.

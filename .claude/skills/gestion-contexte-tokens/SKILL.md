@@ -20,7 +20,7 @@ Skill partagé (v81, 11 nov. 2026). Source : `.claude/skills/gestion-contexte-to
 - Avant une tâche longue ou quand le contexte est chargé : mettre le journal à jour **d'abord** (la compaction peut survenir à tout moment).
 
 ## 3. Journal de passation
-Fichier : `docs/v81/journal.md` (une version = un dossier `docs/vNN/`). Une entrée par étape significative, 6 lignes au plus :
+Fichier (depuis la v89) : `memoire/Journal/vNN-claude.md` ou `vNN-codex.md` dans le coffre Obsidian (`memoire/00 Accueil.md`) ; les anciens journaux restent dans `docs/vNN/`. Une entrée par étape significative, 6 lignes au plus :
 ```
 ### AAAA-MM-JJ HH:MM — <agent> — <chantier>
 Décision : …

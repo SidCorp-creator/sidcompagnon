@@ -1,3 +1,9 @@
+---
+type: journal
+version: 89
+qui: Claude Code
+---
+
 # v89 — journal Claude
 
 ### 2026-11-25 — Claude — départ
@@ -18,3 +24,8 @@ Décision proposée à Sid : rester en mode Test pour les proches ; Outlook (Gra
 Décision : Focus de Codex intégré (4df3152), version 89 (APP_V, BUILD, CACHE, index), relecture sécurité de Codex sur Sid'Mail : aucun blocage, défaut de sélection corrigé. `chrono-persistant` attendait l'ancien bloc allongé (1/1/2 → 2 min) : réglage passé à 1/1/3, intention du test inchangée.
 Preuve : `node tests/run.cjs` : unitaires + Élan (toutes configurations) OK jusqu'à chrono-persistant ; puis chrono-persistant 2/2 OK seul et les 14 tests suivants OK un par un (dont mail). shell.test.js OK (sidnote-v89).
 Prochaine étape : décisions de Sid (Focus 55 min ou 1 h, Obsidian, notifications, ouverture Sid'Mail, mise en ligne).
+
+### 2026-11-25 — Claude — Focus 1 h et coffre Obsidian (accord de Sid)
+Décision : Focus — le reste devient une pause finale (1 h = 25+5+25+5). Coffre `memoire/` créé : accueil, 11 notes d'architecture, 6 décisions, 8 pièges, journaux et relais v89 déplacés, ancien CLAUDE.md recopié en entier dans `Historique/`. CLAUDE.md (≈ 25 lignes) et AGENTS.md (nouveau) pointent vers l'accueil. Skill `obsidian-markdown` (kepano/obsidian-skills b110b2f, documentation seule, relue) installé pour les deux agents.
+Preuve : elan lot A 390/320/1280 clair-sombre React-secours OK, chrono-persistant OK, temps OK ; liens du coffre vérifiés par script ; marques et shell OK.
+Prochaine étape : Codex lit l'accueil et écrit désormais dans `memoire/Journal/v89-codex.md` ; accord de Sid pour la mise en ligne.

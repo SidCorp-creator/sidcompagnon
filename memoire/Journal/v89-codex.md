@@ -1,3 +1,9 @@
+---
+type: journal
+version: 89
+qui: Codex
+---
+
 # v89 — journal Codex
 
 ### 2026-11-25 — Codex — Sid’Mail

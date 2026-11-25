@@ -1,4 +1,4 @@
-# Proposition — coffre Obsidian « mémoire du projet » (v89, à valider par Sid)
+# Proposition — coffre Obsidian « mémoire du projet » (acceptée par Sid le 25 nov. 2026, coffre créé)
 
 Compris : une mémoire du projet en notes Markdown pour Claude Code et Codex (pas de lien Sid'Note ↔ Obsidian).
 

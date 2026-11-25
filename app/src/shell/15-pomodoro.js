@@ -13,8 +13,9 @@ function buildSegs({work,brk,total}){
   const segs=[];let t=0;
   while(t<total){
     const w=Math.min(work,total-t);segs.push({t:"w",d:w});t+=w;
-    if(total-t<=brk)break; // Aucun autre bloc de travail ne tient après la pause.
-    segs.push({t:"b",d:brk});t+=brk;
+    if(t>=total)break;
+    // v89 (choix de Sid) : un bloc de travail ne dépasse jamais `work` ; le reste devient la pause finale (1 h en 25/5 = 25+5+25+5)
+    const b=Math.min(brk,total-t);segs.push({t:"b",d:b});t+=b;
   }
   return segs;
 }

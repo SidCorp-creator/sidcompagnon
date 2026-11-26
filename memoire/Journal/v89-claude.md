@@ -43,3 +43,8 @@ Prochaine étape : accord de Sid pour publier 89.1, puis Search Console et Googl
 Décision : choix de Sid — Sid'Mail verrouillé, « Demander l'accès » → mail automatique (Resend) à sidcorp.contact@gmail.com, lien « Accès ajouté » (page `acces-mail`, jeton dans `#t=`), validation Google poursuivie en parallèle. Contrat `memoire/Relais/contrat-acces-mail.md`. Serveur Codex 56b1705 (SQL `supabase/sql/mail-access.sql`, fonction `mail-access`, confidentialité FR/EN) intégré ; client Claude d1a6d54. Personne qui a déjà connecté Gmail (`data.prefs.mailUsed`) : jamais verrouillée ; lien « Mon adresse est déjà autorisée ».
 Preuve : `mail-acces` OK (390/320/1280, clair/sombre, FR/EN), `mail-access-serveur` 5/5, shell et marques OK ; série complète lancée (version 90).
 Prochaine étape (accord de Sid) : compte Resend + secret `RESEND_API_KEY`, migration, déploiement `mail-access --no-verify-jwt`, puis envoi sur main.
+
+### 2026-11-26 — Claude — v90 serveur en place (accord de Sid)
+Décision : migration `v90_mail_access` appliquée (nouvelle table + 2 fonctions, rien d'existant touché) ; fonction `mail-access` déployée (`--no-verify-jwt`). Secret `RESEND_API_KEY` à poser par Sid.
+Preuve : advisors sécurité sans nouvelle alerte ; appels réels : status sans compte → unauthorized, faux jeton → invalid_token, GET → 405, autre origine → origin_denied.
+Prochaine étape : Sid crée Resend + secret ; accord pour envoyer v90 sur main ; premier essai réel.

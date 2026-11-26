@@ -9,7 +9,11 @@ tags: [sidmail, google]
 
 But : que n'importe quelle adresse Gmail puisse se connecter, sans être ajoutée à la main. Décision de Sid du 26 nov. 2026 (remplace « rester en mode Test » du 25 nov.).
 
-## 0. Le choix à faire AVANT d'envoyer : Sid'Bot et les mails
+## 0. Choix de Sid (26 nov. 2026) : **option A, Sid'Bot garde les mails** (« c'est la plus-value »)
+
+Conséquence : l'audit de sécurité CASA est presque sûrement demandé par Google après l'examen. On ne le commande **pas** avant : Google indique le niveau exigé (souvent niveau 2), puis Sid demande des devis aux laboratoires agréés.
+
+Rappel du contexte :
 
 Google : « If you store or transmit restricted scope data on servers, then you need to complete a security assessment » (https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification).
 
@@ -20,13 +24,12 @@ Aujourd'hui, la liste des mails reste dans le navigateur, SAUF quand on pose une
 | **A. Garder Sid'Bot sur les mails** | Presque sûrement exigé, payant, chaque année (prix à demander à un laboratoire agréé : https://www.appdefensealliance.org/standards/casa) | rien |
 | **B. Retirer Sid'Bot de l'onglet Mails** (recommandé) | Probablement pas exigé : aucune donnée Gmail ne quitte le navigateur. Google décide quand même. | « Demander à Sid'Bot » dans Mails |
 
-Avec B, il faut une nouvelle version de l'app (retrait de Sid'Bot dans Mails, page de confidentialité mise à jour) **avant** d'envoyer la demande. Rajouter Sid'Bot plus tard demanderait de redemander la validation.
+
 
 ## 1. Ce que Claude et Codex préparent dans l'app (une version, avec ton accord)
 
-1. Option B si choisie (Sid'Bot retiré de Mails, textes à jour).
-2. Version **anglaise** de la page de confidentialité (les examinateurs de Google lisent l'anglais), avec la phrase exacte demandée par Google (texte en § 3).
-3. Sur la page d'accueil publique (avant connexion) : une phrase qui décrit Sid'Mail et un lien visible vers la confidentialité. Google refuse une page d'accueil qui n'est qu'un écran de connexion sans explication.
+1. Version **anglaise** de la page de confidentialité (les examinateurs de Google lisent l'anglais), avec la phrase exacte demandée par Google (texte en § 3).
+2. Sur la page d'accueil publique (avant connexion) : une phrase qui décrit Sid'Mail et un lien visible vers la confidentialité. Google refuse une page d'accueil qui n'est qu'un écran de connexion sans explication.
 
 ## 2. Ce que tu fais toi (je te guide clic par clic, après la nouvelle version)
 
@@ -43,7 +46,7 @@ Durée : 2-3 jours pour la marque, puis environ 6 semaines pour le scope restrei
 ## 3. Textes à coller (en anglais)
 
 **Justification du scope `gmail.modify`**
-> Sid'Compagnon is a personal organiser (calendar, tasks, notes) used by its author and his family and friends. Its "Mails" tab is a lightweight Gmail client that lets the signed-in user triage their own inbox: it lists recent messages (sender, subject, date, snippet), and on the user's explicit action marks messages as read or unread, archives them, marks them as important, reports them as spam, or moves them to the trash (recoverable for 30 days). These actions modify message labels (messages.batchModify) and move messages to the trash (messages.trash), which requires gmail.modify; gmail.metadata and gmail.labels do not allow modifying messages, and gmail.readonly does not allow any change. The app never sends, drafts, imports or permanently deletes email, never reads message bodies or attachments, and every archive, spam, important or trash action is confirmed by the user in a dialog listing the affected messages. Gmail data is fetched directly by the user's browser with a short-lived access token kept in memory only (about one hour); it is never stored on our servers [option B: and never transmitted to any server].
+> Sid'Compagnon is a personal organiser (calendar, tasks, notes) used by its author and his family and friends. Its "Mails" tab is a lightweight Gmail client that lets the signed-in user triage their own inbox: it lists recent messages (sender, subject, date, snippet), and on the user's explicit action marks messages as read or unread, archives them, marks them as important, reports them as spam, or moves them to the trash (recoverable for 30 days). These actions modify message labels (messages.batchModify) and move messages to the trash (messages.trash), which requires gmail.modify; gmail.metadata and gmail.labels do not allow modifying messages, and gmail.readonly does not allow any change. The app never sends, drafts, imports or permanently deletes email, never reads message bodies or attachments, and every archive, spam, important or trash action is confirmed by the user in a dialog listing the affected messages. Gmail data is fetched directly by the user's browser with a short-lived access token kept in memory only (about one hour); it is never stored by Sid'Compagnon. Optionally, when the user explicitly asks the built-in assistant (Sid'Bot) a question about their inbox, the metadata of at most 20 listed messages (sender, subject, date, 300-character snippet — never bodies or attachments) is sent over HTTPS to our Supabase Edge Function (EU, Frankfurt) and to our AI inference provider Groq under a zero-data-retention agreement, used only to answer that question, not stored, not used for advertising and not used to train any AI model. The assistant can only suggest actions; the user must confirm each one.
 
 **Phrase obligatoire (page de confidentialité, anglais)**
 > Sid'Compagnon's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.

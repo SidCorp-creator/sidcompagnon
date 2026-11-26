@@ -130,7 +130,7 @@ async function apiOld(path,{method="GET",body,token,headers={}}={}){
 }
 // v37 : les erreurs de l'app sont envoyées (table client_errors, lisible seulement dans le tableau de bord Supabase) :
 // au plus 5 par ouverture, sans doublon, jamais en mode essai ni sans connexion. Aucun contenu de l'utilisateur, juste le message technique.
-const APP_V="89";const errSent=new Set();
+const APP_V="89.1";const errSent=new Set();
 function reportErr(msg,stack){try{
   msg=String(msg||"").slice(0,500);if(!msg||errSent.has(msg)||errSent.size>=5||!session||session.trial||!navigator.onLine||!CONFIGURED)return;errSent.add(msg);
   token().then(t=>api("/rest/v1/client_errors",{method:"POST",token:t,headers:{Prefer:"return=minimal"},
@@ -6774,11 +6774,12 @@ renderApp();
 
 /* ---------- langue, présentation, page d'accueil ---------- */
 // v64 (#3) : atouts de l'écran de connexion (React quand le module est là ; repris à son arrivée)
-const AUTH_FEATS=[["plan","Organise tes journées","Agenda et tâches du jour, avec des rappels."],
+const AUTH_FEATS=[["plan","Organise tes journées","Agenda, tâches du jour et tri de tes mails Gmail."],
   ["notes","Écris et concentre-toi","Notes, PDF et séances Focus."],
   ["muscu","Ta santé","Programme de musculation sur mesure, nutrition et graphiques."],
   ["app","Partout avec toi","Sur smartphone et sur ordinateur, même sans connexion."]];
-function renderAuthFeats(){const el=$("authFeats");if(!el)return;
+function renderAuthFeats(){const pl=document.querySelector('.auth-links a[href^="confidentialite"],.auth-links a[href^="privacy"]');if(pl)pl.setAttribute("href",LANG==="en"?"privacy.html":"confidentialite.html"); // v89.1 : page anglaise pour la validation Google
+  const el=$("authFeats");if(!el)return;
   if(shIsl("authFeats")){const old=el.innerHTML;try{if(!Object.keys(el).some(k=>k.startsWith("__reactContainer")))el.innerHTML="";window.SCIslands.authFeats(el,{i18n:agI18n(),items:AUTH_FEATS.map(([k,t,d])=>({icon:ICON(k)||"",t,d}))});return}catch(e){el.innerHTML=old;reportErr("island authFeats: "+(e&&e.message))}}
   el.innerHTML=AUTH_FEATS.map(([k,t,d])=>`<li><span class="af-ic">${ICON(k)}</span><span><b>${L(t)}</b><span class="small muted">${L(d)}</span></span></li>`).join("")}
 function setLang(v){LANG=v;ls.set("sidnote-lang",v);if(session){data.prefs.lang=v;save()}location.reload()}
@@ -7005,7 +7006,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderPla
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // une nouvelle version est en ligne (CACHE de sw.js) → l'app se recharge toute seule au retour, si rien n'est en cours
 // (sinon un iPhone garde l'ancien programme en mémoire tant que l'app n'est pas fermée complètement)
-const BUILD="sidnote-v89";
+const BUILD="sidnote-v89-1";
 async function updCheck(){try{const t=await (await fetch("sw.js",{cache:"no-store"})).text(),m=/CACHE = "([^"]+)"/.exec(t);
   if(!m||m[1]===BUILD)return;const busy=document.querySelector(".sheet-bg:not([hidden])")||document.body.classList.contains("note-full")||(P&&P.run)||nuBusy||
     (document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.activeElement?.isContentEditable;

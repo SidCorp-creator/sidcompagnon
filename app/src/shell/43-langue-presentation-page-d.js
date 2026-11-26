@@ -4,7 +4,8 @@ const AUTH_FEATS=[["plan","Organise tes journées","Agenda, tâches du jour et t
   ["notes","Écris et concentre-toi","Notes, PDF et séances Focus."],
   ["muscu","Ta santé","Programme de musculation sur mesure, nutrition et graphiques."],
   ["app","Partout avec toi","Sur smartphone et sur ordinateur, même sans connexion."]];
-function renderAuthFeats(){const el=$("authFeats");if(!el)return;
+function renderAuthFeats(){const pl=document.querySelector('.auth-links a[href^="confidentialite"],.auth-links a[href^="privacy"]');if(pl)pl.setAttribute("href",LANG==="en"?"privacy.html":"confidentialite.html"); // v89.1 : page anglaise pour la validation Google
+  const el=$("authFeats");if(!el)return;
   if(shIsl("authFeats")){const old=el.innerHTML;try{if(!Object.keys(el).some(k=>k.startsWith("__reactContainer")))el.innerHTML="";window.SCIslands.authFeats(el,{i18n:agI18n(),items:AUTH_FEATS.map(([k,t,d])=>({icon:ICON(k)||"",t,d}))});return}catch(e){el.innerHTML=old;reportErr("island authFeats: "+(e&&e.message))}}
   el.innerHTML=AUTH_FEATS.map(([k,t,d])=>`<li><span class="af-ic">${ICON(k)}</span><span><b>${L(t)}</b><span class="small muted">${L(d)}</span></span></li>`).join("")}
 function setLang(v){LANG=v;ls.set("sidnote-lang",v);if(session){data.prefs.lang=v;save()}location.reload()}

@@ -11,6 +11,7 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 ## État
 - **En ligne** : v89 (25 nov. 2026, avec la 88.1 ; branche `v89-claude` envoyée sur `main`, aucune fonction redéployée). https://sidcompagnon.com (Vercel).
 - Worktrees v89 : Claude `~/sidcompagnon-v89`, Codex `~/sidcompagnon-v89-codex`.
+- **Prête en local : v90** (contient 89.1 : accueil public + confidentialité anglaise ; Sid'Mail sur invitation, [contrat](Relais/contrat-acces-mail.md)). Attend Sid : Resend, migration `mail-access.sql`, déploiement de `mail-access`, envoi sur main.
 - **Attend Sid** : notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md), possibles seulement app ouverte).
 - Gmail : validation Google en préparation (26 nov.), choix Sid'Bot A/B à faire : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
 

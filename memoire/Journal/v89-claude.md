@@ -38,3 +38,8 @@ Prochaine étape : vérifier le site en ligne (version 89, 0 erreur JS en 390 et
 Décision : Sid demande la validation Google (gmail.modify) avec l'option A (Sid'Bot garde les mails → CASA probable). 89.1 : accueil public avec mention Gmail et liens Confidentialité / Conditions (44 px, page anglaise si langue EN), `site/privacy.html` (Codex f9971c2, phrase Limited Use exacte), pages datées du 26 nov. Domaine sidcompagnon.com : DNS chez Hostinger (dns-parking.com) → TXT de Search Console à poser là.
 Preuve : contrôle accueil 320/390/1280 FR/EN (liens, texte, 0 débordement, 0 erreur JS) ; shell et marques OK ; série complète lancée.
 Prochaine étape : accord de Sid pour publier 89.1, puis Search Console et Google Auth Platform avec lui.
+
+### 2026-11-26 — Claude — v90 Sid'Mail sur invitation
+Décision : choix de Sid — Sid'Mail verrouillé, « Demander l'accès » → mail automatique (Resend) à sidcorp.contact@gmail.com, lien « Accès ajouté » (page `acces-mail`, jeton dans `#t=`), validation Google poursuivie en parallèle. Contrat `memoire/Relais/contrat-acces-mail.md`. Serveur Codex 56b1705 (SQL `supabase/sql/mail-access.sql`, fonction `mail-access`, confidentialité FR/EN) intégré ; client Claude d1a6d54. Personne qui a déjà connecté Gmail (`data.prefs.mailUsed`) : jamais verrouillée ; lien « Mon adresse est déjà autorisée ».
+Preuve : `mail-acces` OK (390/320/1280, clair/sombre, FR/EN), `mail-access-serveur` 5/5, shell et marques OK ; série complète lancée (version 90).
+Prochaine étape (accord de Sid) : compte Resend + secret `RESEND_API_KEY`, migration, déploiement `mail-access --no-verify-jwt`, puis envoi sur main.

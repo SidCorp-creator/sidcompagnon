@@ -1,6 +1,6 @@
 /* ---------- langue, présentation, page d'accueil ---------- */
 // v64 (#3) : atouts de l'écran de connexion (React quand le module est là ; repris à son arrivée)
-const AUTH_FEATS=[["plan","Organise tes journées","Agenda et tâches du jour, avec des rappels."],
+const AUTH_FEATS=[["plan","Organise tes journées","Agenda, tâches du jour et tri de tes mails Gmail."],
   ["notes","Écris et concentre-toi","Notes, PDF et séances Focus."],
   ["muscu","Ta santé","Programme de musculation sur mesure, nutrition et graphiques."],
   ["app","Partout avec toi","Sur smartphone et sur ordinateur, même sans connexion."]];

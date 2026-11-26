@@ -48,3 +48,7 @@ Prochaine étape (accord de Sid) : compte Resend + secret `RESEND_API_KEY`, migr
 Décision : migration `v90_mail_access` appliquée (nouvelle table + 2 fonctions, rien d'existant touché) ; fonction `mail-access` déployée (`--no-verify-jwt`). Secret `RESEND_API_KEY` à poser par Sid.
 Preuve : advisors sécurité sans nouvelle alerte ; appels réels : status sans compte → unauthorized, faux jeton → invalid_token, GET → 405, autre origine → origin_denied.
 Prochaine étape : Sid crée Resend + secret ; accord pour envoyer v90 sur main ; premier essai réel.
+
+### 2026-11-26 — Claude — v90 testée
+Preuve : Élan 15/15 configurations (relancé ; 320-light-secours-fr instable sous charge, 3/3 seul), 26 tests ciblés OK, mail (attentes « demande d'accès » mises à jour), mail-acces, mail-access-serveur OK. RESEND_API_KEY présent (nom seulement vérifié).
+Prochaine étape : accord de Sid pour envoyer v90 sur main, puis premier essai réel.

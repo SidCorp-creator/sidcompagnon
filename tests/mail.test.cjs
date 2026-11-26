@@ -57,8 +57,8 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
   // boîte non autorisée dans le projet Google (mode Test) : message clair, pas d'erreur technique
   for(let i=0;i<50&&!(await p.evaluate(()=>!!window.__gisCfg));i++)await p.waitForTimeout(100);
   await p.evaluate(()=>window.__gisCfg.callback({error:'access_denied'}));
-  assert.match(await p.textContent('#mlErr'),/Accès bloqué[\s\S]*demande à Sid/);assert.equal(await p.isVisible('#mlOff'),true);
-  await p.evaluate(()=>window.__gisCfg.error_callback({type:'popup_closed'}));assert.match(await p.textContent('#mlErr'),/Fenêtre Google fermée[\s\S]*demande à Sid/);
+  assert.match(await p.textContent('#mlErr'),/Accès bloqué[\s\S]*demande d'accès/);assert.equal(await p.isVisible('#mlOff'),true);
+  await p.evaluate(()=>window.__gisCfg.error_callback({type:'popup_closed'}));assert.match(await p.textContent('#mlErr'),/Fenêtre Google fermée[\s\S]*demande d'accès/);
   await p.click('#mlConnect');await p.waitForSelector('#mlOn:not([hidden])');await p.waitForSelector('.ml-row');
   assert.equal(await p.locator('.ml-row').count(),4);
   assert.ok(gm.every(x=>/^GET messages(\?|\/[a-z0-9]+\?format=metadata)/.test(x)),'lecture : liste et en-têtes seulement');

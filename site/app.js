@@ -130,7 +130,7 @@ async function apiOld(path,{method="GET",body,token,headers={}}={}){
 }
 // v37 : les erreurs de l'app sont envoyées (table client_errors, lisible seulement dans le tableau de bord Supabase) :
 // au plus 5 par ouverture, sans doublon, jamais en mode essai ni sans connexion. Aucun contenu de l'utilisateur, juste le message technique.
-const APP_V="89.1";const errSent=new Set();
+const APP_V="90";const errSent=new Set();
 function reportErr(msg,stack){try{
   msg=String(msg||"").slice(0,500);if(!msg||errSent.has(msg)||errSent.size>=5||!session||session.trial||!navigator.onLine||!CONFIGURED)return;errSent.add(msg);
   token().then(t=>api("/rest/v1/client_errors",{method:"POST",token:t,headers:{Prefer:"return=minimal"},
@@ -1664,6 +1664,10 @@ const LEGAL={
     [
       "Gmail (Sid'Mail)",
       "Si tu connectes ta boîte Gmail dans Sid'Journée, l'autorisation donnée par Google (accès « gmail.modify ») reste sur ton appareil, en mémoire, environ une heure : elle n'est enregistrée ni dans ton compte ni sur nos serveurs. Sid'Compagnon lit seulement l'expéditeur, l'objet, la date et un court extrait des mails affichés ; il ne lit pas les pièces jointes et n'enregistre aucun mail. Il n'envoie jamais de mail, ne crée pas de brouillon et ne supprime jamais rien définitivement ; spam, archive, important et corbeille se font uniquement après ta confirmation. Quand tu poses une question à Sid'Bot sur tes mails, au plus 20 de ces extraits passent par notre fonction Sid'Bot (Supabase, Francfort) puis par Groq (États-Unis), sans être conservés par Sid'Compagnon. Seuls les expéditeurs que tu marques comme importants sont gardés dans ton compte. L'utilisation par Sid'Compagnon des informations reçues des API Google respecte la politique Google API Services User Data Policy, y compris les exigences d'usage limité (Limited Use) : ces données ne servent qu'aux fonctions que tu vois, ne sont ni vendues, ni utilisées pour de la publicité, ni pour entraîner un modèle d'IA, et personne ne les lit. Tu peux retirer l'accès à tout moment : « Déconnecter ma boîte de cet appareil », ou dans ton compte Google (Sécurité → Applications tierces)."
+    ],
+    [
+      "Demande d'accès à Sid'Mail",
+      "Quand tu demandes l'accès à Sid'Mail, Resend Inc. (États-Unis) transmet à Sid l'e-mail de ton compte Sid'Compagnon et l'adresse Gmail demandée. Sid s'en sert pour traiter ta demande. La demande la plus récente et son statut restent chez Supabase (UE) jusqu'à la suppression de ton compte. Le lien de décision expire après 30 jours."
     ],
     [
       "Recherche d'aliments",
@@ -7041,7 +7045,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderPla
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // une nouvelle version est en ligne (CACHE de sw.js) → l'app se recharge toute seule au retour, si rien n'est en cours
 // (sinon un iPhone garde l'ancien programme en mémoire tant que l'app n'est pas fermée complètement)
-const BUILD="sidnote-v89-1";
+const BUILD="sidnote-v90";
 async function updCheck(){try{const t=await (await fetch("sw.js",{cache:"no-store"})).text(),m=/CACHE = "([^"]+)"/.exec(t);
   if(!m||m[1]===BUILD)return;const busy=document.querySelector(".sheet-bg:not([hidden])")||document.body.classList.contains("note-full")||(P&&P.run)||nuBusy||
     (document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.activeElement?.isContentEditable;

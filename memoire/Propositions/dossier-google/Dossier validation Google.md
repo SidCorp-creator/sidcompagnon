@@ -33,9 +33,9 @@ Aujourd'hui, la liste des mails reste dans le navigateur, SAUF quand on pose une
 
 ## 2. Ce que tu fais toi (je te guide clic par clic, après la nouvelle version)
 
-1. **Prouver que sidcompagnon.com est à toi** : Google Search Console (https://search.google.com/search-console) → Ajouter une propriété → « Domaine » → sidcompagnon.com → ajouter le code TXT chez ton fournisseur de domaine. À faire avec le **même compte Google** que le projet `sidcompagnon-mail`.
+1. **Prouver que sidcompagnon.com est à toi** : Google Search Console (https://search.google.com/search-console) → Ajouter une propriété → « Domaine » → sidcompagnon.com → ajouter le code TXT chez **Hostinger** (ton domaine y est géré : hPanel → Domaines → sidcompagnon.com → DNS / Nameservers → ajouter un enregistrement TXT). À faire avec le **même compte Google** que le projet `sidcompagnon-mail`.
 2. **Google Cloud → projet `sidcompagnon-mail` → Google Auth Platform** :
-   - *Branding* : nom « Sid'Compagnon », logo `logo-120.png` (dans ce dossier), e-mail d'assistance, page d'accueil `https://sidcompagnon.com`, confidentialité `https://sidcompagnon.com/confidentialite`, conditions `https://sidcompagnon.com/conditions`, domaine autorisé `sidcompagnon.com`, e-mail de contact développeur.
+   - *Branding* : nom « Sid'Compagnon », logo `logo-120.png` (dans ce dossier), e-mail d'assistance, page d'accueil `https://sidcompagnon.com`, confidentialité `https://sidcompagnon.com/privacy` (version anglaise, v89.1), conditions `https://sidcompagnon.com/conditions`, domaine autorisé `sidcompagnon.com`, e-mail de contact développeur.
    - *Data access* : garder uniquement `https://www.googleapis.com/auth/gmail.modify`, coller la justification (§ 3).
    - *Audience* : « Publish app » (seulement à ce moment-là), puis « Prepare for verification » / envoyer.
 3. **Vidéo** (§ 4) sur YouTube en « Non répertoriée », lien collé dans la demande.

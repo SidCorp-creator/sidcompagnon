@@ -21,3 +21,7 @@ Prochaine étape : relecture Claude, puis rebuild des fichiers générés à l�
 ### 2026-11-25 — Codex — relecture Sid’Mail
 Vérifié : diff 9e6e4b9 et ses tests. Le chemin lu/non lu limite le POST aux IDs présents dans gmItems et à UNREAD. Les autres mutations conservent la confirmation.
 Suivi : pendant une requête Gmail, une nouvelle sélection pouvait être effacée au retour. Claude a corrigé gmMark pour retirer uniquement les IDs traités.
+
+### 2026-11-26 — Codex — confidentialité FR/EN
+Fichiers : site/privacy.html et site/confidentialite.html, avec mention Limited Use dans les deux langues.
+Vérifié : 15 sections et 21 lignes d’inventaire par langue. Navigation locale à 320, 390 et 1280 px, clair et sombre, avec la CSP de site/vercel.json. Vercel documente la route sans extension via cleanUrls.

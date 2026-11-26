@@ -9,9 +9,9 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 À lire **seul** en début de session, puis seulement les notes utiles au lot. Vérifier d'abord branche, `git log --oneline -3` et le journal du lot : cette note peut dater de `main`.
 
 ## État
-- **En ligne** : v89 (25 nov. 2026, avec la 88.1 ; branche `v89-claude` envoyée sur `main`, aucune fonction redéployée). https://sidcompagnon.com (Vercel).
+- **En ligne** : v90 (26 nov. 2026 : 89.1 accueil public + confidentialité anglaise, Sid'Mail sur invitation ; table `mail_access` et fonction `mail-access` en place, secret Resend posé par Sid). https://sidcompagnon.com (Vercel).
 - Worktrees v89 : Claude `~/sidcompagnon-v89`, Codex `~/sidcompagnon-v89-codex`.
-- **Prête en local : v90** (contient 89.1 : accueil public + confidentialité anglaise ; Sid'Mail sur invitation, [contrat](Relais/contrat-acces-mail.md)). Attend Sid : Resend, migration `mail-access.sql`, déploiement de `mail-access`, envoi sur main.
+- Sid'Mail sur invitation : [contrat](Relais/contrat-acces-mail.md). Premier essai réel à faire par Sid.
 - **Attend Sid** : notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md), possibles seulement app ouverte).
 - Gmail : validation Google en préparation (26 nov.), choix Sid'Bot A/B à faire : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
 

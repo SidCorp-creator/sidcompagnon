@@ -18,12 +18,18 @@ Le verrou est un confort d'écran : la vraie barrière reste la liste des utilis
   - `POST {action:"request", gmail}` (JWT) → adresse normalisée (minuscules, trim, ≤ 254, regex e-mail ; `@gmail.com`/`@googlemail.com` **ou** autre domaine accepté — Google Workspace possible), refuse si `approved` ; limite : 1 envoi de mail par compte / 10 min et 5 / jour → `429 rate_limited`. Nouveau jeton aléatoire 32 octets (base64url) ; mail via Resend → `{status:"pending"}`.
   - `POST {action:"decide", token, decision:"approve"|"refuse"}` (sans JWT, jeton seul, comparaison du hachage en temps constant, jeton à usage unique, expire après 30 jours) → `{ok:true, gmail, decision}`. Jamais d'action par GET (les lecteurs de mail ouvrent les liens tout seuls).
   - Le compte de Sid n'a pas de cas spécial côté serveur.
-- Mail (Resend, secret `RESEND_API_KEY` saisi par Sid dans Supabase ; expéditeur `onboarding@resend.dev`, destinataire fixe `SIDMAIL_ADMIN_EMAIL` = sidcorp.contact@gmail.com, jamais l'adresse fournie par le client) : objet « Sid'Mail : demande d'accès » ; corps texte : e-mail du compte Sid'Compagnon, adresse Gmail demandée, date, étapes « 1. Ajoute l'adresse dans Google Cloud → Audience → Utilisateurs de test. 2. Touche : https://sidcompagnon.com/acces-mail?t=<jeton> ». Contenu échappé (aucune injection d'en-tête ni HTML).
+- Mail (Resend, secret `RESEND_API_KEY` saisi par Sid dans Supabase ; expéditeur `onboarding@resend.dev`, destinataire fixe `SIDMAIL_ADMIN_EMAIL` = sidcorp.contact@gmail.com, jamais l'adresse fournie par le client) : objet « Sid'Mail : demande d'accès » ; corps texte : e-mail du compte Sid'Compagnon, adresse Gmail demandée, date, étapes « 1. Ajoute l'adresse dans Google Cloud → Audience → Utilisateurs de test. 2. Touche : https://sidcompagnon.com/acces-mail#t=<jeton> ». Contenu échappé (aucune injection d'en-tête ni HTML).
 - Tests Node `tests/mail-access-serveur.test.cjs` (fetch Resend et base simulés) : validation, limites, jeton haché, usage unique, expiration, aucun GET qui décide, destinataire fixe.
 
 ## Client — Claude Code
 - `29e-mail.js` : à l'ouverture de Mails, `status`. `approved` → écran actuel. Sinon carte verrouillée « Sid'Mail sur invitation » + « Demander l'accès » → fenêtre `#mailAskSheet` (champ adresse, rempli avec l'e-mail du compte s'il est Gmail) → `request` → « Demande envoyée le … ». `refused` → message + nouvelle demande possible. Mode essai / hors ligne : message clair.
 - Ne casse personne : une personne qui a déjà donné son accord Sid'Mail sur cet appareil (`data.prefs.mailConsent`) n'est pas verrouillée. Le compte de Sid est déverrouillé par sa ligne `approved` (posée par Sid via le lien, ou par la migration avec son accord).
-- Page publique `site/acces-mail.html` (FR/EN) : lit `t`, affiche deux boutons « Accès ajouté » / « Refuser » → `decide` en POST ; résultat affiché.
+- Page publique `site/acces-mail.html` (FR/EN) : lit `#t=` (puis efface le fragment ; `?t=` accepté aussi), affiche deux boutons « Accès ajouté » / « Refuser » → `decide` en POST ; résultat affiché.
 - Confidentialité FR/EN : Resend (États-Unis) reçoit l'e-mail du compte et l'adresse demandée, pour prévenir Sid ; durée de conservation de `mail_access`.
 - Tests `tests/mail-acces.test.cjs` (fonction simulée), 390/320/1280, clair/sombre, FR/EN.
+
+## Ajouts acceptés (Codex, 26 nov.)
+- Quota réservé et jeton consommé **atomiquement en SQL** ; un échec Resend compte dans le quota.
+- `select` client limité aux colonnes publiques (jamais `token_hash`).
+- Jeton dans le fragment `#t=` (hors journaux HTTP).
+- `RESEND_FROM` configurable ; destinataire fixe côté serveur.

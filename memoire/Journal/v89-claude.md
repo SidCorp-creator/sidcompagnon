@@ -52,3 +52,7 @@ Prochaine étape : Sid crée Resend + secret ; accord pour envoyer v90 sur main 
 ### 2026-11-26 — Claude — v90 testée
 Preuve : Élan 15/15 configurations (relancé ; 320-light-secours-fr instable sous charge, 3/3 seul), 26 tests ciblés OK, mail (attentes « demande d'accès » mises à jour), mail-acces, mail-access-serveur OK. RESEND_API_KEY présent (nom seulement vérifié).
 Prochaine étape : accord de Sid pour envoyer v90 sur main, puis premier essai réel.
+
+### 2026-11-26 — Claude — v90 en ligne, pause
+Décision : v90 en ligne (main = 55230a1, accord de Sid). Validation Google mise en pause par Sid à l'étape B (vidéo). Premier essai réel de la demande d'accès pas encore confirmé.
+Prochaine étape : à la reprise, demander à Sid le résultat de l'essai (Partie 1), puis vidéo (B) et formulaire Google (C).

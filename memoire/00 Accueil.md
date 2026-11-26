@@ -12,6 +12,7 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 - **En ligne** : v90 (26 nov. 2026 : 89.1 accueil public + confidentialité anglaise, Sid'Mail sur invitation ; table `mail_access` et fonction `mail-access` en place, secret Resend posé par Sid). https://sidcompagnon.com (Vercel).
 - Worktrees v89 : Claude `~/sidcompagnon-v89`, Codex `~/sidcompagnon-v89-codex`.
 - Sid'Mail sur invitation : [contrat](Relais/contrat-acces-mail.md). Premier essai réel à faire par Sid.
+- **Validation Google en pause (26 nov.)** : Sid en était à l'étape B (vidéo, scénario en 12 plans donné dans la conversation, base : [dossier](Propositions/dossier-google/Dossier%20validation%20Google.md) § 4). À reprendre : B, puis C (Branding, Accès aux données, publier + Centre de validation).
 - **Attend Sid** : notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md), possibles seulement app ouverte).
 - Gmail : validation Google en préparation (26 nov.), choix Sid'Bot A/B à faire : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
 

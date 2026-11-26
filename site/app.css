@@ -451,6 +451,7 @@ textarea{font:15px var(--font);color:var(--ink);background:var(--bg);border:1px 
 .onb-it b{display:block;font-size:16px}
 .onb-it.off{opacity:.55}
 .auth-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.auth-links{flex-basis:100%;text-align:center}.auth-links a{color:inherit;display:inline-flex;align-items:center;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
 .testpill{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.05em;color:var(--on-accent);background:var(--warn);border-radius:6px;padding:2px 6px}
 nav.many .tab{font-size:10px}
 nav.many .tab svg{width:22px;height:22px}

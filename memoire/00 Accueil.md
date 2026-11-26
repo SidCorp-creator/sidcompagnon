@@ -12,7 +12,7 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 - **En ligne** : v89 (25 nov. 2026, avec la 88.1 ; branche `v89-claude` envoyée sur `main`, aucune fonction redéployée). https://sidcompagnon.com (Vercel).
 - Worktrees v89 : Claude `~/sidcompagnon-v89`, Codex `~/sidcompagnon-v89-codex`.
 - **Attend Sid** : notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md), possibles seulement app ouverte).
-- Gmail **reste en mode Test** (choix de Sid, 25 nov.) : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
+- Gmail : validation Google en préparation (26 nov.), choix Sid'Bot A/B à faire : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
 
 ## Règles d'or
 1. [Rien d'irréversible sans Sid](Décisions/Rien%20d'irréversible%20sans%20Sid.md) : main, données, chiffrement, migration, fonction Supabase, Google Cloud.

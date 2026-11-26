@@ -85,7 +85,7 @@ if(v!=="notes")document.body.classList.remove("note-full");if(v==="more"){try{re
   if(v!=="graph")grTipHide();
   if(v==="pomo"){renderSpotify();renderPomoProj()}
   if(v==="time")renderTime();
-  if(v==="mail"){renderMail();if(mailConsentOk())gmPrepare().catch(()=>{})} // v88 : Google prêt avant le toucher sur « Connecter »
+  if(v==="mail"){renderMail();maLoad();if(mailConsentOk())gmPrepare().catch(()=>{})} // v88 : Google prêt avant le toucher sur « Connecter »
   window.scrollTo(0,0);elanCompact();
   if(v==="home"&&introReady&&INTRO[wasApp])appOutro(wasApp);
 }

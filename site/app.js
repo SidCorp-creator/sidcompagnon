@@ -567,7 +567,7 @@ if(v!=="notes")document.body.classList.remove("note-full");if(v==="more"){try{re
   if(v!=="graph")grTipHide();
   if(v==="pomo"){renderSpotify();renderPomoProj()}
   if(v==="time")renderTime();
-  if(v==="mail"){renderMail();if(mailConsentOk())gmPrepare().catch(()=>{})} // v88 : Google prêt avant le toucher sur « Connecter »
+  if(v==="mail"){renderMail();maLoad();if(mailConsentOk())gmPrepare().catch(()=>{})} // v88 : Google prêt avant le toucher sur « Connecter »
   window.scrollTo(0,0);elanCompact();
   if(v==="home"&&introReady&&INTRO[wasApp])appOutro(wasApp);
 }
@@ -4283,10 +4283,10 @@ function gmLoad(){return new Promise((res,rej)=>{const g=/** @type {any} */(wind
   let s=document.getElementById("gmGis");if(!s){s=document.createElement("script");s.id="gmGis";s.src="https://accounts.google.com/gsi/client";s.async=true;document.head.append(s)}
   s.addEventListener("load",()=>{const g2=/** @type {any} */(window).google?.accounts?.oauth2;g2?res(g2):rej(Error("gis"))});s.addEventListener("error",()=>rej(Error("gis")))})}
 function gmPrepare(){if(gmTc)return Promise.resolve(gmTc);return gmLoad().then(g=>{gmTc=g.initTokenClient({client_id:GM_CLIENT,scope:GM_SCOPE,
-    callback:r=>{if(r&&r.error){gmErr=L(r.error==="access_denied"?"Google a refusé l'accès. Si Google a affiché « Accès bloqué », ta boîte n'est pas encore autorisée : demande à Sid de l'ajouter, puis réessaie.":"Connexion refusée ou incomplète. Réessaie, et accepte l'accès à Gmail.");gmState=gmTok?"on":"off";renderMail();return}
+    callback:r=>{if(r&&r.error){gmErr=L(r.error==="access_denied"?"Google a refusé l'accès. Si Google a affiché « Accès bloqué », ta boîte n'est pas encore autorisée : fais une demande d'accès, puis réessaie quand elle est acceptée.":"Connexion refusée ou incomplète. Réessaie, et accepte l'accès à Gmail.");gmState=gmTok?"on":"off";renderMail();return}
       if(!r||!r.access_token||!String(r.scope||GM_SCOPE).includes("gmail.modify")){gmErr=L("Connexion refusée ou incomplète. Réessaie, et accepte l'accès à Gmail.");gmState=gmTok?"on":"off";renderMail();return}
       gmTok={t:r.access_token,exp:Date.now()+Math.max(60,+r.expires_in||3600)*1000};gmState="on";gmErr="";data.prefs.mailUsed=1;save();gmList()},
-    error_callback:e=>{gmErr=L(e&&e.type==="popup_closed"?"Fenêtre Google fermée avant la fin. Si Google a affiché « Accès bloqué », ta boîte n'est pas encore autorisée : demande à Sid de l'ajouter, puis réessaie.":"La fenêtre Google n'a pas pu s'ouvrir. Autorise les fenêtres pour Sid'Compagnon, puis réessaie.");renderMail()}});return gmTc})}
+    error_callback:e=>{gmErr=L(e&&e.type==="popup_closed"?"Fenêtre Google fermée avant la fin. Si Google a affiché « Accès bloqué », ta boîte n'est pas encore autorisée : fais une demande d'accès, puis réessaie quand elle est acceptée.":"La fenêtre Google n'a pas pu s'ouvrir. Autorise les fenêtres pour Sid'Compagnon, puis réessaie.");renderMail()}});return gmTc})}
 function gmConnect(){if(!mailConsentOk()){mailConsentAsk();return}
   if(!gmTc){gmErr="";gmPrepare().then(()=>{gmErr=L("Prêt : touche encore « Connecter ma boîte Gmail ».");renderMail()},()=>{gmErr=L("Google ne répond pas. Vérifie ta connexion internet.");renderMail()});return}
   gmTc.requestAccessToken({prompt:""})}
@@ -4325,6 +4325,34 @@ async function gmMark(ids,unread){ids=[...new Set(ids)].filter(id=>gmItems.some(
     for(const m of gmItems)if(ids.includes(m.id))m.unread=unread;ids.forEach(id=>gmSel.delete(id));toast(`${L(unread?"Marqué non lu":"Marqué lu")} : ${ids.length} ${L(ids.length>1?"mails":"mail")}`)}
   catch(e){if(e.message!=="gm:auth")toast(L("Gmail a refusé l'action. Rien d'autre n'a été changé."))}
   gmBusy=false;renderMail()}
+// --- v90 : Sid'Mail sur invitation (contrat memoire/Relais/contrat-acces-mail.md) ---
+// Le verrou n'est qu'un confort d'écran : la vraie barrière reste la liste des utilisateurs de test de Google.
+let maState={status:"unknown"},maBusy=false,maTry=false;
+// déjà connecté une fois avec succès (data.prefs.mailUsed, v88) ou demande acceptée : jamais verrouillé ; maTry = « Mon adresse est déjà autorisée »
+const maUnlocked=()=>maTry||maState.status==="approved"||!!data.prefs.mailUsed||data.prefs.mailAccess==="approved";
+const MA_RE=/^[^\s@<>()",;:]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+async function maCall(body){if(!session||isTrial())throw Error("ma:account");
+  const jwt=body.action==="decide"?null:await token();
+  const r=await fetch(SUPABASE_URL+"/functions/v1/mail-access",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",...(jwt?{Authorization:"Bearer "+jwt}:{})},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error("ma:"+(j&&j.error||r.status));return j}
+async function maLoad(){if(!session||isTrial()){maState={status:"account"};renderMail();return}
+  try{const j=await maCall({action:"status"});const was=maState.status;maState={status:String(j.status||"none"),gmail:j.gmail||"",at:j.requested_at||""};
+    if(maState.status==="approved"&&data.prefs.mailAccess!=="approved"){data.prefs.mailAccess="approved";save();if(was==="pending"||data.prefs.mailAsked)toast(L("Ta demande est acceptée : tu peux connecter ta boîte Gmail."));delete data.prefs.mailAsked}}
+  catch(e){if(maState.status==="unknown")maState={status:"error"}}
+  renderMail()}
+function maLockText(){const st=maState.status,d=maState.at?new Date(maState.at):null,ds=d&&!isNaN(+d)?d.toLocaleDateString(LANG==="en"?"en-GB":"fr-BE",{day:"numeric",month:"long"}):"";
+  if(st==="pending")return `${L("Demande envoyée")}${ds?" · "+ds:""}${maState.gmail?` (${maState.gmail})`:""}. ${L("Tu reçois l'accès dès que l'adresse est ajoutée.")}`;
+  if(st==="refused")return L("Ta dernière demande n'a pas été acceptée. Tu peux en envoyer une autre.");
+  if(st==="account")return L("Crée un compte Sid'Compagnon (ou connecte-toi) pour demander l'accès.");
+  if(st==="error")return L("Impossible de vérifier ton accès pour l'instant. Réessaie dans un moment.");
+  if(st==="unknown")return L("Vérification de ton accès…");return ""}
+function maOpen(){const i=$("mailAskIn"),em=String(session&&session.email||"").toLowerCase();i.value=maState.gmail||(/@(gmail|googlemail)\.com$/.test(em)?em:"");$("mailAskErr").hidden=true;$("mailAsk").hidden=false;setTimeout(()=>i.focus(),50)}
+async function maSend(){if(maBusy)return;const v=$("mailAskIn").value.trim().toLowerCase(),err=$("mailAskErr");
+  if(!MA_RE.test(v)||v.length>254){err.textContent=L("Vérifie l'adresse : elle doit ressembler à prenom.nom@gmail.com.");err.hidden=false;return}
+  maBusy=true;$("mailAskOk").disabled=true;
+  try{const j=await maCall({action:"request",gmail:v});maState={status:String(j.status||"pending"),gmail:v,at:new Date().toISOString()};data.prefs.mailAsked=1;save();$("mailAsk").hidden=true;toast(L("Demande envoyée à Sid."))}
+  catch(e){const m=String(e.message);err.textContent=L(m==="ma:rate_limited"?"Une demande vient déjà de partir. Réessaie un peu plus tard.":m==="ma:already_approved"?"Ton accès est déjà accepté.":m==="ma:mail_unavailable"?"Ta demande est notée, mais le mail à Sid n'est peut-être pas parti. Tu pourras la renvoyer dans 10 minutes.":m==="ma:account"?"Crée un compte Sid'Compagnon (ou connecte-toi) pour demander l'accès.":"La demande n'a pas pu partir. Réessaie dans un moment.");err.hidden=false;if(m==="ma:already_approved"||m==="ma:mail_unavailable")maLoad()}
+  maBusy=false;$("mailAskOk").disabled=false;renderMail()}
 // --- accord (une fois) : ce qui part, où, et ce qui n'est jamais fait ---
 const mailConsentOk=()=>!!(data.prefs.mailConsent&&data.prefs.mailConsent.v===1);
 function mailConsentAsk(){$("mailConsent").hidden=false}
@@ -4357,6 +4385,8 @@ function mailHead(){if(!gmOk())return L(gmState==="expired"?"Reconnecte ta boît
 function renderMail(){const v=$("v-mail");if(!v)return;const on=gmOk();
   if(data.ui.view==="mail"){const e=$("vhead").querySelector(".elan-progress>span:first-child");if(e)e.textContent=mailHead()}
   $("mlOff").hidden=on;$("mlOn").hidden=!on;
+  const lock=!on&&!maUnlocked();$("mlBackAsk").hidden=!(maTry&&!data.prefs.mailUsed&&maState.status!=="approved");$("mlLock").hidden=!lock;$("mlIntro").hidden=lock;if(lock){const t=maLockText();$("mlLockState").textContent=t;$("mlLockState").hidden=!t;const old=maState.status==="pending"&&Date.now()-(Date.parse(maState.at)||0)>10*60e3; // mail peut-être pas parti, ou lien expiré : on peut renvoyer (contrat, Codex)
+    $("mlAsk").hidden=(maState.status==="pending"&&!old)||maState.status==="account"||maState.status==="unknown";$("mlAsk").textContent=L(maState.status==="refused"?"Refaire une demande":old?"Renvoyer la demande":"Demander l'accès");const ic=document.querySelector("#mlLock .ml-lock-ic");if(ic&&!ic.firstChild)ic.innerHTML=IC("lock")}
   $("mlConnect").textContent=L(gmState==="expired"?"Reconnecte ta boîte Gmail":"Connecter ma boîte Gmail");
   $("mlExpired").hidden=gmState!=="expired";$("mlErr").hidden=!gmErr;$("mlErr").textContent=gmErr;
   if(!on)return;
@@ -4369,6 +4399,9 @@ function renderMail(){const v=$("v-mail");if(!v)return;const on=gmOk();
 /* ---------- événements ---------- */
 $("v-mail").addEventListener("click",e=>{const t=e.target;let b;
   if(t.closest("#mlConnect"))return gmConnect();
+  if(t.closest("#mlAsk"))return maOpen();
+  if(t.closest("#mlHave")){maTry=true;renderMail();return}
+  if(t.closest("#mlBackAsk")){maTry=false;renderMail();return}
   if(t.closest("#mlRefresh"))return gmList(gmQuery);
   if(t.closest("#mlReset"))return gmList("");
   if(t.closest("#mlLogout"))return gmDisconnect();
@@ -4385,6 +4418,8 @@ $("mailConfirmNo").addEventListener("click",()=>{gmPending=null;$("mailConfirm")
 $("mailConfirmClose").addEventListener("click",()=>{gmPending=null;$("mailConfirm").hidden=true});
 $("mailConsentOk").addEventListener("click",()=>{data.prefs.mailConsent={v:1,at:new Date().toISOString()};save();$("mailConsent").hidden=true;gmPrepare().then(()=>{gmErr=L("Prêt : touche encore « Connecter ma boîte Gmail ».");renderMail()},()=>{})});
 $("mailConsentNo").addEventListener("click",()=>{$("mailConsent").hidden=true});
+$("mailAskForm").addEventListener("submit",e=>{e.preventDefault();maSend()});
+$("mailAskClose").addEventListener("click",()=>{$("mailAsk").hidden=true});
 // le jeton expire tout seul : au retour dans l'app, on le constate (message « Reconnecte ta boîte Gmail »)
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&gmTok&&!gmOk())gmExpire()});
 

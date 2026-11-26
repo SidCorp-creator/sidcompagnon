@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accès Sid'Mail · Sid'Compagnon</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="legal.css">
+<style>.acts{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}.acts button{min-height:48px;padding:0 20px;border-radius:12px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}.acts .ok{background:#6527CF;border-color:#6527CF;color:#fff}.acts button:disabled{opacity:.5;cursor:default}#out{font-weight:600;min-height:1.5em}</style>
+</head>
+<body>
+<header><a class="home" href="./">Sid'Compagnon</a></header>
+<main id="content">
+<h1 id="t">Demande d'accès à Sid'Mail</h1>
+<p class="lead" id="lead">As-tu ajouté cette adresse dans Google Cloud (Audience → Utilisateurs de test) ?</p>
+<div class="acts"><button type="button" class="ok" id="ok">Accès ajouté</button><button type="button" id="no">Refuser</button></div>
+<p id="out" role="status" aria-live="polite"></p>
+</main>
+<script src="acces-mail.js"></script>
+</body>
+</html>

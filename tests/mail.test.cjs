@@ -23,6 +23,7 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
   // Google Identity Services simulé : la « fenêtre Google » répond tout de suite
   await p.addInitScript(t=>{window.__noIntro=true;window.__gisAsks=0;window.google={accounts:{oauth2:{initTokenClient:cfg=>(window.__gisCfg=cfg,{requestAccessToken(){window.__gisAsks++;setTimeout(()=>cfg.callback({access_token:t,expires_in:3600,scope:cfg.scope}),10)}}),revoke(){}}}}},TOK);
   await p.route('https://accounts.google.com/**',r=>r.abort());
+  await p.route('**/functions/v1/mail-access',r=>r.fulfill({json:{status:'approved',gmail:'ami@gmail.com'}})); // v90 : accès déjà accepté (le parcours de demande est dans mail-acces.test.cjs)
   await p.route('https://gmail.googleapis.com/**',async r=>{const u=new URL(r.request().url()),path=u.pathname.replace('/gmail/v1/users/me/',''),m=r.request().method();gm.push(m+' '+path+(u.search||''));
     assert.equal(r.request().headers().authorization,'Bearer '+TOK);
     if(gmStatus!==200)return r.fulfill({status:gmStatus,json:{error:{code:gmStatus}}});

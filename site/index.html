@@ -283,13 +283,20 @@
     <div class="brand"><img src="logo-192.png" alt="">Sid'Compagnon</div>
     <h1>Mails</h1>
     <div id="mlOff">
-      <div class="card ml-intro">
+      <div class="card ml-intro ml-lock" id="mlLock" hidden>
+        <p class="ml-lock-t"><span class="ml-lock-ic" aria-hidden="true"></span><b>Sid'Mail est sur invitation</b></p>
+        <p>Pour l'instant, chaque adresse Gmail doit être ajoutée par Sid avant de pouvoir se connecter. Envoie ta demande : tu pourras utiliser Sid'Mail dès qu'elle sera acceptée.</p>
+        <p class="ml-lock-s" id="mlLockState" role="status"></p>
+        <button type="button" class="btn" id="mlAsk">Demander l'accès</button>
+        <button type="button" class="linkbtn ml-have" id="mlHave">Mon adresse est déjà autorisée</button>
+      </div>
+      <div class="card ml-intro" id="mlIntro">
         <p class="ml-exp" id="mlExpired" hidden role="status"><b>Reconnecte ta boîte Gmail</b> L'autorisation donnée à Google a expiré, c'est normal : elle ne dure qu'environ une heure et n'est gardée nulle part.</p>
         <p>Lis tes mails récents, repère les importants et fais trier par Sid'Bot. Sid'Compagnon <b>n'envoie jamais de mail</b> et ne supprime jamais rien définitivement : spam, archive et corbeille ne se font qu'après ta confirmation.</p>
         <button type="button" class="btn" id="mlConnect">Connecter ma boîte Gmail</button>
+        <button type="button" class="linkbtn ml-have" id="mlBackAsk" hidden>Je n'ai pas encore accès : faire une demande</button>
         <p class="ml-err" id="mlErr" role="alert" hidden></p>
         <p class="small muted">L'autorisation reste sur cet appareil, en mémoire, environ une heure. Aucun mail n'est enregistré par Sid'Compagnon.</p>
-        <p class="small muted">Sid'Mail est en essai : ta boîte Gmail doit d'abord être autorisée. Si Google affiche « Accès bloqué », demande à Sid de l'ajouter.</p>
       </div>
     </div>
     <div id="mlOn" hidden>
@@ -853,6 +860,18 @@
       <li>Les mails contiennent aussi des données de tes correspondants : n'utilise Sid'Bot que pour ta propre boîte.</li>
     </ul>
     <div class="tm-sacts"><button type="button" class="btn" id="mailConsentOk">J'ai compris, continuer</button></div>
+  </div>
+</div>
+<div class="sheet-bg" id="mailAsk" hidden role="dialog" aria-modal="true" aria-labelledby="mailAskTitle">
+  <div class="sheet card ml-sheet">
+    <div class="sheet-head"><b id="mailAskTitle">Demander l'accès à Sid'Mail</b><button type="button" class="x" id="mailAskClose" aria-label="Fermer"><span class="gi gi-close" aria-hidden="true"></span></button></div>
+    <form id="mailAskForm" class="form" novalidate>
+      <label for="mailAskIn">Adresse Gmail à connecter</label>
+      <input id="mailAskIn" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required placeholder="prenom.nom@gmail.com">
+      <p class="small muted">Sid reçoit un mail avec cette adresse et l'adresse de ton compte Sid'Compagnon, pour l'ajouter dans Google. Rien d'autre n'est envoyé.</p>
+      <p class="ml-err" id="mailAskErr" role="alert" hidden></p>
+      <div class="tm-sacts"><button type="submit" class="btn" id="mailAskOk">Envoyer la demande</button></div>
+    </form>
   </div>
 </div>
 <div class="sheet-bg" id="tmSheet" hidden role="dialog" aria-modal="true" aria-labelledby="tmSheetTitle">

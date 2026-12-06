@@ -11,5 +11,6 @@ tags: [decision, claude, connecteur, sidbot]
 **Ce qui reste sans IA** : table de référence des aliments, Ciqual, Open Food Facts (`aliments`), calcul du profil, création de programme par les règles de l'app.
 **Sid'Mail** : plus aucune IA ne lit les mails (cadre Sid'Bot retiré sans remplacement).
 **Plus tard** : recalcul des repas du connecteur par la table, contrôle des programmes écrits par le connecteur (redéploiement de `mcp`, accord de Sid).
-**En attente de Sid** : retrait de la fonction `sidbot`, de la table de quotas, des secrets `SIDBOT_*` (dont la clé Groq).
+**Fait le 6 déc. 2026 (accord de Sid)** : fonction Supabase `sidbot` supprimée (`supabase functions delete`), table `sidbot_usage` et fonction SQL `sidbot_take` supprimées (migration `v91_retrait_sidbot`, 12 compteurs, aucun message), code serveur et tests Sid'Bot retirés du dépôt (v91.2). Connecteur `mcp` vérifié après coup.
+**En attente de Sid** : secrets `SIDBOT_*` chez Supabase et clé Groq (`secrets/groq.txt`, et chez Groq).
 **Remplace** : le choix Sid'Bot de la v76 ; [[Nutrition - la table seulement]] ne vaut plus que pour les calculs locaux (Claude estime lui-même les repas qu'on lui confie).

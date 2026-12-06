@@ -25,3 +25,8 @@ Prochaine étape : décisions de Sid sur la fonction sidbot, la table de quotas,
 ### 2026-12-06 — Claude — v91.1 : expéditeurs importants sur l'appareil (accord de Sid)
 Décision : `mailVip` passe de `data.prefs` (synchronisé) au localStorage `sidnote-mailvip-<uid>` ; l'ancienne liste du compte est reprise puis vidée au démarrage. Confidentialité FR/EN datée du 6 déc. (v91.1). Dossier Google : « no Gmail data is stored on our servers ».
 Preuve : `tests/mail.test.cjs` (liste sur l'appareil + reprise de l'ancienne), `node tests/run.cjs`.
+
+### 2026-12-06 — Claude — fonction sidbot et table de quotas retirées (accord de Sid)
+Fait : `npx supabase@2.48.3 functions delete sidbot` ; migration `v91_retrait_sidbot` (drop `sidbot_take`, drop `sidbot_usage`, 12 lignes de compteurs). Dépôt : `supabase/functions/sidbot`, `supabase/sql/sidbot.sql` et les tests serveur Sid'Bot retirés ; `nutrition-menu` garde seulement le moteur partagé.
+Preuve : `sidbot` → 404 ; table absente ; outil `taches` du connecteur répond ; `node tests/run.cjs`.
+Reste : secrets `SIDBOT_*` et clé Groq (décision de Sid).

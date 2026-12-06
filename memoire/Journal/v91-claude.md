@@ -21,3 +21,7 @@ Prochaine étape : accord de Sid pour la mise en ligne (main) ; puis décisions 
 Décision : champs « Planifier » (Agenda), demande Musculation et demande Notes de nouveau visibles (masqués depuis Élan v75). Tests `elan.js` et `elan-lot-c.cjs` mis à jour en conséquence.
 Preuve : captures 390/320/1280 clair/sombre FR/EN (champs visibles, sans débordement) ; `node tests/run.cjs` → run=0.
 Prochaine étape : décisions de Sid sur la fonction sidbot, la table de quotas, les secrets SIDBOT_* et la clé Groq ; dossier Google à mettre à jour.
+
+### 2026-12-06 — Claude — v91.1 : expéditeurs importants sur l'appareil (accord de Sid)
+Décision : `mailVip` passe de `data.prefs` (synchronisé) au localStorage `sidnote-mailvip-<uid>` ; l'ancienne liste du compte est reprise puis vidée au démarrage. Confidentialité FR/EN datée du 6 déc. (v91.1). Dossier Google : « no Gmail data is stored on our servers ».
+Preuve : `tests/mail.test.cjs` (liste sur l'appareil + reprise de l'ancienne), `node tests/run.cjs`.

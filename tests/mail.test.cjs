@@ -57,7 +57,8 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
   assert.ok(gm.every(x=>/^GET messages(\?|\/[a-z0-9]+\?format=metadata)/.test(x)),'lecture : liste et en-têtes seulement');
   // expéditeur important en tête
   await p.locator('[data-mlvip="secretariat@umons.ac.be"]').click();
-  assert.match(await p.locator('.ml-row').first().textContent(),/Secrétariat UMons/);assert.deepEqual(await p.evaluate(()=>data.prefs.mailVip),['secretariat@umons.ac.be']);
+  assert.match(await p.locator('.ml-row').first().textContent(),/Secrétariat UMons/);assert.deepEqual(await p.evaluate(()=>mailVip()),['secretariat@umons.ac.be']);assert.ok(!(await p.evaluate(()=>(data.prefs.mailVip||[]).length)),'v91.1 : liste gardée sur l\'appareil, pas dans le compte');
+  assert.deepEqual(await p.evaluate(()=>{data.prefs.mailVip=['ancien@ex.be'];const l=mailVip();return [l.includes('ancien@ex.be'),data.prefs.mailVip.length]}),[true,0],'v91.1 : ancienne liste du compte reprise sur l\'appareil puis vidée');
   if(w!==320)await p.screenshot({path:`${shots}/v88-mail-${tag}-liste.png`,fullPage:true});
   // --- v89 : sélection multiple ; lu / non lu tout de suite (vrai toucher), le reste avec confirmation ---
   const bodies=[];p.on('request',q=>{if(q.method()==='POST'&&q.url().endsWith('/batchModify'))bodies.push(q.postDataJSON())});

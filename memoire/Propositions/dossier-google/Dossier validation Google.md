@@ -1,7 +1,7 @@
 ---
 type: proposition
 date: 2026-11-26
-mis_a_jour: 2026-12-06 (v91 : plus d'IA sur les mails)
+mis_a_jour: 2026-12-06 (v91 : plus d'IA sur les mails ; v91.1 : rien de Gmail sur nos serveurs)
 statut: en attente de Sid
 tags: [sidmail, google]
 ---
@@ -16,12 +16,12 @@ Le 26 nov., Sid avait choisi l'option A (Sid'Bot garde les mails, audit CASA pre
 
 Google : « If you store or transmit restricted scope data on servers, then you need to complete a security assessment » (https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification).
 
-Ce qui passe encore par nos serveurs (vérifié dans le code v91, `app/src/shell/29e-mail.js`) :
-- **Rien du contenu des mails** : liste, objets, extraits restent dans le navigateur ; le jeton Google reste en mémoire environ 1 h.
-- **Une seule exception : la liste des « expéditeurs importants »** (`data.prefs.mailVip`, adresses e-mail que la personne coche) est gardée dans les réglages du compte, donc chez Supabase. La page de confidentialité le dit déjà (« Only senders you mark as important are saved to your account »).
+Ce qui passe par nos serveurs depuis la **v91.1** (6 déc. 2026, vérifié dans `app/src/shell/29e-mail.js`) : **aucune donnée venue de Gmail**.
+- Liste, objets, extraits restent dans le navigateur ; le jeton Google reste en mémoire environ 1 h.
+- Les « expéditeurs importants » restent sur l'appareil (stockage local du navigateur, par compte) ; l'ancienne liste gardée dans le compte (v88-v91) est reprise sur l'appareil puis vidée du compte à l'ouverture de l'app. Pages de confidentialité FR/EN mises à jour.
 - La demande d'accès à Sid'Mail (`mail-access`) garde l'adresse Gmail demandée, mais elle est tapée par la personne : elle ne vient pas de l'API Gmail.
 
-Conséquence : l'audit CASA devient **peu probable**, mais Google décide. La liste des expéditeurs importants pourrait être vue comme « des données Gmail stockées sur un serveur ». **Recommandation (à décider par Sid)** : la garder seulement sur l'appareil (petite version 91.1), pour pouvoir écrire sans réserve « no Gmail data is stored on our servers ». Sinon, garder la phrase honnête du § 3 telle quelle.
+Conséquence : l'audit CASA devient **peu probable** (rien de Gmail n'est stocké ni transmis par un serveur). Google décide quand même.
 
 ## 1. Ce que Claude et Codex préparent dans l'app (une version, avec ton accord)
 
@@ -43,7 +43,7 @@ Durée : 2-3 jours pour la marque, puis environ 6 semaines pour le scope restrei
 ## 3. Textes à coller (en anglais)
 
 **Justification du scope `gmail.modify`**
-> Sid'Compagnon is a personal organiser (calendar, tasks, notes) used by its author and his family and friends. Its "Mails" tab is a lightweight Gmail client that lets the signed-in user triage their own inbox: it lists recent messages (sender, subject, date, snippet), and on the user's explicit action marks messages as read or unread, archives them, marks them as important, reports them as spam, or moves them to the trash (recoverable for 30 days). These actions modify message labels (messages.batchModify) and move messages to the trash (messages.trash), which requires gmail.modify; gmail.metadata and gmail.labels do not allow modifying messages, and gmail.readonly does not allow any change. The app never sends, drafts, imports or permanently deletes email, never reads message bodies or attachments, and every archive, spam, important or trash action is confirmed by the user in a dialog listing the affected messages. Gmail data is fetched directly by the user's browser with a short-lived access token kept in memory only (about one hour). Message lists, subjects and snippets are never sent to or stored on Sid'Compagnon's servers; the only Gmail-derived data saved to the user's account is the list of sender addresses the user explicitly marks as "important", used solely to sort that user's inbox. No Gmail data is sent to any AI service or third party, used for advertising, or used to train any AI model.
+> Sid'Compagnon is a personal organiser (calendar, tasks, notes) used by its author and his family and friends. Its "Mails" tab is a lightweight Gmail client that lets the signed-in user triage their own inbox: it lists recent messages (sender, subject, date, snippet), and on the user's explicit action marks messages as read or unread, archives them, marks them as important, reports them as spam, or moves them to the trash (recoverable for 30 days). These actions modify message labels (messages.batchModify) and move messages to the trash (messages.trash), which requires gmail.modify; gmail.metadata and gmail.labels do not allow modifying messages, and gmail.readonly does not allow any change. The app never sends, drafts, imports or permanently deletes email, never reads message bodies or attachments, and every archive, spam, important or trash action is confirmed by the user in a dialog listing the affected messages. Gmail data is fetched directly by the user's browser with a short-lived access token kept in memory only (about one hour). No Gmail data (message lists, subjects, snippets or sender addresses) is ever sent to or stored on Sid'Compagnon's servers; the optional list of "important" senders used to sort the inbox is kept only in the user's browser on that device. No Gmail data is sent to any AI service or third party, used for advertising, or used to train any AI model.
 
 **Phrase obligatoire (page de confidentialité, anglais)**
 > Sid'Compagnon's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.

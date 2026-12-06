@@ -58,7 +58,15 @@ async function gmList(q){if(!gmOk()){gmExpire();return}gmBusy=true;gmQuery=typeo
     gmSel=new Set([...gmSel].filter(id=>gmItems.some(x=>x.id===id)));gmErr=""}
   catch(e){if(e.message!=="gm:auth")gmErr=L("Impossible de lire ta boîte pour l'instant. Réessaie dans un moment.")}
   gmBusy=false;renderMail()}
-const mailVip=()=>Array.isArray(data.prefs.mailVip)?data.prefs.mailVip:(data.prefs.mailVip=[]);
+// v91.1 (demande de Sid, validation Google) : les expéditeurs importants restent sur cet appareil (localStorage, par compte),
+// jamais dans les données synchronisées : aucune donnée venue de Gmail n'est gardée sur nos serveurs. L'ancienne liste
+// (data.prefs.mailVip, v88-v91) est reprise ici une fois, puis vidée dans le compte.
+const mailVipKey=()=>"sidnote-mailvip-"+((session&&session.user&&session.user.id)||"anon");
+function mailVip(){const k=mailVipKey();let l=ls.get(k);if(!Array.isArray(l))l=[];
+  const old=data.prefs.mailVip;if(session&&session.user&&Array.isArray(old)&&old.length){for(const a of old)if(typeof a==="string"&&a&&!l.includes(a))l.push(a);ls.set(k,l);data.prefs.mailVip=[];save()}
+  return l}
+const mailVipSet=l=>ls.set(mailVipKey(),l);
+setTimeout(()=>{try{mailVip()}catch(e){}},3000); // ancienne liste retirée du compte dès le démarrage
 const gmSorted=()=>{const v=new Set(mailVip());return [...gmItems].sort((a,b)=>(+v.has(b.addr))-(+v.has(a.addr))||b.date-a.date)};
 // --- actions : uniquement par la fenêtre de confirmation ---
 function mailConfirmOpen(kind,ids){const k=GM_KINDS[kind];if(!k)return;ids=[...new Set(ids)].filter(id=>gmItems.some(x=>x.id===id));if(!ids.length){toast(L("Ces mails ne sont plus dans la liste."));return}
@@ -140,7 +148,7 @@ $("v-mail").addEventListener("click",e=>{const t=e.target;let b;
   if(t.closest("#mlRefresh"))return gmList(gmQuery);
   if(t.closest("#mlReset"))return gmList("");
   if(t.closest("#mlLogout"))return gmDisconnect();
-  if((b=t.closest("[data-mlvip]"))){const a=b.dataset.mlvip,l=mailVip();if(l.includes(a))data.prefs.mailVip=l.filter(x=>x!==a);else if(a)l.push(a);save();renderMail();return}
+  if((b=t.closest("[data-mlvip]"))){const a=b.dataset.mlvip,l=mailVip();if(l.includes(a))mailVipSet(l.filter(x=>x!==a));else if(a){l.push(a);mailVipSet(l)}renderMail();return}
   if((b=t.closest("[data-mlmark]"))){if(e.isTrusted)gmMark([...gmSel],b.dataset.mlmark==="unread");return}
   if((b=t.closest("[data-mlact]")))return mailConfirmOpen(b.dataset.mlact,[...gmSel]);
 });

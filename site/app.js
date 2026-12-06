@@ -130,7 +130,7 @@ async function apiOld(path,{method="GET",body,token,headers={}}={}){
 }
 // v37 : les erreurs de l'app sont envoyées (table client_errors, lisible seulement dans le tableau de bord Supabase) :
 // au plus 5 par ouverture, sans doublon, jamais en mode essai ni sans connexion. Aucun contenu de l'utilisateur, juste le message technique.
-const APP_V="91";const errSent=new Set();
+const APP_V="91.1";const errSent=new Set();
 function reportErr(msg,stack){try{
   msg=String(msg||"").slice(0,500);if(!msg||errSent.has(msg)||errSent.size>=5||!session||session.trial||!navigator.onLine||!CONFIGURED)return;errSent.add(msg);
   token().then(t=>api("/rest/v1/client_errors",{method:"POST",token:t,headers:{Prefer:"return=minimal"},
@@ -1661,7 +1661,7 @@ const LEGAL={
     ],
     [
       "Gmail (Sid'Mail)",
-      "Si tu connectes ta boîte Gmail dans Sid'Journée, l'autorisation donnée par Google (accès « gmail.modify ») reste sur ton appareil, en mémoire, environ une heure : elle n'est enregistrée ni dans ton compte ni sur nos serveurs. Sid'Compagnon lit seulement l'expéditeur, l'objet, la date et un court extrait des mails affichés ; il ne lit pas les pièces jointes et n'enregistre aucun mail. Il n'envoie jamais de mail, ne crée pas de brouillon et ne supprime jamais rien définitivement ; spam, archive, important et corbeille se font uniquement après ta confirmation. Aucune IA ne lit les mails dans Sid'Mail. Le connecteur Sid'note n'y a pas accès. Seuls les expéditeurs que tu marques comme importants sont gardés dans ton compte. L'utilisation par Sid'Compagnon des informations reçues des API Google respecte la politique Google API Services User Data Policy, y compris les exigences d'usage limité (Limited Use) : ces données ne servent qu'aux fonctions que tu vois, ne sont ni vendues, ni utilisées pour de la publicité, ni pour entraîner un modèle d'IA, et personne ne les lit. Tu peux retirer l'accès à tout moment : « Déconnecter ma boîte de cet appareil », ou dans ton compte Google (Sécurité → Applications tierces)."
+      "Si tu connectes ta boîte Gmail dans Sid'Journée, l'autorisation donnée par Google (accès « gmail.modify ») reste sur ton appareil, en mémoire, environ une heure : elle n'est enregistrée ni dans ton compte ni sur nos serveurs. Sid'Compagnon lit seulement l'expéditeur, l'objet, la date et un court extrait des mails affichés ; il ne lit pas les pièces jointes et n'enregistre aucun mail. Il n'envoie jamais de mail, ne crée pas de brouillon et ne supprime jamais rien définitivement ; spam, archive, important et corbeille se font uniquement après ta confirmation. Aucune IA ne lit les mails dans Sid'Mail. Le connecteur Sid'note n'y a pas accès. Les expéditeurs que tu marques comme importants restent sur ton appareil : rien de ta boîte Gmail n'est gardé dans ton compte ni sur nos serveurs. L'utilisation par Sid'Compagnon des informations reçues des API Google respecte la politique Google API Services User Data Policy, y compris les exigences d'usage limité (Limited Use) : ces données ne servent qu'aux fonctions que tu vois, ne sont ni vendues, ni utilisées pour de la publicité, ni pour entraîner un modèle d'IA, et personne ne les lit. Tu peux retirer l'accès à tout moment : « Déconnecter ma boîte de cet appareil », ou dans ton compte Google (Sécurité → Applications tierces)."
     ],
     [
       "Demande d'accès à Sid'Mail",
@@ -4306,7 +4306,15 @@ async function gmList(q){if(!gmOk()){gmExpire();return}gmBusy=true;gmQuery=typeo
     gmSel=new Set([...gmSel].filter(id=>gmItems.some(x=>x.id===id)));gmErr=""}
   catch(e){if(e.message!=="gm:auth")gmErr=L("Impossible de lire ta boîte pour l'instant. Réessaie dans un moment.")}
   gmBusy=false;renderMail()}
-const mailVip=()=>Array.isArray(data.prefs.mailVip)?data.prefs.mailVip:(data.prefs.mailVip=[]);
+// v91.1 (demande de Sid, validation Google) : les expéditeurs importants restent sur cet appareil (localStorage, par compte),
+// jamais dans les données synchronisées : aucune donnée venue de Gmail n'est gardée sur nos serveurs. L'ancienne liste
+// (data.prefs.mailVip, v88-v91) est reprise ici une fois, puis vidée dans le compte.
+const mailVipKey=()=>"sidnote-mailvip-"+((session&&session.user&&session.user.id)||"anon");
+function mailVip(){const k=mailVipKey();let l=ls.get(k);if(!Array.isArray(l))l=[];
+  const old=data.prefs.mailVip;if(session&&session.user&&Array.isArray(old)&&old.length){for(const a of old)if(typeof a==="string"&&a&&!l.includes(a))l.push(a);ls.set(k,l);data.prefs.mailVip=[];save()}
+  return l}
+const mailVipSet=l=>ls.set(mailVipKey(),l);
+setTimeout(()=>{try{mailVip()}catch(e){}},3000); // ancienne liste retirée du compte dès le démarrage
 const gmSorted=()=>{const v=new Set(mailVip());return [...gmItems].sort((a,b)=>(+v.has(b.addr))-(+v.has(a.addr))||b.date-a.date)};
 // --- actions : uniquement par la fenêtre de confirmation ---
 function mailConfirmOpen(kind,ids){const k=GM_KINDS[kind];if(!k)return;ids=[...new Set(ids)].filter(id=>gmItems.some(x=>x.id===id));if(!ids.length){toast(L("Ces mails ne sont plus dans la liste."));return}
@@ -4388,7 +4396,7 @@ $("v-mail").addEventListener("click",e=>{const t=e.target;let b;
   if(t.closest("#mlRefresh"))return gmList(gmQuery);
   if(t.closest("#mlReset"))return gmList("");
   if(t.closest("#mlLogout"))return gmDisconnect();
-  if((b=t.closest("[data-mlvip]"))){const a=b.dataset.mlvip,l=mailVip();if(l.includes(a))data.prefs.mailVip=l.filter(x=>x!==a);else if(a)l.push(a);save();renderMail();return}
+  if((b=t.closest("[data-mlvip]"))){const a=b.dataset.mlvip,l=mailVip();if(l.includes(a))mailVipSet(l.filter(x=>x!==a));else if(a){l.push(a);mailVipSet(l)}renderMail();return}
   if((b=t.closest("[data-mlmark]"))){if(e.isTrusted)gmMark([...gmSel],b.dataset.mlmark==="unread");return}
   if((b=t.closest("[data-mlact]")))return mailConfirmOpen(b.dataset.mlact,[...gmSel]);
 });
@@ -6902,7 +6910,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderPla
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // une nouvelle version est en ligne (CACHE de sw.js) → l'app se recharge toute seule au retour, si rien n'est en cours
 // (sinon un iPhone garde l'ancien programme en mémoire tant que l'app n'est pas fermée complètement)
-const BUILD="sidnote-v91";
+const BUILD="sidnote-v91-1";
 async function updCheck(){try{const t=await (await fetch("sw.js",{cache:"no-store"})).text(),m=/CACHE = "([^"]+)"/.exec(t);
   if(!m||m[1]===BUILD)return;const busy=document.querySelector(".sheet-bg:not([hidden])")||document.body.classList.contains("note-full")||(P&&P.run)||nuBusy||
     (document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.activeElement?.isContentEditable;

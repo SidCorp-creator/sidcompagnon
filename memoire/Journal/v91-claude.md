@@ -16,3 +16,8 @@ Prochaine étape : tests mis à jour par un sous-agent, puis captures 390/320/12
 Preuve : `node tests/run.cjs` OK (Élan complet + liste ciblée, sous-agent) ; nouveaux/modifiés : `tests/claude-connecteur.test.cjs` (FR+EN), `note-claude-pdf` (ex note-sidbot-pdf), `elan`, `elan-lot-b`, `mail`, `muscu-parcours`, `nutrition-{v83,v85,v86,units}`, `sidnote-claude` ; `sidbot.test.cjs` retiré ; tests serveur sidbot gardés (fonction encore dans le dépôt). Non testé : `sidbot-sql` (pglite absent), dépôt réel de photo et boutons partage/copie de photo. Captures 390/320/1280, clair/sombre, FR/EN : https://claude.ai/artifact/LggtyE8zhpKHui7cU2wsiN (compte de test).
 Constats anciens (pas causés par la v91) : `#plAskForm` (Agenda) et `#muAskForm`/`#ntAskForm` sont masqués depuis Élan (v75) ; la carte programme ne montre plus le champ de remarque (`renderCoach` sort tôt, 23-programme l. 31) : « Ajuster avec Claude » passe par le menu « ⋯ ».
 Prochaine étape : accord de Sid pour la mise en ligne (main) ; puis décisions sur la fonction sidbot, la table de quotas, les secrets SIDBOT_* et la clé Groq.
+
+### 2026-12-06 — Claude — champs de demande réaffichés, mise en ligne (accord de Sid)
+Décision : champs « Planifier » (Agenda), demande Musculation et demande Notes de nouveau visibles (masqués depuis Élan v75). Tests `elan.js` et `elan-lot-c.cjs` mis à jour en conséquence.
+Preuve : captures 390/320/1280 clair/sombre FR/EN (champs visibles, sans débordement) ; `node tests/run.cjs` → run=0.
+Prochaine étape : décisions de Sid sur la fonction sidbot, la table de quotas, les secrets SIDBOT_* et la clé Groq ; dossier Google à mettre à jour.

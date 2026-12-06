@@ -135,7 +135,7 @@
     <div class="brand"><img src="logo-192.png" alt="">Sid'Compagnon</div>
     <h1>Agenda</h1>
     <div class="eph notr" id="plEph" aria-hidden="true"></div>
-    <div hidden aria-hidden="true">    <!-- v45.3 : ajout d'activités par Claude (comme « Ajouter ce que tu manges » en Nutrition) ; la recherche passe derrière la loupe -->
+    <div class="pl-ask-wrap">    <!-- v91 : champ réaffiché (demande de Sid). v45.3 : ajout d'activités par Claude (comme « Ajouter ce que tu manges » en Nutrition) ; la recherche passe derrière la loupe -->
     <form class="card form nu-ask pl-ask" id="plAskForm" style="margin-top:6px">
       <textarea id="plAsk" rows="2" placeholder="Ton activité : quoi, quel jour, à quelle heure, quel type…" aria-label="Activité à planifier" enterkeyhint="send"></textarea>
       <div class="nu-ask-row">
@@ -315,7 +315,7 @@
     <div class="brand"><img src="logo-192.png" alt="">Sid'Compagnon</div>
     <h1>Musculation</h1>
     <p class="sub">Tes programmes et tes séances, au même endroit : note tes séries, tes répétitions et tes poids directement.</p>
-    <form class="card form nu-ask pl-ask ask-mu" id="muAskForm" hidden style="margin-top:6px">
+    <form class="card form nu-ask pl-ask ask-mu" id="muAskForm" style="margin-top:6px">
       <textarea id="muAsk" rows="2" placeholder="Ta demande : ex. ajoute du dos à ma séance B, note ma séance d'hier…" aria-label="Demande sur ton entraînement" enterkeyhint="send"></textarea>
       <div class="nu-ask-row">
         <button type="button" class="mini nu-mic nu-tool" id="muMic" aria-label="Dicter"><i class="ic" data-i="mic"></i></button>
@@ -530,7 +530,7 @@
       <div class="nf-path" id="nfPath" role="navigation" aria-label="Dossiers" hidden></div>
       <h1>Notes</h1>
       <p class="sub">Écris librement : idées, listes, brouillons. Tout est enregistré au fur et à mesure.</p>
-      <form class="card form nu-ask pl-ask ask-nt" id="ntAskForm" hidden style="margin-top:6px">
+      <form class="card form nu-ask pl-ask ask-nt" id="ntAskForm" style="margin-top:6px">
         <textarea id="ntAsk" rows="2" placeholder="Ta demande : ex. résume ma note de cours, range mes notes de cuisine…" aria-label="Demande sur tes notes" enterkeyhint="send"></textarea>
       <div class="nu-ask-row">
         <button type="button" class="mini nu-mic nu-tool" id="ntMic" aria-label="Dicter"><i class="ic" data-i="mic"></i></button>

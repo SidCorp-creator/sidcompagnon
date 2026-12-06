@@ -14,7 +14,7 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 - Sid'Mail sur invitation : [contrat](Relais/contrat-acces-mail.md). Premier essai réel à faire par Sid.
 - **Validation Google en pause (26 nov.)** : Sid en était à l'étape B (vidéo, scénario en 12 plans donné dans la conversation, base : [dossier](Propositions/dossier-google/Dossier%20validation%20Google.md) § 4). À reprendre : B, puis C (Branding, Accès aux données, publier + Centre de validation).
 - **Attend Sid** : notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md), possibles seulement app ouverte).
-- v91 (en préparation, 6 déc.) : Sid'Bot retiré, retour au connecteur Claude ([décision](Décisions/Retour%20au%20connecteur%20Claude.md)) ; worktrees Claude `~/sidcompagnon-v91`, Codex `~/projets/sidcompagnon/v91-codex`.
+- **En ligne : v91 (6 déc. 2026)** : Sid'Bot retiré, retour au connecteur Claude ([décision](Décisions/Retour%20au%20connecteur%20Claude.md)) ; worktrees Claude `~/sidcompagnon-v91`, Codex `~/projets/sidcompagnon/v91-codex`.
 - Gmail : validation Google en préparation (26 nov.) ; depuis la v91 aucune IA ne lit les mails (dossier à mettre à jour) : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
 
 ## Règles d'or

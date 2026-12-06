@@ -28,7 +28,7 @@ const until=async(p,fn,label,arg)=>{for(let i=0;i<100;i++){if(await p.evaluate(f
   assert.equal(add.origin+add.pathname,'https://claude.ai/customize/connectors');assert.equal(add.searchParams.get('connectorName'),"Sid'note");
   assert.match(add.searchParams.get('connectorUrl'),/^https:\/\/sidcompagnon\.com\/mcp\/[A-Za-z0-9_-]{40,}$/);
   await p.click('#ncClose');assert.deepEqual(await opened(),[],'rien ne s\'ouvre sans toucher');
-  // #plAskForm est dans un bloc masqué de site/index.html (déjà avant la v91) : la demande est soumise par script
+  // v91 : #plAskForm est de nouveau visible ; la demande est soumise par script pour aller vite
   const agendaAsk=t=>p.evaluate(t=>{$('plAsk').value=t;$('plAskForm').requestSubmit()},t);
   // 2. demande d'agenda, sans conversation reliée → nouvelle conversation pré-remplie (titre de l'app en tête)
   const ask=fr?'Réviser chimie jeudi à 14 h':'Chemistry revision Thursday 2pm';

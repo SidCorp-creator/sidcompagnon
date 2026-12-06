@@ -1,8 +1,8 @@
 # Sid'Compagnon
 
-> Application personnelle (PWA) éditée par SidCorp, en français et en anglais. Un seul compte, trois applications : Sid'Journée (agenda, tâches du jour, minuteur de concentration), Sid'Forme (programme de musculation, nutrition, graphiques) et Sid'Note (notes et dossiers, documents, mots de passe chiffrés). Sid'Bot, l'assistant intégré, répond dans les trois.
+> Application personnelle (PWA) éditée par SidCorp, en français et en anglais. Un seul compte, trois applications : Sid'Journée (agenda, tâches du jour, minuteur de concentration), Sid'Forme (programme de musculation, nutrition, graphiques) et Sid'Note (notes et dossiers, documents, mots de passe chiffrés). Le connecteur facultatif Sid'note permet d'utiliser les outils de l'application depuis son propre compte Claude (Anthropic).
 
-Les données des personnes sont privées (compte Supabase, Europe) et ne sont pas accessibles publiquement. Sid'Bot ne reçoit que la question et ce que la personne choisit de partager ; jamais les mots de passe, documents ni notes secrètes.
+Les données des personnes sont privées (compte Supabase, Europe) et ne sont pas accessibles publiquement. Selon les autorisations données dans Claude, le connecteur permet de lire ou modifier des données d'agenda, de tâches, de notes non secrètes et de leurs pièces jointes, de nutrition et de musculation. Les coffres, les notes secrètes et les mails Sid'Mail lui sont inaccessibles. Aucune IA ne lit les mails dans Sid'Mail.
 
 ## Pages publiques
 - [Politique de confidentialité](https://sidcompagnon.com/confidentialite.html)

@@ -1,6 +1,7 @@
-// v77 : « Créer mon programme » dans l'app réelle (serveur local, faux Supabase). Sid'Bot est simulé par une route : ce n'est pas un test du fournisseur.
+// v77 : « Créer mon programme » dans l'app réelle (serveur local, faux Supabase). v91 : plus de Sid'Bot ; « Créer avec Claude » et « Ajuster avec Claude »
+// passent la main à Claude (fenêtre #ncSheet, connecteur Sid'note : muscu_programme / enregistrer_programme).
 // Vérifie : bloc « Mon objectif » absent, carte visible, parcours complet au clavier, reprise, récapitulatif modifiable, 3 profils contrastés,
-// aperçu avant activation, remplacement d'exercice, confirmation avant remplacement, archivage (séances + historique gardés), comptes séparés, FR/EN, erreurs Sid'Bot.
+// aperçu avant activation, remplacement d'exercice, confirmation avant remplacement, archivage (séances + historique gardés), comptes séparés, FR/EN, relais vers Claude.
 const {chromium,devices}=require('../app/node_modules/playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const OUT=path.resolve(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
 const BASE=process.env.MUSCU_BASE_URL||'http://localhost:8766';
@@ -20,22 +21,18 @@ const PROFILS={
  for(const lang of ['fr','en']){
   const c=await b.newContext({...devices['iPhone 13'],locale:lang==='fr'?'fr-BE':'en-GB',timezoneId:'Europe/Brussels',reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(8000);
   await c.addInitScript(l=>{window.__noIntro=true;localStorage.setItem('sidnote-lang',JSON.stringify(l))},lang);p.on('pageerror',e=>errors.push(lang+': '+e.message));
-  let sbMode='down';const sbSeen=[];
-  await c.route(/\/functions\/v1\/sidbot/,async rt=>{const body=JSON.parse(rt.request().postData()||'{}');sbSeen.push(body);
-    if(sbMode==='down')return rt.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'unavailable'})});
-    if(sbMode==='quota')return rt.fulfill({status:429,contentType:'application/json',body:JSON.stringify({error:'quota'})});
-    return rt.fulfill({status:200,contentType:'application/json',body:JSON.stringify({plan:{id:'sbp1',name:'Programme Sid\'Bot',days:[{id:'sbd1',name:'Haut du corps',ex:[{name:'Pompes',pat:'push',sets:3,reps:'8-12',rest:90,rir:'2'}]}]},why:['Deux séances courtes.'],warnings:[],est:[30],usage:{used:1,limit:20}})})});
+  const sbSeen=[];await c.route(/\/functions\/v1\/sidbot/,rt=>{sbSeen.push(rt.request().url());rt.fulfill({status:410,body:'{}'})});
+  // window.open simulé : on garde les adresses ouvertes (Claude) sans ouvrir de fenêtre
+  await c.addInitScript(()=>{window.__opened=[];window.open=u=>{window.__opened.push(String(u));return {closed:false,close(){},opener:null}}});
   await signup(c,p,lang);await p.evaluate(()=>show('muscu'));await p.waitForTimeout(200);
   assert.equal(await p.isVisible('#muGoal'),false,'bloc « Mon objectif » retiré');assert.equal(await p.isVisible('#coachBox [data-coach="new"]'),true,'« Créer mon programme » visible');
   for(const [nom,pr] of Object.entries(PROFILS)){
    await p.click('#coachBox [data-coach="new"]');await p.waitForSelector('#coachSheet:not([hidden])');
    if(await p.locator('[data-muqedit]').count()){await p.evaluate(()=>{delete data.prefs.muDraft;muqOpen({fresh:true,step:'goal'})})}
    await answer(p,pr);
-   // Sid'Bot en panne : message clair + repli honnête sur les règles de l'app
-   if(nom==='debutant'&&lang==='fr'){await p.click('[data-muqgen="ia"]');if(await p.locator('#consentSheet:not([hidden])').count()){await p.click('#consentYes')}await p.waitForSelector('#muqBody .muq-warn [data-muqgen="app"]');
-     assert.ok(sbSeen.at(-1).task==='programme'&&sbSeen.at(-1).answers.days===2,'demande Sid\'Bot structurée');assert.ok(!('messages' in sbSeen.at(-1)));
-     await p.click('#muqBody .muq-warn [data-muqgen="app"]')}
-   else await p.click('[data-muqgen="app"]');
+   // v91 : plus de mode Sid'Bot ; « Créer avec Claude » proposé à côté (compte connecté)
+   assert.equal(await p.locator('[data-muqgen="ia"]').count(),0,'pas de mode Sid\'Bot');assert.equal(await p.locator('[data-muqclaude]').count(),1,'« Créer avec Claude » proposé');
+   await p.click('[data-muqgen="app"]');
    await p.waitForSelector('.muq-days');
    const pv=await p.evaluate(()=>JSON.parse(JSON.stringify(muq.preview)));plans[lang+':'+nom]=pv;
    assert.equal(pv.plan.days.length,+pr.days,`${nom} : ${pr.days} séances`);
@@ -63,19 +60,27 @@ const PROFILS={
   // les 3 programmes diffèrent vraiment
   const sig=k=>JSON.stringify(plans[lang+':'+k].plan.days.map(d=>d.ex.map(e=>e.name+e.sets+e.reps)));
   assert.notEqual(sig('debutant'),sig('confirme'));assert.notEqual(sig('confirme'),sig('limite'));assert.notEqual(sig('debutant'),sig('limite'));
-  // Sid'Bot fonctionnel (simulé) puis quota épuisé
-  if(lang==='fr'){sbMode='ok';await p.click('#coachBox [data-coach="prefs"]');await p.click('[data-muqgen="ia"]');if(await p.locator('#consentSheet:not([hidden])').count())await p.click('#consentYes');await p.waitForSelector('.muq-days');
-    assert.match(await p.locator('#muqBody').innerText(),/Composé par Sid'Bot/);await p.click('[data-muqback]');
-    sbMode='quota';await p.click('[data-muqgen="ia"]');await p.waitForSelector('#muqBody .muq-warn');assert.match(await p.locator('#muqBody .muq-warn').last().innerText(),/quota gratuit/);
-    await p.click('#coachClose')}
   // « Objectif et préférences » : récapitulatif prérempli depuis le programme
   await p.click('#coachBox [data-coach="prefs"]');assert.equal(await p.evaluate(()=>muq.step),'recap');assert.equal(await p.evaluate(()=>muq.answers.goal),'force');await p.click('#coachClose');
   // clavier : Échap ferme, réponses gardées
   await p.click('#coachBox [data-coach="new"]');await p.keyboard.press('Escape');assert.equal(await p.isVisible('#coachSheet'),false);
-  assert.ok(!/claude\.ai/.test(await p.content()),'aucune redirection vers Claude');
+  assert.ok(await p.evaluate(()=>!$('ncSheet')||$('ncSheet').hidden),'Claude ne s\'ouvre pas sans demande');assert.deepEqual(await p.evaluate(()=>window.__opened),[],'aucune redirection vers Claude sans demande');
+  // « Créer avec Claude » : les réponses partent dans le message, rien n'est activé ici
+  const planBefore=await p.evaluate(()=>PL().id);
+  await p.click('#coachBox [data-coach="prefs"]');await p.click('[data-muqclaude]');if(await p.locator('#consentSheet:not([hidden])').count())await p.click('#consentYes');
+  await p.waitForSelector('#ncSheet:not([hidden])');assert.equal(await p.isVisible('#coachSheet'),false);
+  let q=await p.locator('#ncBody .ai-prompt').innerText();assert.match(q,lang==='fr'?/^Avec Sid'note/:/^With Sid'note/);assert.match(q,/muscu_programme/);assert.match(q,/enregistrer_programme/);
+  assert.match(await p.getAttribute('#ncGo','href'),/^https:\/\/claude\.ai\/new\?q=/);assert.equal(await p.evaluate(()=>PL().id),planBefore,'programme actif inchangé');
+  await p.click('#ncClose');
+  // « Ajuster avec Claude » (menu « ⋯ » de la carte, la seule entrée visible) : Claude lit le programme et l'historique puis enregistre
+  await p.click('#coachBox [data-coach="more"]');await p.locator('#actSheet button',{hasText:lang==='fr'?'Ajuster avec Claude':'Adjust with Claude'}).click();
+  if(await p.locator('#consentSheet:not([hidden])').count())await p.click('#consentYes');
+  await p.waitForSelector('#ncSheet:not([hidden])');q=await p.locator('#ncBody .ai-prompt').innerText();
+  assert.match(q,/muscu_programme/);assert.match(q,/enregistrer_programme/);assert.equal(await p.evaluate(()=>PL().id),planBefore);await p.click('#ncClose');
+  assert.equal(sbSeen.length,0,'aucun appel à Sid\'Bot');
   // comptes séparés : un nouveau compte ne voit ni le brouillon ni le programme
   const c2=await b.newContext({...devices['iPhone 13']}),p2=await c2.newPage();await c2.addInitScript(()=>{window.__noIntro=true});await signup(c2,p2,lang+'b');
   await p2.evaluate(()=>show('muscu'));assert.equal(await p2.evaluate(()=>!!PL()||!!data.prefs.muDraft),false,'comptes séparés');await c2.close();
   await c.close();console.log('OK parcours musculation',lang)}
  await b.close();if(errors.length){console.error(errors.join('\n'));process.exitCode=1}
-})().catch(e=>{console.error(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,18 @@
+# v91 — journal Claude Code
+
+### 2026-12-06 — Claude — retrait de Sid'Bot, retour au connecteur Claude (accord de Sid)
+Décision : Sid'Bot (Groq) retiré de l'app ; toutes les demandes IA passent par Claude via le connecteur Sid'note (fonction `mcp`, inchangée en v91). Cadre Sid'Bot de Sid'Mail retiré sans remplacement. Amélioration du connecteur (recalcul par la table, contrôle des programmes) : plus tard. Rien de supprimé côté serveur (fonction sidbot, table de quotas, secrets SIDBOT_*) sans accord de Sid.
+Répartition : Claude Code = interface (shell, îlots, CSS, i18n hors vie privée, tests app, CLAUDE.md/coffre, intégration, captures) ; Codex = pages et textes vie privée/conditions (privacy, confidentialite, conditions, llms.txt, 13-confidentialite, blocs vie privée d'index.html et d'i18n), tests serveur, relecture.
+Sauvegarde : branche `sauvegarde-avant-retrait-sidbot` (c9e824e). Worktrees : Claude `~/sidcompagnon-v91` (v91-claude), Codex `~/projets/sidcompagnon/v91-codex` (v91-codex, seul dossier inscriptible pour lui). Inventaires : `memoire/Relais/v91-inventaire-codex.md` (dans le dossier de Codex).
+Prochaine étape : Claude reprend aiHandoff/aiGo/convTabs d'avant ef2ae43 et l'adapte.
+
+### 2026-12-06 — Claude — app rebranchée sur Claude, relecture Codex appliquée
+Fait : `app/src/shell/32-claude.js` remplace `32-sidbot.js` (aiHandoff/aiGo/convTabs de la v75 + fenêtre Claude de la v81 pour toutes les apps) ; prompts « Avec Sid'note » restaurés (agenda, muscu, notes, nutrition, menus, bilans) ; photo d'assiette par le connecteur (dépôt seulement à l'envoi) ; parcours muscu : règles de l'app + « Créer avec Claude » ; Sid'Mail sans IA ; onglets « Conversation Claude » ; Réglages « Claude » (#mcpSec) ; DICT : 41 entrées Sid'Bot retirées, 21 ajoutées ; version 91 ; textes vie privée de Codex appliqués tels quels.
+Relecture Codex (`v91-relecture-codex.md`, dossier de Codex) : 2 P1 + 2 P2 corrigés (accord santé avant menu, pas de dépôt de photo avant l'envoi, envoi immédiat de la demande de menu, message gardé si fenêtre bloquée ou copie refusée) ; mcpLoad ignore la réponse d'un autre compte.
+Preuve : `npm run build` OK (tsc compris) ; `node tests/marques.test.js` OK ; `node tests/shell.test.js` OK (sidnote-v91).
+Prochaine étape : tests mis à jour par un sous-agent, puis captures 390/320/1280, clair/sombre, FR/EN.
+
+### 2026-12-06 — Claude — v91 testée, en attente de Sid
+Preuve : `node tests/run.cjs` OK (Élan complet + liste ciblée, sous-agent) ; nouveaux/modifiés : `tests/claude-connecteur.test.cjs` (FR+EN), `note-claude-pdf` (ex note-sidbot-pdf), `elan`, `elan-lot-b`, `mail`, `muscu-parcours`, `nutrition-{v83,v85,v86,units}`, `sidnote-claude` ; `sidbot.test.cjs` retiré ; tests serveur sidbot gardés (fonction encore dans le dépôt). Non testé : `sidbot-sql` (pglite absent), dépôt réel de photo et boutons partage/copie de photo. Captures 390/320/1280, clair/sombre, FR/EN : https://claude.ai/artifact/LggtyE8zhpKHui7cU2wsiN (compte de test).
+Constats anciens (pas causés par la v91) : `#plAskForm` (Agenda) et `#muAskForm`/`#ntAskForm` sont masqués depuis Élan (v75) ; la carte programme ne montre plus le champ de remarque (`renderCoach` sort tôt, 23-programme l. 31) : « Ajuster avec Claude » passe par le menu « ⋯ ».
+Prochaine étape : accord de Sid pour la mise en ligne (main) ; puis décisions sur la fonction sidbot, la table de quotas, les secrets SIDBOT_* et la clé Groq.

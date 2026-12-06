@@ -1,7 +1,7 @@
 ---
 type: décision
 date: 2026-11-17
-statut: actif
+statut: actif (calculs locaux seulement depuis la v91)
 tags: [decision, nutrition]
 ---
 # Nutrition : la table, rien que la table

@@ -24,14 +24,14 @@ async function nuCall(kind,payload){payload=payload||{};
     const known=nuTableMeal(payload.text);if(known)return known; // v85 : aliments courants chiffrés par la table, sans question ni attente
     throw aiNeed(kind,payload)}
   throw aiNeed(kind,payload)}
-// v85 : « 50 g de flocons d'avoine », « 2 œufs et une banane » → résultat direct depuis la table de référence (même calcul que Sid'Bot)
+// v85 : « 50 g de flocons d'avoine », « 2 œufs et une banane » → résultat direct depuis la table de référence (sans IA)
 function nuTableMeal(text){
   const t=String(text),hint=t.includes("·")?nutritionMenu.inferState(t.slice(t.indexOf("·"))):"unspecified",mode=hint!=="unspecified"?hint:NU().foodWeighingMode==="raw"?"raw":"cooked";
   const r=nutritionTable.parseFoodText(t.replace(/\s*·.*$/,""),{prefer:mode});if(r.unknown.length||!r.items.length)return null;
   const notes=nutritionTable.mealText(r.items,LANG==="en"?"en":"fr").split("\n").slice(1,-1).join(" ");
   return {_src:"table",dish:r.items.map(x=>x.name).join(", "),note:notes||L("Table de référence (Ciqual, USDA)"),items:r.items.map(x=>({name:x.name,quantity:x.qty,grams:x.g,weight_state:x.weight_state,source:"table",
     ...(x.unit_g?{unit_g:x.unit_g}:{}),kcal:x.kcal,protein_g:x.p,carbs_g:x.c,fat_g:x.f}))}}
-function aiNeed(kind,p){aiHandoff(aiPrompt(kind,p),"nutri",{img:p&&p.image?"data:image/jpeg;base64,"+p.image:null,menuRequest:p&&p.menuRequest});const e=new Error(L("Sid'Bot a reçu ta demande : vérifie sa proposition avant de l’ajouter."));e.ai=true;return e}
+function aiNeed(kind,p){aiHandoff(aiPrompt(kind,p),"nutri",p&&p.image?{img:"data:image/jpeg;base64,"+p.image}:null);const e=new Error(L("Claude s'en charge : suis les étapes à l'écran, le résultat arrivera ici."));e.ai=true;return e}
 // profil : métabolisme (Mifflin-St Jeor), dépense avec le sport, objectif selon le rythme, macros (mêmes règles prudentes qu'avant)
 const SPORT_MET=/** @type {[RegExp,number][]} */([[/muscu|fitness|gym|halt|crossfit|weight|kracht/,5.5],[/course|running|jogg|run|lopen|hardlo/,9.8],[/v[eé]lo|cycl|bike|fiets|spinning/,7.5],[/nata|swim|zwem|piscine/,7],
   [/foot|basket|tennis|padel|hand|volley|rugby|hockey/,7],[/marche|walk|wandel|randon/,3.8],[/boxe|box|mma|judo|karat|combat|lutte/,9],[/yoga|pilates|stretch/,3],[/danse|dance|dans/,5.5]]);
@@ -63,14 +63,17 @@ function aiPrompt(kind,p){const d=(p&&p.data)||{};
 function nuDayNote(){if(nuDay>=iso(today()))return "";const d=parse(nuDay),txt=`${DOWL[d.getDay()]} ${d.getDate()} ${MOL[d.getMonth()].toLowerCase()}`;
   return T3(` C'était le ${txt} : note-le à la date ${nuDay} (pas aujourd'hui).`,` It was on ${nuDay}: log it on that date (not today).`)}
 function aiPrompt0(kind,p){const d=(p&&p.data)||{};
-  if(kind==="aliment"&&p.image)return T3("Voici la photo de mon assiette : identifie les aliments sans estimer les quantités ni les valeurs.","Here is a photo of my plate: identify foods without estimating quantities or values.");
-  if(kind==="aliment")return T3(`J'ai mangé : ${p.text}`,`I ate: ${p.text}`);
-  if(kind==="menu"&&p.menuRequest)return nutritionMenu.prompt(p.menuRequest,LANG==="en");
+  if(kind==="aliment"&&p.image)return T3(`Je t'envoie la photo de mon assiette (je la joins). Estime ce que j'ai mangé et note-le dans ${SN} avec noter_repas.`,`I'm sending you a photo of my plate (attached). Estimate what I ate and log it in ${SN} with noter_repas.`);
+  if(kind==="aliment")return T3(`Avec ${SN}, note ce que j'ai mangé (noter_repas) : ${p.text}`,`With ${SN}, log what I ate (noter_repas): ${p.text}`);
+  // v91 : la demande de menu est gardée dans les données (NU().menuRequest) ; le connecteur la montre avec nutrition_journee et
+  // enregistrer_menu vérifie repas, budgets et pesée avant d'écrire (request_id)
+  if(kind==="menu"&&p.menuRequest)return T3(`Avec ${SN} : lis ma journée nutrition (nutrition_journee), une demande de menu y attend (request_id ${p.menuRequest.id}). `,`With ${SN}: read my nutrition day (nutrition_journee), a menu request is waiting there (request_id ${p.menuRequest.id}). `)
+    +nutritionMenu.prompt(p.menuRequest,LANG==="en")+T3(" Montre-moi le menu, puis enregistre-le avec enregistrer_menu après mon accord."," Show me the menu, then save it with enregistrer_menu once I agree.");
   if(kind==="recette"){const f=(d.foods||[]).map(x=>`${x.food}${x.grams?` ${x.grams} g`:""}`).join(", ");
-    return T3(`donne-moi la recette de « ${d.name} » (${f}), avec exactement ces aliments et ces quantités, puis ajoute les étapes à ce repas dans mon menu après confirmation.`,`give me the recipe for "${d.name}" (${f}) with exactly these foods and amounts, then add the steps to this meal in my menu after confirmation.`)}
-  if(kind==="bilan")return p.scope==="week"?T3("fais le bilan nutrition de ma semaine (calories, macros, poids) : ce qui va bien, ce qui peut s'améliorer, et 2 ou 3 conseils concrets. Puis enregistre ce commentaire après ma confirmation pour que je le voie dans l'app.","review my nutrition week (calories, macros, weight): what went well, what could improve, and 2 or 3 concrete tips. Then save this review after my confirmation so I can see it in the app.")
-    :T3("commente ma journée nutrition d'aujourd'hui et donne-moi 1 ou 2 conseils pour la suite. Puis enregistre ce commentaire après ma confirmation pour que je le voie dans l'app.","comment on my nutrition today and give me 1 or 2 tips for the rest of the day. Then save this comment after my confirmation so I can see it in the app.");
-  return T3("aide-moi pour ma nutrition.","help me with my nutrition.")}
+    return T3(`Avec ${SN} : donne-moi la recette de « ${d.name} » (${f}), avec exactement ces aliments et ces quantités, puis ajoute les étapes à ce repas dans mon menu (enregistrer_menu).`,`With ${SN}: give me the recipe for "${d.name}" (${f}) with exactly these foods and amounts, then add the steps to this meal in my menu (enregistrer_menu).`)}
+  if(kind==="bilan")return p.scope==="week"?T3(`Avec ${SN} : fais le bilan nutrition de ma semaine (nutrition_semaine : calories, macros, poids) : ce qui va bien, ce qui peut s'améliorer, et 2 ou 3 conseils concrets. Puis enregistre ce commentaire avec enregistrer_commentaire pour que je le voie dans l'app.`,`With ${SN}: review my nutrition week (nutrition_semaine: calories, macros, weight): what went well, what could improve, and 2 or 3 concrete tips. Then save this review with enregistrer_commentaire so I can see it in the app.`)
+    :T3(`Avec ${SN} : commente ma journée nutrition d'aujourd'hui (nutrition_journee) et donne-moi 1 ou 2 conseils pour la suite. Puis enregistre ce commentaire avec enregistrer_commentaire pour que je le voie dans l'app.`,`With ${SN}: comment on my nutrition today (nutrition_journee) and give me 1 or 2 tips for the rest of the day. Then save this comment with enregistrer_commentaire so I can see it in the app.`);
+  return T3(`Avec ${SN} : aide-moi pour ma nutrition.`,`With ${SN}: help me with my nutrition.`)}
 const nuErrMsg=ex=>ex.message==="invalid_menu"?L("Vérifie les repas, leurs calories et le mode de pesée."):ex instanceof TypeError?L("Pas de connexion internet"):ex.status===404?L("La fonction « nutrition » n'est pas encore installée sur Supabase."):ex.message;
 // animation pendant que Claude travaille
 function nuLoading(el,msgs){const EM=[""];let i=0;
@@ -334,23 +337,32 @@ const nuAt=(time)=>{const d=parse(nuDay),now=new Date();
 const grow=t=>{t.style.height="auto";t.style.height=Math.max(56,t.scrollHeight+2)+"px"};
 $("nuAsk").addEventListener("input",e=>grow(e.target));
 $("nuAsk").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("nuAskForm").requestSubmit()}});
-// photo du plat : réduite (768 px depuis la v76 : moins de quota Sid'Bot par photo) pour l'envoi, et une vignette gardée sur l'appareil
+// photo du plat : réduite pour l'envoi, et une vignette gardée sur l'appareil
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
   // v74.5 : une erreur du canevas (image trop grande, mémoire) rejette la promesse au lieu de la laisser en attente
   im.onload=()=>{try{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
     const g=c.getContext("2d");if(!g)throw new Error("canvas");g.imageSmoothingQuality="high";g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",q))}catch(e){rej(e)}finally{URL.revokeObjectURL(u)}};
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("image"))};im.src=u})}
-// Photos remain on the device until explicit submission to Sid'Bot.
-const nuDirect=()=>!!(session&&navigator.onLine);
-const nuPhotoDrop=ph=>{if(ph)ph.cancelled=true};
+// v43 (demande de Sid), repris en v91 : photo du plat → « Envoyer à Claude ». Au toucher, la photo est déposée dans le dossier privé de
+// la personne (Storage, documents/<uid>/envoi-<horodatage>.jpg) ; son Claude la lit par le connecteur (outil photo_repas / nutrition_journee),
+// estime le repas et le note ; la photo est effacée dès qu'elle a été lue (au plus tard après 24 h). Sans connecteur branché : fenêtre Claude
+// avec la photo à partager (rien n'est déposé).
+const nuDirect=()=>!!(session&&!isTrial()&&data.prefs.aiOk&&navigator.onLine);
+// v74.5 (relecture de Codex) : dépôt lié à une photo précise, rejouable : un échec (réseau coupé) est oublié, la tentative suivante renvoie
+function nuPhotoUp(ph=nuPhoto){if(!ph||!nuDirect())return Promise.reject(new Error("photo indisponible"));if(ph.done)return Promise.resolve(ph.done);if(ph.up)return ph.up;
+  const path=ph.path||(ph.path=`documents/${session.user.id}/repas-${Date.now()}.jpg`);
+  ph.up=(async()=>{try{const b=await (await fetch(ph.big)).blob();await stor("POST",path,b,"image/jpeg");ph.done=path;
+    if(ph.cancelled){stor("DELETE",path).catch(()=>{});throw new Error("photo retirée")}return path}catch(e){ph.up=null;throw e}})();ph.up.catch(()=>{});return ph.up}
+// photo retirée : marquée, puis effacée du dossier une fois son dépôt terminé (même s'il est encore en cours)
+const nuPhotoDrop=ph=>{if(!ph)return;ph.cancelled=true;if(ph.sent)return;const del=p=>p&&stor("DELETE",p).catch(()=>{});if(ph.done)del(ph.done);else if(ph.up)ph.up.then(del,()=>{})}
 let nuPhotoSeq=0,nuSending=null;
-function nuAskLbl(){$("nuAskBtn").textContent=T3(nuPhoto?"Envoyer à Sid'Bot":"Analyser",nuPhoto?"Send to Sid'Bot":"Analyse")}
+function nuAskLbl(){$("nuAskBtn").textContent=L(nuPhoto?"Envoyer à Claude":"Analyser")}
 // v74.5 : chaque choix de photo a son numéro : une photo lente à préparer ne remplace plus une plus récente, ni ne revient après la croix
 // v74.5 : deux boutons, « Photo » (appareil photo, capture) et « Galerie » (sans capture : iOS ouvre alors la photothèque)
 const nuPhotoPick=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const seq=++nuPhotoSeq;
-  try{const [big,small]=await Promise.all([shrink(f,768,.8),shrink(f,240,.7)]);if(seq!==nuPhotoSeq)return;
+  try{const [big,small]=await Promise.all([shrink(f,1280,.8),shrink(f,240,.7)]);if(seq!==nuPhotoSeq)return;
     const ph={big,small};if(nuPhoto&&nuPhoto!==nuSending)nuPhotoDrop(nuPhoto);nuPhoto=ph;nuPhotoPrevSet(ph.small);nuAskLbl();
-    nuAskLbl()}
+    nuAskLbl()} // relecture Codex (v91) : rien n'est déposé avant « Envoyer à Claude » (dépôt direct sous envoi-…)
   catch(ex){if(seq===nuPhotoSeq)toast("Photo illisible")}};
 $("nuPhoto").addEventListener("change",nuPhotoPick);$("nuPhotoLib").addEventListener("change",nuPhotoPick);
 // v68 (#3) : vignette de la photo du plat (React, ancien rendu en secours)
@@ -358,13 +370,34 @@ function nuPhotoPrevSet(src){const el=$("nuPhotoPrev");el.hidden=!src;
   if(shIsl("nuPhotoPrev")){try{window.SCIslands.nuPhotoPrev(el,{src:src||"",i18n:agI18n()});return}catch(e){reportErr("island nuPhotoPrev: "+(e&&e.message));try{window.SCIslands.unmount(el)}catch(_){}}}
   el.innerHTML=src?`<img src="${src}" alt="${L("Photo du plat")}"><button type="button" aria-label="${L("Retirer la photo")}" data-nuphrm="1">${IC("close")}</button>`:""}
 $("nuPhotoPrev").addEventListener("click",e=>{if(e.target.closest("[data-nuphrm]")){++nuPhotoSeq;nuPhotoDrop(nuPhoto);nuPhoto=null;nuPhotoPrevSet(null);nuAskLbl()}});
-// Retained for shared legacy callers while their panels migrate.
-function extOpen(u){const w=window.open(u,"_blank","noopener,noreferrer");return w}
-$("nuAiLink").addEventListener("click",e=>{e.preventDefault();aiGo("nutri",T3("Aide-moi à noter ce repas : ","Help me log this meal: ")+$("nuAsk").value.trim()+nuDayNote())});
+$("nuAiLink").addEventListener("click",e=>{e.preventDefault();const dn=nuDayNote(),q=$("nuAsk").value.trim();
+  aiHandoff(T3(`Avec ${SN}, note ce que j'ai mangé (noter_repas).`,`With ${SN}, log what I ate (noter_repas).`)+dn+T3(" J'ai mangé : "," I ate: ")+q,"nutri")});
+// « Envoyer à Claude » : la photo déposée (repas-…) est renommée envoi-… ; le connecteur la joint à nutrition_journee, puis l'efface
+// v74.5 (relu par Codex) : attend le dépôt (ou le refait), renvoie le chemin envoi-… ; une photo retirée (croix) pendant le déplacement
+// n'est jamais « ressuscitée » : la copie envoi-… est effacée et l'envoi échoue
+async function nuPhotoMark(ph){if(ph.sent)return ph.sent;const src=await nuPhotoUp(ph),key=x=>x.replace(/^documents\//,"");
+  const drop=p=>{stor("DELETE",p).catch(()=>{});throw new Error("photo retirée")};
+  if(ph.cancelled)drop(src);
+  if(/\/envoi-\d+\.jpg$/.test(src)){ph.sent=src;return src} // déposée directement sous son nom d'envoi
+  const dst=src.replace("/repas-","/envoi-");let moved=false;
+  try{const r=await fetch(SUPABASE_URL+"/storage/v1/object/move",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},
+    body:JSON.stringify({bucketId:"documents",sourceKey:key(src),destinationKey:key(dst)})});moved=r.ok}catch(e){}
+  if(ph.cancelled){if(moved)drop(dst);throw new Error("photo retirée")}
+  if(!moved){await stor("POST",dst,await (await fetch(ph.big)).blob(),"image/jpeg");if(ph.cancelled)drop(dst);stor("DELETE",src).catch(()=>{})}
+  ph.sent=dst;return dst}
 function nuPhotoSend(q){const ph=nuPhoto;if(!ph||ph.cancelled)return;
-  if(ph.big.length>Math.ceil(1024*1024*4/3)+40){toast(T3("Photo trop volumineuse : choisis une image plus petite.","Photo too large: choose a smaller image."));return}
-  aiHandoff(T3("Estime les aliments et les quantités de cette assiette, puis propose un repas à confirmer.","Estimate the foods and portions on this plate, then propose a meal for confirmation.")+(q?" "+q:"")+nuDayNote(),"nutri",{img:ph.big});
-}
+  // numéro stable de la photo (nom du fichier envoi-<n>.jpg) donné à Claude ; pas encore déposée → directement sous ce nom
+  if(!ph.path)ph.path=`documents/${session.user.id}/envoi-${Date.now()}.jpg`;const pid=+(/(\d+)\.jpg$/.exec(ph.path)||[0,0])[1];
+  const msg=T3(`Avec ${SN} : lis ma journée nutrition (nutrition_journee, avec photo=${pid}) : la photo de mon assiette que je viens d'envoyer y est jointe. Estime ce que j'ai mangé, puis note-le avec noter_repas.${q?` Précision : ${q}`:""}${nuDayNote()}`,
+    `With ${SN}: read my nutrition day (nutrition_journee, with photo=${pid}): the photo of my plate I just sent is attached to it. Estimate what I ate, then log it with noter_repas.${q?` Note: ${q}`:""}${nuDayNote()}`);
+  // photo et texte restent affichés tant que l'envoi n'a pas réussi (pour pouvoir réessayer) ; la photo suivante n'est jamais effacée
+  const clear=()=>{if(nuPhoto!==ph)return;nuPhoto=null;nuPhotoPrevSet(null);$("nuAsk").value="";grow($("nuAsk"));nuAskLbl()};
+  // le connecteur sait quelle photo arrive (il l'attend quelques secondes si Claude lit la journée avant la fin du dépôt)
+  NU().photoId=pid;NU().upd=Date.now();save();clearTimeout(pushTimer);push();nuSending=ph;
+  // Claude s'ouvre tout de suite, pendant le toucher (sinon le navigateur bloque la fenêtre) ; la photo finit de partir pendant ce temps
+  const conv=aiGo("nutri",msg,true);if(conv==="chat")toast("Prompt copié, colle-le dans la conversation");
+  nuPhotoMark(ph).then(()=>{clear();toast(conv==="chat"?"Photo envoyée. Prompt copié, colle-le dans la conversation":"Photo envoyée : Claude note le repas, il arrivera ici")},
+    ex=>{if(!ph.cancelled)toast("Envoi de la photo impossible : réessaie")}).finally(()=>{if(nuSending===ph)nuSending=null})}
 // un aliment renvoyé par l'IA apparaît-il dans ce que la personne a écrit ? (racine des mots, sans accents)
 const nz=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 function mentioned(q,name){const Q=nz(q),stems=nz(name).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!/^(les|des|une|avec|sans|aux|the|and|with|cuit|cuite|nature|frais|fraiche|maison)$/.test(w));
@@ -431,14 +464,3 @@ $("nuMealClose").addEventListener("click",nuMealClose);
 $("nuMealSheet").addEventListener("click",e=>{if(e.target.id==="nuMealSheet")nuMealClose();if(e.target.closest("#nuManual")){$("nuSheet")._back=$("nuMealAdd");nuMealClose(false)}else if(e.target.closest("#nuAiLink"))nuMealClose()});
 $("nuMealSheet").addEventListener("keydown",e=>{const label=e.target.closest('label[role="button"]');if(label&&(e.key==="Enter"||e.key===" ")){e.preventDefault();label.querySelector('input').click()}});
 
-// Only called after the person confirms a Sid'Bot proposal. Never apply model objects directly.
-function nuLogFromBot(p){
-  if(!p||!/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")||isNaN(Date.parse(p.date+"T12:00:00Z"))||new Date(p.date+"T12:00:00Z").toISOString().slice(0,10)!==p.date||
-    p.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)||typeof p.name!=="string"||!p.name.trim()||!Array.isArray(p.items)||!p.items.length||p.items.length>30)return false;
-  if(!p.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&typeof x.qty==="string"&&["kcal","p","c","f"].every(k=>typeof x[k]==="number"&&isFinite(x[k])&&x[k]>=0&&x[k]<=20000)&&
-    (x.g===undefined||typeof x.g==="number"&&isFinite(x.g)&&x.g>=0&&x.g<=20000)&&(x.unit_g===undefined||typeof x.unit_g==="number"&&isFinite(x.unit_g)&&x.unit_g>0&&x.unit_g<=20000)))return false;
-  const refs=nutritionTable.referenceItems(p.items);if(!refs)return false;
-  const previous=nuDay;try{nuDay=p.date;nuAddItems(refs.map(x=>({name:x.name.slice(0,300),qty:x.qty.slice(0,120),kcal:x.kcal,p:x.p,c:x.c,f:x.f,
-    ...nutritionMenu.weightMeta(x),...(x.g!==undefined?{g:x.g}:{}),...(x.unit_g!==undefined?{unit_g:x.unit_g}:{}),...(typeof x.unit_label==="string"?{unit_label:x.unit_label.slice(0,160)}:{})})),p.time,{name:p.name.slice(0,300)})}
-  finally{nuDay=previous}renderNutri();return true
-}

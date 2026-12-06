@@ -1,5 +1,5 @@
 import {FormeIcon} from "./FormeIcon";
-// v76 : l assistant de branchement Claude est retiré (remplacé par Sid'Bot, shell/32-sidbot.js). Restent les aperçus photo.
+// v91 : le branchement de Claude se fait dans la fenêtre Claude (shell/32-claude.js). Restent ici les aperçus photo.
 
 export interface AI18n { tr: (fr: string) => string; L: (fr: string) => string }
 export function NuPhotoPrev({ src, i18n }: { src: string; i18n: AI18n }) {

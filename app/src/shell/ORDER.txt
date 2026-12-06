@@ -35,7 +35,7 @@
 29d-temps.js
 29e-mail.js
 30-fenetre-de-code-a.js
-32-sidbot.js
+32-claude.js
 33-face-id-touch-id.js
 34-mots-de-passe.js
 35-coffre-renforce.js

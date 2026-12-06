@@ -14,7 +14,8 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 - Sid'Mail sur invitation : [contrat](Relais/contrat-acces-mail.md). Premier essai réel à faire par Sid.
 - **Validation Google en pause (26 nov.)** : Sid en était à l'étape B (vidéo, scénario en 12 plans donné dans la conversation, base : [dossier](Propositions/dossier-google/Dossier%20validation%20Google.md) § 4). À reprendre : B, puis C (Branding, Accès aux données, publier + Centre de validation).
 - **Attend Sid** : notifications Sid'Mail ([proposition](Propositions/notifications-sidmail.md), possibles seulement app ouverte).
-- Gmail : validation Google en préparation (26 nov.), choix Sid'Bot A/B à faire : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
+- v91 (en préparation, 6 déc.) : Sid'Bot retiré, retour au connecteur Claude ([décision](Décisions/Retour%20au%20connecteur%20Claude.md)) ; worktrees Claude `~/sidcompagnon-v91`, Codex `~/projets/sidcompagnon/v91-codex`.
+- Gmail : validation Google en préparation (26 nov.) ; depuis la v91 aucune IA ne lit les mails (dossier à mettre à jour) : [Ouverture de Sid'Mail](Décisions/Ouverture%20de%20Sid'Mail.md).
 
 ## Règles d'or
 1. [Rien d'irréversible sans Sid](Décisions/Rien%20d'irréversible%20sans%20Sid.md) : main, données, chiffrement, migration, fonction Supabase, Google Cloud.
@@ -30,7 +31,7 @@ tenu_par: intégrateur (une seule personne modifie cette note par version)
 
 ## Carte
 - Architecture : [Stack et commandes](Architecture/Stack%20et%20commandes.md) · [Arborescence](Architecture/Arborescence.md) · [Données et synchro](Architecture/Données%20et%20synchro.md) · [Supabase](Architecture/Supabase.md) · [Déploiement](Architecture/Déploiement.md) · [Sécurité](Architecture/Sécurité.md) · [Tests](Architecture/Tests.md)
-- Fonctions : [Sid'Mail](Architecture/Sid'Mail.md) · [Focus](Architecture/Focus.md) · [Sid'Bot et nutrition](Architecture/Sid'Bot%20et%20nutrition.md) · [Notes, PDF et temps](Architecture/Notes,%20PDF%20et%20temps.md)
+- Fonctions : [Sid'Mail](Architecture/Sid'Mail.md) · [Focus](Architecture/Focus.md) · [Claude et nutrition](Architecture/Claude%20et%20nutrition.md) · [Notes, PDF et temps](Architecture/Notes,%20PDF%20et%20temps.md)
 - Dossiers : `Décisions/` (choix de Sid) · `Pièges/` (vérifiés) · `Journal/` (un fichier par version **et** par agent : `v89-claude.md`, `v89-codex.md`) · `Relais/` · `Propositions/` · `Historique/` (ancien CLAUDE.md complet, à chercher par motif).
 
 ## Comment s'en servir

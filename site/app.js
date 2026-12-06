@@ -130,7 +130,7 @@ async function apiOld(path,{method="GET",body,token,headers={}}={}){
 }
 // v37 : les erreurs de l'app sont envoyées (table client_errors, lisible seulement dans le tableau de bord Supabase) :
 // au plus 5 par ouverture, sans doublon, jamais en mode essai ni sans connexion. Aucun contenu de l'utilisateur, juste le message technique.
-const APP_V="90";const errSent=new Set();
+const APP_V="91";const errSent=new Set();
 function reportErr(msg,stack){try{
   msg=String(msg||"").slice(0,500);if(!msg||errSent.has(msg)||errSent.size>=5||!session||session.trial||!navigator.onLine||!CONFIGURED)return;errSent.add(msg);
   token().then(t=>api("/rest/v1/client_errors",{method:"POST",token:t,headers:{Prefer:"return=minimal"},
@@ -605,10 +605,10 @@ function renderVhead(v){const el=$("vhead");
  const bar=el.querySelector(".elan-progress-track i");if(bar&&hasProgress){bar.style.width=previous+"%";bar.getBoundingClientRect();requestAnimationFrame(()=>bar.style.width=percent+"%")}
 
 }
-// v77 (capture Sid'Note) : un seul bouton Sid'Bot pour tous les bandeaux d'app (bandeau commun et éditeur de notes) ;
-// avant, l'éditeur de notes avait sa copie, restée « Claude ». Le clic est géré par elanHeadClick → sbOpen (Sid'Bot, dans l'app).
-const ahBotBtn=()=>`<button type="button" class="ah-claude" data-app-claude="1" aria-label="${L("Ouvrir Sid'Bot, l'assistant")}"><span class="ah-chat">${IC("message")}</span><span class="notr">${MARQUES.bot}</span></button>`;
-function elanHeadClick(e){const b=e.target.closest("[data-go]");if(b)show(b.dataset.go);if(e.target.closest("[data-app-claude]"))sbOpen(sbAppOfView(data.ui.view)); // v76 : Sid'Bot, dans l'app (plus de lien vers Claude)
+// v77 (capture Sid'Note) : un seul bouton pour tous les bandeaux d'app (bandeau commun et éditeur de notes).
+// v91 : de nouveau « Claude » (connecteur Sid'note) ; le clic est géré par elanHeadClick → aiHandoff (fenêtre Claude).
+const ahBotBtn=()=>`<button type="button" class="ah-claude" data-app-claude="1" aria-label="${L("Demander à Claude")}"><span class="ah-chat">${IC("message")}</span><span class="notr">Claude</span></button>`;
+function elanHeadClick(e){const b=e.target.closest("[data-go]");if(b)show(b.dataset.go);if(e.target.closest("[data-app-claude]"))aiHandoff("",aiTopicOfView(data.ui.view)); // v91 : fenêtre Claude (connecteur Sid'note)
 }
 for(const id of ["vhead","noteAppHead"])$(id).addEventListener("click",elanHeadClick);
 let compactMotion=null,headerPointer=false;
@@ -1196,10 +1196,12 @@ $("planSearchBtn").addEventListener("click",()=>{const i=$("planSearch"),open=i.
 $("plMic").addEventListener("click",e=>dictate(e.currentTarget,$("plAsk")));
 $("plAsk").addEventListener("input",e=>grow(e.target));
 $("plAsk").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("plAskForm").requestSubmit()}});
-// v76 : la demande part chez Sid'Bot ; il propose les activités (date, heure), la personne les ajoute d'un toucher
-const plPrompt=q=>T3(`Ajoute dans mon agenda : ${q}`,`Add to my calendar: ${q}`);
+// v91 : de nouveau chez Claude (connecteur Sid'note) : il ajoute lui-même les activités avec ajouter_activite
+function plPrompt(q){const d=today(),day=`${d.toLocaleDateString(LANG==="en"?"en-GB":"fr-BE",{weekday:"long"})} ${iso(d)}`;
+  return T3(`Avec ${SN}, ajoute dans mon agenda Sid'Compagnon : ${q}\n(Aujourd'hui : ${day}, heure de Bruxelles. Utilise ajouter_activite avec le titre, la date, l'heure de début et de fin, le type et les rappels si je les donne. S'il y a plusieurs activités, ajoute-les toutes. Si la date ou l'heure n'est pas claire, demande-moi avant.)`,
+    `With ${SN}, add to my Sid'Compagnon calendar: ${q}\n(Today: ${day}, Brussels time. Use ajouter_activite with the title, date, start and end time, type and reminders if I give them. If there are several activities, add them all. If the date or time is unclear, ask me first.)`)}
 $("plAskForm").addEventListener("submit",e=>{e.preventDefault();const q=$("plAsk").value.trim();if(!q)return;dictStop();
-  aiHandoff(plPrompt(q),"agenda",{send:true});$("plAsk").value="";grow($("plAsk"))});
+  aiHandoff(plPrompt(q),"agenda");$("plAsk").value="";grow($("plAsk"))});
 let planOpenMem={}; // mois ouverts dans « Toutes les dates » ; v44.6 : tous repliés par défaut (à l'ouverture de sid'agenda et au rechargement)
 // v74 : éphéméride en haut de l'Agenda (style « Unique ») : mois, semaine, grand chiffre du jour, jour de la semaine, activités du jour
 function ephFill(){const el=$("plEph");if(!el)return;const d=today(),loc=LANG==="en"?"en-GB":"fr-BE",k=iso(d);
@@ -1643,11 +1645,11 @@ const LEGAL={
     ],
     [
       "Données de santé",
-      "Ton poids, tes repas, ton profil (âge, taille, sport), tes séances et les zones à ménager sont des données de santé. Leur utilisation dans Nutrition demande ton accord explicite, retirable dans Réglages. Les estimations et questions qui passent par Sid'Bot transmettent à Groq le texte, le contexte choisi et la photo éventuelle pour te répondre. Les conversations de Sid'Bot restent sur ton appareil ; leurs copies éventuelles chez Groq suivent les règles indiquées ci-dessous. Les photos envoyées pour analyse ne sont pas enregistrées comme telles dans ton compte ; une vignette peut rester sur ton appareil. Les aliments déjà connus viennent d'une mémoire d'aliments partagée entre les comptes, sans lien avec le tien (par exemple « 100 g de riz = 130 kcal ») : une recherche n'y est pas enregistrée, mais le nom d'un aliment noté par Claude via le connecteur peut y être ajouté. N'y mets pas d'information personnelle."
+      "Ton poids, tes repas, ton profil (âge, taille, sport), tes séances et les zones à ménager sont des données de santé. Leur utilisation dans Nutrition demande ton accord explicite, retirable dans Réglages. Lorsque tu envoies une photo de ton repas à Claude, elle est stockée temporairement dans Supabase (UE) et transmise à ton compte Claude (Anthropic) via le connecteur Sid'note. Le connecteur retire la photo de Supabase après l'avoir lue. Les aliments déjà connus viennent d'une mémoire d'aliments partagée entre les comptes, sans lien avec le tien (par exemple « 100 g de riz = 130 kcal ») : une recherche n'y est pas enregistrée, mais le nom d'un aliment noté par Claude via le connecteur peut y être ajouté. N'y mets pas d'information personnelle."
     ],
     [
       "Où, et avec qui",
-      "Les données de ton compte sont hébergées chez Supabase, dans la région Europe (Francfort, Allemagne), avec une copie sur ton appareil pour fonctionner hors connexion. Vercel héberge le site et relaie les échanges du connecteur Claude vers Supabase : des données transitent donc aussi par Vercel. Vercel traite des données techniques, dont l'adresse IP, pour la fourniture et la sécurité du service. Les services facultatifs Groq, Open Food Facts, Claude et Spotify sont décrits séparément ci-dessous."
+      "Les données de ton compte sont hébergées chez Supabase, dans la région Europe (Francfort, Allemagne), avec une copie sur ton appareil pour fonctionner hors connexion. Vercel héberge le site et relaie les échanges du connecteur Claude vers Supabase : des données transitent donc aussi par Vercel. Vercel traite des données techniques, dont l'adresse IP, pour la fourniture et la sécurité du service. Les services facultatifs Open Food Facts, Claude et Spotify sont décrits séparément ci-dessous."
     ],
     [
       "Ce qui est chiffré",
@@ -1658,12 +1660,8 @@ const LEGAL={
       "Tant que ton compte existe. Les éléments supprimés quittent la synchronisation après 90 jours ; les sauvegardes automatiques sont gardées 14 jours ; les rapports d'erreur 90 jours. « Supprimer mon compte » efface tout de suite ton compte et tes données (les sauvegardes disparaissent dans les 14 jours)."
     ],
     [
-      "Sid'Bot et Groq",
-      "Sid'Bot et les analyses nutritionnelles qui demandent une IA utilisent Groq, fournisseur américain, via les serveurs Sid'Compagnon. Selon Groq, le contenu des requêtes d'inférence n'est pas conservé par défaut, mais des entrées et sorties peuvent être journalisées pour la fiabilité ou la lutte contre les abus jusqu'à 30 jours, ou davantage si la loi l'impose. Groq conserve aussi des métadonnées d'usage distinctes du contenu. Depuis le 17 novembre 2026, l'option Zero Data Retention de Groq est activée pour Sid'Compagnon : Groq ne conserve plus ces échanges pour la fiabilité ni pour la lutte contre les abus. Les données que Groq conserverait encore (métadonnées d'usage) se trouvent aux États-Unis."
-    ],
-    [
       "Gmail (Sid'Mail)",
-      "Si tu connectes ta boîte Gmail dans Sid'Journée, l'autorisation donnée par Google (accès « gmail.modify ») reste sur ton appareil, en mémoire, environ une heure : elle n'est enregistrée ni dans ton compte ni sur nos serveurs. Sid'Compagnon lit seulement l'expéditeur, l'objet, la date et un court extrait des mails affichés ; il ne lit pas les pièces jointes et n'enregistre aucun mail. Il n'envoie jamais de mail, ne crée pas de brouillon et ne supprime jamais rien définitivement ; spam, archive, important et corbeille se font uniquement après ta confirmation. Quand tu poses une question à Sid'Bot sur tes mails, au plus 20 de ces extraits passent par notre fonction Sid'Bot (Supabase, Francfort) puis par Groq (États-Unis), sans être conservés par Sid'Compagnon. Seuls les expéditeurs que tu marques comme importants sont gardés dans ton compte. L'utilisation par Sid'Compagnon des informations reçues des API Google respecte la politique Google API Services User Data Policy, y compris les exigences d'usage limité (Limited Use) : ces données ne servent qu'aux fonctions que tu vois, ne sont ni vendues, ni utilisées pour de la publicité, ni pour entraîner un modèle d'IA, et personne ne les lit. Tu peux retirer l'accès à tout moment : « Déconnecter ma boîte de cet appareil », ou dans ton compte Google (Sécurité → Applications tierces)."
+      "Si tu connectes ta boîte Gmail dans Sid'Journée, l'autorisation donnée par Google (accès « gmail.modify ») reste sur ton appareil, en mémoire, environ une heure : elle n'est enregistrée ni dans ton compte ni sur nos serveurs. Sid'Compagnon lit seulement l'expéditeur, l'objet, la date et un court extrait des mails affichés ; il ne lit pas les pièces jointes et n'enregistre aucun mail. Il n'envoie jamais de mail, ne crée pas de brouillon et ne supprime jamais rien définitivement ; spam, archive, important et corbeille se font uniquement après ta confirmation. Aucune IA ne lit les mails dans Sid'Mail. Le connecteur Sid'note n'y a pas accès. Seuls les expéditeurs que tu marques comme importants sont gardés dans ton compte. L'utilisation par Sid'Compagnon des informations reçues des API Google respecte la politique Google API Services User Data Policy, y compris les exigences d'usage limité (Limited Use) : ces données ne servent qu'aux fonctions que tu vois, ne sont ni vendues, ni utilisées pour de la publicité, ni pour entraîner un modèle d'IA, et personne ne les lit. Tu peux retirer l'accès à tout moment : « Déconnecter ma boîte de cet appareil », ou dans ton compte Google (Sécurité → Applications tierces)."
     ],
     [
       "Demande d'accès à Sid'Mail",
@@ -1671,15 +1669,15 @@ const LEGAL={
     ],
     [
       "Recherche d'aliments",
-      "La recherche d'un produit par nom ou code-barres transmet la requête à Open Food Facts par le relais Sid'Compagnon. Ce relais vérifie ta connexion, mais n'envoie ni ton e-mail ni ton identifiant de compte à Open Food Facts. La requête et ses résultats peuvent être mis en cache par le relais jusqu'à 24 heures. Les recherches dans l'index Ciqual se font sur ton appareil, sans envoi de la recherche à l'Anses. Cette recherche de catalogue n'utilise pas Groq."
+      "La recherche d'un produit par nom ou code-barres transmet la requête à Open Food Facts par le relais Sid'Compagnon. Ce relais vérifie ta connexion, mais n'envoie ni ton e-mail ni ton identifiant de compte à Open Food Facts. La requête et ses résultats peuvent être mis en cache par le relais jusqu'à 24 heures. Les recherches dans l'index Ciqual se font sur ton appareil, sans envoi de la recherche à l'Anses."
     ],
     [
-      "Claude et le connecteur",
-      "Le branchement à Claude est facultatif et utilise ton propre compte Claude (Anthropic). À ta demande et selon les autorisations que tu donnes dans Claude, les outils du connecteur peuvent lire ou modifier les rubriques accessibles de ton compte, notamment notes non secrètes, PDF et photos joints, agenda, tâches, nutrition et musculation. Les notes secrètes et l'ancien coffre ne sont pas exposés. Les échanges passent par le relais Vercel et Supabase. Les données reçues par Anthropic peuvent être traitées aux États-Unis ; leur utilisation et leur conservation dépendent de ton offre et de tes réglages Claude. Retirer l'adresse du connecteur bloque ses prochains accès, sans effacer les données déjà reçues par Anthropic."
+      "Claude et le connecteur Sid'note",
+      "Le connecteur Sid'note pour Claude est facultatif et utilise ton propre compte Claude (Anthropic). À ta demande et selon les autorisations que tu donnes dans Claude, les outils du connecteur peuvent lire ou modifier les rubriques accessibles de ton compte, notamment notes non secrètes, PDF et photos joints, agenda, tâches, nutrition et musculation. Les notes secrètes et l'ancien coffre ne sont pas exposés. Les échanges passent par le relais Vercel et Supabase. Les données reçues par Anthropic peuvent être traitées aux États-Unis ; leur utilisation et leur conservation dépendent de ton offre et de tes réglages Claude. Retirer l'adresse du connecteur bloque ses prochains accès, sans effacer les données déjà reçues par Anthropic."
     ],
     [
       "Transferts hors de l'Union européenne",
-      "Groq, Vercel et Anthropic peuvent traiter des données aux États-Unis. Le DPA de Groq prévoit les clauses contractuelles types de la Commission européenne (modules 2 et 3 selon le rôle du client) pour les transferts concernés. Le DPA de Vercel prévoit aussi ces clauses pour les transferts auxquels elles s'appliquent. Pour Claude, l'encadrement et les choix disponibles dépendent du contrat et des paramètres de ton compte Anthropic. Les notifications de ton navigateur et Spotify suivent également les conditions de leurs fournisseurs. La version complète donne les liens vers ces documents."
+      "Vercel et Anthropic peuvent traiter des données aux États-Unis. Le DPA de Vercel prévoit les clauses contractuelles types de la Commission européenne pour les transferts auxquels elles s'appliquent. Pour Claude, l'encadrement et les choix disponibles dépendent du contrat et des paramètres de ton compte Anthropic. Les notifications de ton navigateur et Spotify suivent également les conditions de leurs fournisseurs. La version complète donne les liens vers ces documents."
     ],
     [
       "Services externes facultatifs",
@@ -1708,8 +1706,8 @@ const LEGAL={
       "Les calculs, menus et programmes sont donnés à titre indicatif, parfois par une IA qui peut se tromper. Ce n'est pas un avis médical : demande conseil à un médecin, un diététicien ou un coach, surtout en cas de douleur, de grossesse, de maladie ou de troubles alimentaires."
     ],
     [
-      "Sid'Bot (facultatif)",
-      "Sid'Bot utilise Groq pour ses réponses et ses analyses IA. Il est facultatif et peut se tromper : vérifie ce qui compte avant de valider ses propositions. Il est gratuit dans la limite d'un quota quotidien, sans facturation quand le quota est atteint. Dans Sid'Note, le parcours Claude utilise ton propre compte Anthropic, selon les conditions et l'offre de ce fournisseur. Les outils du connecteur peuvent agir sur tes données selon les autorisations que tu donnes dans Claude. Les destinataires et les transferts sont détaillés dans la politique de confidentialité."
+      "Connecteur Sid'note pour Claude (facultatif)",
+      "Le connecteur Sid'note pour Claude est facultatif. Il utilise ton compte Claude (Anthropic), selon ton offre et les conditions du fournisseur. Ses outils peuvent lire ou modifier tes données selon les autorisations que tu donnes dans Claude. Vérifie les réponses de Claude, qui peut se tromper. Les destinataires et les transferts sont détaillés dans la politique de confidentialité."
     ],
     [
       "Fin et droit applicable",
@@ -2398,7 +2396,7 @@ const msFind=id=>M().sessions.find(x=>x&&x.id===id);
 const newSet=()=>({reps:"",kg:""});
 const newEx=(name="",n=3)=>({id:uid(),name,ps:1,sets:Array.from({length:n},newSet)});
 const seTouch=se=>{se.upd=Date.now();M().upd=Date.now()};
-const GSRC={app:"Créé par Sid'Compagnon",claude:"Créé par Claude",import:"Importé",ia:"Composé avec Sid'Bot",archive:"Archivé : séances et historique conservés"};
+const GSRC={app:"Créé par Sid'Compagnon",claude:"Créé par Claude",import:"Importé",ia:"Composé par une IA",archive:"Archivé : séances et historique conservés"};
 // ancien programme (avant la v44 : plan.days, exercices avec un nombre de séries) → séances au format commun, sans rien perdre
 function muMigrate(){const m=M(),p=m.plan;if(!Array.isArray(m.sessions))m.sessions=[];let ch=false;
   if(p&&!p.deleted&&Array.isArray(p.days)){const grp={id:p.id,name:L("Mon programme"),src:p.src==="ia"?"claude":"app"};
@@ -2662,7 +2660,7 @@ const EXDB=((window.SIDFIT_EXERCICES&&window.SIDFIT_EXERCICES.groupes)||[]).flat
 const exListTxt=()=>((window.SIDFIT_EXERCICES&&window.SIDFIT_EXERCICES.groupes)||[]).map(g=>`${g.nom} : ${g.exercices.map(x=>x.nom+(x.p?" (P)":"")+(x.note?` (${x.note.toLowerCase()})`:"")).join(", ")}`).join(" ; ");
 const EXN=n=>EXDB.find(e=>e.n===n);
 const MUS={chest:"Pectoraux",back:"Dos",traps:"Trapèzes",shoulders:"Épaules",triceps:"Triceps",biceps:"Biceps",quads:"Quadriceps",hams:"Ischios",glutes:"Fessiers",adductors:"Adducteurs",calves:"Mollets",abs:"Abdos"};
-// v77 : tables et générateur déplacés dans 23b (moteur partagé avec Sid'Bot, lot M1 Codex) ; compatibilité pour les anciens appels
+// v77 : tables et générateur déplacés dans 23b (moteur du lot M1, Codex) ; compatibilité pour les anciens appels
 function coachBuild(p){return muBuild(p,LANG==="en"?"en":"fr").plan}
 // v44 : le programme devient le programme suivi : ses séances passent au format commun, celles de l'ancien programme suivi sont retirées
 // v77 : l'ancien programme n'est plus effacé : ses séances (et donc leur historique) passent dans un groupe « Programme précédent » de « Mes séances »
@@ -2685,29 +2683,36 @@ function renderCoach(){const box=$("coachBox");if(!box)return;muCoachCard(box);r
   if(!pl){box.innerHTML=`<div class="card coach-card"><div class="grow"><b>${L("Ton programme sur mesure")}</b><div class="small muted">${L("Quelques questions (niveau, objectif, jours, matériel) et Sid'Compagnon crée tes séances.")}</div></div><button type="button" class="btn" data-coach="new">${L("Créer mon programme")}</button></div>`;return}
   const p=pl.profile||{},G={muscle:"Prendre du muscle",force:"Gagner en force",gras:"Perdre du gras",forme:"Être en forme",endu:"Gagner en endurance"},LV={deb:"Débutant",inter:"Intermédiaire",conf:"Confirmé"};
   box.innerHTML=`<div class="card coach-card coach-on"><div class="coach-top"><div class="grow"><span class="eyebrow">${L("Mon programme")}</span><b>${esc(L(G[p.goal]||"Sur mesure"))}${pl.src==="ia"?` · ${L("ajusté par Claude")}`:""}</b><div class="small muted">${p.level?esc(L(LV[p.level]||""))+" · ":""}${ds.length} ${L(ds.length>1?"séances":"séance")}</div></div><button type="button" class="pen" data-coach="more" aria-label="${L("Plus d'actions")}">${MORE}</button></div>
-    ${pl.aiWait?`<div class="coach-wait" role="status"><span class="grow">${L("Une ancienne demande d'ajustement est en attente : tu peux l'annuler.")}</span><button type="button" class="linkbtn" data-coach="resend">${L("Renvoyer")}</button><button type="button" class="x" data-coach="unwait" aria-label="${L("Masquer")}"><span class="gi gi-close" aria-hidden="true"></span></button></div>`:""}
+    ${pl.aiWait?`<div class="coach-wait" role="status"><span class="grow">${L("Demande envoyée à Claude : le programme ajusté arrivera ici tout seul.")}</span><button type="button" class="linkbtn" data-coach="resend">${L("Renvoyer")}</button><button type="button" class="x" data-coach="unwait" aria-label="${L("Masquer")}"><span class="gi gi-close" aria-hidden="true"></span></button></div>`:""}
     <div class="coach-adj"><label for="coRemark" class="eyebrow">${L("Ta remarque sur ce programme")}</label><textarea id="coRemark" class="autogrow" rows="2" maxlength="600" placeholder="${L("Ex. remplace la 2e séance jambes par une séance haut du corps")}">${esc(pl.aiWait?"":rmk)}</textarea>
-      <div class="coach-adj-b"><button type="button" class="btn" data-coach="adjust">${L("Demander conseil à Sid'Bot")}</button></div>
+      <div class="coach-adj-b"><button type="button" class="btn" data-coach="adjust">${L("Ajuster avec Claude")}</button></div>
       ${(p.remarks||[]).length?`<details class="coach-rem"><summary class="small muted">${(p.remarks||[]).length} ${L((p.remarks||[]).length>1?"remarques envoyées":"remarque envoyée")}</summary><ul>${p.remarks.slice().reverse().map(r=>`<li class="small"><span class="notr">${esc(r.text)}</span> <span class="muted">· ${fmtWhen(Date.parse(r.at))}</span></li>`).join("")}</ul></details>`:""}</div></div>`}
 let cfDraft={}; // v77 : ancien formulaire « 5 questions » remplacé par le parcours de 23a ; gardé vide pour coachPrompt
 const restLbl=r=>r>=60?String(Math.round(r/60*10)/10).replace(".",",")+" min":r+" s";
 function coachOpen(o){muqOpen(o)} // v77 : ouvre le parcours « Créer mon programme »
-// v76 : demandes envoyées à Sid'Bot (le programme suivi part dans le contexte « Ton programme de musculation ») : il explique et propose, la personne décide
+// v91 : demandes envoyées au Claude de la personne (connecteur Sid'note, comme avant la v76) : il lit le profil, le programme et les
+// remarques avec muscu_programme, puis enregistre le programme avec enregistrer_programme ; le résultat revient ici tout seul.
 const GOALS={muscle:["prendre du muscle","build muscle"],force:["gagner en force","get stronger"],gras:["perdre du gras","lose fat"],forme:["être en forme","get fit"],endu:["gagner en endurance","build endurance"]};
-function coachPrompt(kind,remark){const p=(PL()&&PL().profile)||cfDraft||{},li=LANG==="en"?1:0,g=(GOALS[p.goal]||GOALS.muscle)[li];
+function coachPrompt(kind,remark,answers){const p=answers||(PL()&&PL().profile)||cfDraft||{},li=LANG==="en"?1:0,g=(GOALS[p.goal]||GOALS.muscle)[li];
   const AV={shoulder:["épaules","shoulders"],back:["bas du dos","lower back"],knee:["genoux","knees"]};
-  const av=[...(p.avoid||[]).map(x=>(AV[x]||[x,x])[li]),p.avoidTxt].filter(Boolean).join(", ");
-  const extra=[p.notes&&T3(`Mes remarques : ${p.notes}`,`My wishes: ${p.notes}`),av&&T3(`À ménager : ${av}`,`Go easy on: ${av}`)].filter(Boolean).join(". ");
-  if(kind==="improve")return T3("Regarde mon programme de musculation et dis-moi ce que tu améliorerais (exercices, volume, progression), avec tes raisons.","Look at my workout program and tell me what you would improve (exercises, volume, progression), with your reasons.");
-  if(kind==="adjust")return T3(`Voici ma remarque sur mon programme de musculation : « ${remark} ». Que me conseilles-tu de changer, sans tout recommencer ?`,`Here is my remark on my workout program: "${remark}". What do you suggest I change, without starting over?`);
-  return T3(`Je viens de créer mon programme de musculation : objectif ${g}, ${p.days} séances par semaine de ${p.dur} min.${extra?" "+extra+".":""} Explique-le moi simplement et dis-moi comment bien progresser.`,
-    `I just created my workout program: goal ${g}, ${p.days} sessions a week of ${p.dur} min.${extra?" "+extra+".":""} Explain it simply and tell me how to progress well.`)}
+  const av=[...(p.avoid||p.avoidZones||[]).map(x=>{const z=muqLbl(MUQ_ZONES,x)||x;return (AV[x]||[z,z])[li]}),p.avoidTxt,typeof p.pain==="string"&&p.pain!=="none"&&!/^(some|yes)$/.test(p.pain)?p.pain:""].filter(Boolean).join(", ");
+  const must=(p.must||p.prefer||[]),never=(p.never||p.avoidEx||[]);
+  const extra=[p.notes&&T3(`Mes remarques : ${p.notes}`,`My wishes: ${p.notes}`),av&&T3(`À ménager : ${av}`,`Go easy on: ${av}`),
+    must.length&&T3(`Exercices voulus : ${must.join(", ")}`,`Exercises I want: ${must.join(", ")}`),never.length&&T3(`Exercices exclus : ${never.join(", ")}`,`Exercises to avoid: ${never.join(", ")}`)].filter(Boolean).join(". ");
+  // seulement les exercices du catalogue de l'app (noms exacts), les prioritaires (P) en premier dans leur groupe
+  const only=T3(`Utilise uniquement les exercices de la liste donnée par muscu_programme, avec leur nom exact ; ceux marqués (P) sont à privilégier en premier dans leur groupe musculaire. N'ajoute aucun autre exercice, sauf un exercice que je demande moi-même.`,
+    `Use only the exercises listed by muscu_programme, with their exact names; those marked (P) come first in their muscle group. Do not add any other exercise, unless I ask for it myself.`);
+  if(kind==="improve")return T3(`Avec ${SN} : lis mon programme de musculation et mon historique (muscu_programme), puis améliore-le pour moi (choix des exercices, volume, progression). Enregistre la nouvelle version avec enregistrer_programme.`,`With ${SN}: read my workout program and history (muscu_programme), then improve it for me (exercise choice, volume, progression). Save the new version with enregistrer_programme.`)+" "+only;
+  if(kind==="adjust")return T3(`Avec ${SN} : lis mon programme de musculation (muscu_programme) et ajuste-le selon ma remarque, sans tout recommencer : « ${remark} ». Garde ce qui va bien, puis enregistre la nouvelle version avec enregistrer_programme.`,
+    `With ${SN}: read my workout program (muscu_programme) and adjust it to my remark without starting over: "${remark}". Keep what works, then save the new version with enregistrer_programme.`)+" "+only;
+  return T3(`Avec ${SN} : compose mon programme de musculation. Objectif ${g}, ${p.days} séances par semaine de ${p.dur} min. Lis d'abord mon profil complet avec muscu_programme.${extra?" "+extra+".":""} Enregistre-le ensuite avec enregistrer_programme.`,
+    `With ${SN}: build my workout program. Goal: ${g}, ${p.days} sessions a week of ${p.dur} min. First read my full profile with muscu_programme.${extra?" "+extra+".":""} Then save it with enregistrer_programme.`)+" "+only}
 async function coachAdjust(text){text=String(text||"").trim();if(!text){toast("Écris d'abord ta remarque");return}const pl=PL();if(!pl)return;
   if(!(await nuConsent()))return;
-  const pr=pl.profile||(pl.profile={});pr.remarks=[...(pr.remarks||[]),{at:new Date().toISOString(),text:text.slice(0,600)}].slice(-10);pl.upd=Date.now();M().upd=Date.now();save();renderMuscu();
-  aiHandoff(coachPrompt("adjust",text.slice(0,600)),"muscu",{send:true})}
+  const pr=pl.profile||(pl.profile={});pr.remarks=[...(pr.remarks||[]),{at:new Date().toISOString(),text:text.slice(0,600)}].slice(-10);pl.aiWait=Date.now();pl.upd=Date.now();M().upd=Date.now();save();renderMuscu();
+  aiHandoff(coachPrompt("adjust",text.slice(0,600)),"muscu")}
 /* ---------- v77 : « Créer mon programme » — parcours de questions, récapitulatif, aperçu, activation (lot M3, Claude Code) ---------- */
-// Le moteur (muBuild, muAlternatives) est dans 23b (lot M1, Codex) ; la génération par Sid'Bot passe par la fonction « sidbot » (task "programme", lot M2).
+// Le moteur (muBuild, muAlternatives) est dans 23b (lot M1, Codex) ; v91 : « Créer avec Claude » envoie les réponses à Claude (connecteur Sid'note, enregistrer_programme) ; Sid'Bot retiré.
 // Réponses par compte : data.prefs.muDraft = {v:1, answers, step, at} (synchronisé avec le compte, donc séparé entre personnes).
 // Rien n'est activé sans aperçu ni confirmation ; l'ancien programme est archivé (ses séances et leur historique restent dans « Mes séances »).
 const MUQ_GOALS=[["muscle","Prendre du muscle"],["force","Gagner en force"],["gras","Perdre du gras"],["forme","Être en forme"],["endu","Gagner en endurance"]];
@@ -2730,7 +2735,7 @@ const MUQ_STEPS=[
   {id:"prefs",t:"Des exercices à privilégier ou à éviter ?",why:"Facultatif : tes exclusions sont toujours respectées.",opt:true},
   {id:"body",t:"Des zones à ménager ?",why:"Facultatif. Sert seulement à éviter certains mouvements ; ce n'est pas un avis médical.",opt:true},
   {id:"other",t:"Pratiques-tu d'autres sports ?",why:"Facultatif. Avec beaucoup d'autres activités, le volume de musculation reste modéré pour laisser récupérer.",opt:true,req:a=>(a.other||[]).every(o=>Number.isInteger(o.perWeek)&&o.perWeek>=1&&o.perWeek<=14)},
-  {id:"notes",t:"Une précision ?",why:"Facultatif. Utilisée seulement par Sid'Bot quand tu crées avec lui.",opt:true},
+  {id:"notes",t:"Une précision ?",why:"Facultatif. Transmise à Claude seulement si tu crées ton programme avec lui.",opt:true},
   {id:"recap",t:"Récapitulatif",why:"Vérifie, corrige une réponse si besoin, puis crée ton programme."}];
 const muqSteps=a=>MUQ_STEPS.filter(s=>!s.show||s.show(a));
 // réponses de départ : brouillon en cours, sinon profil du programme actuel (ancien format compris), sinon valeurs courantes
@@ -2744,7 +2749,7 @@ let muq=null; // {answers, step, back:"recap"|null, preview:{plan,why,warnings,e
 function muqSave(){data.prefs.muDraft={v:1,answers:muq.answers,step:muq.step,at:new Date().toISOString()};save()}
 function muqOpen(opt){opt=opt||{};const d=data.prefs.muDraft;
   const a=opt.fresh||!d||!d.answers?muqFromProfile(PL()&&PL().profile):d.answers;
-  muq={uid:sbUid(),answers:JSON.parse(JSON.stringify(a)),step:opt.step||(!opt.fresh&&d&&d.step)||"goal",back:null,preview:null,busy:false,req:null,q:""};
+  muq={uid:acctUid(),answers:JSON.parse(JSON.stringify(a)),step:opt.step||(!opt.fresh&&d&&d.step)||"goal",back:null,preview:null,busy:false,req:null,q:""};
   if(opt.step==="recap")muq.step="recap";
   $("coachSheet").hidden=false;muqRender()}
 function muqClose(){if(muq&&!muq.preview)muqSave();$("coachSheet").hidden=true}
@@ -2779,9 +2784,9 @@ function muqStepBody(id,a){
     const missing=muqSteps(a).filter(s=>s.req&&!s.req(a));
     return `<dl class="muq-recap">${rows.map(([s,k,v])=>`<div class="muq-rr"><dt>${L(k)}</dt><dd class="notr">${v?esc(v):`<span class="muted">${L("Non renseigné")}</span>`}</dd><button type="button" class="linkbtn" data-muqedit="${s}" aria-label="${L("Modifier")} : ${L(k)}">${L("Modifier")}</button></div>`).join("")}</dl>
       ${missing.length?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${L("Il manque une réponse")} : ${missing.map(s=>L(s.t)).join(" ; ")}</span></p>`:""}
-      <div class="muq-gen">${sbReadyForProgram()?`<button type="button" class="btn" data-muqgen="ia" ${missing.length||muq.busy?"disabled":""}>${L("Créer avec Sid'Bot")}</button>`:""}
-        <button type="button" class="btn ${sbReadyForProgram()?"ghost":""}" data-muqgen="app" ${missing.length||muq.busy?"disabled":""}>${L(sbReadyForProgram()?"Créer avec les règles de l'app":"Créer mon programme")}</button></div>
-      <p class="small muted">${L("Sid'Bot compose à partir de tes réponses ; les règles de l'app fonctionnent sans connexion. Dans les deux cas, tu vois l'aperçu avant d'activer.")}</p>
+      <div class="muq-gen"><button type="button" class="btn" data-muqgen="app" ${missing.length||muq.busy?"disabled":""}>${L("Créer mon programme")}</button>
+        ${muqClaudeOk()?`<button type="button" class="btn ghost" data-muqclaude="1" ${missing.length||muq.busy?"disabled":""}>${L("Créer avec Claude")}</button>`:""}</div>
+      <p class="small muted">${L("Les règles de l'app créent ton programme, même sans connexion, et tu vois l'aperçu avant d'activer. Avec Claude, il est composé dans ta conversation puis arrive ici tout seul par le connecteur.")}</p>
       ${(()=>{const X=window.SIDFIT_EXERCICES,n=X?X.groupes.flatMap(g=>g.exercices).filter(e=>!exHelpReady(e.nom)).length:0;return n?`<p class="small muted" role="note">${n} ${L(n>1?"exercices du catalogue n'ont pas encore de fiche « ? » complète (photos et conseils) : s'ils sont choisis, ils apparaissent avec la mention « Fiche en préparation ».":"exercice du catalogue n'a pas encore de fiche « ? » complète (photos et conseils) : s'il est choisi, il apparaît avec la mention « Fiche en préparation ».")}</p>`:""})()}
       ${PL()?`<button type="button" class="linkbtn" data-muqsaveprefs="1">${L("Enregistrer mes réponses sans changer de programme")}</button>`:""}`}
   return ""}
@@ -2792,46 +2797,39 @@ function muqRender(){const box=$("muqBody");if(!box)return;
   box.innerHTML=`<div class="muq-prog"><span class="small muted">${s.id==="recap"?L("Dernière étape"):`${L("Étape")} ${i+1} ${L("sur")} ${st.length-1}`}</span><span class="muq-bar" aria-hidden="true"><i style="width:${Math.round((i+1)/st.length*100)}%"></i></span></div>
     <h2 class="muq-t" id="muqTitle" tabindex="-1">${L(s.t)}</h2><p class="small muted muq-why">${L(s.why)}</p>
     <div class="muq-body">${muqStepBody(s.id,muq.answers)}</div>
-    ${muq.busy?`<div class="muq-busy" role="status"><span class="spin" aria-hidden="true"></span>${L(muq.busy==="ia"?"Sid'Bot compose ton programme…":"Création du programme…")}</div>`:""}
-    ${muq.err?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${esc(L(muq.err))}</span>${muq.errApp?`<button type="button" class="linkbtn" data-muqgen="app">${L("Créer avec les règles de l'app")}</button>`:""}</p>`:""}
+    ${muq.busy?`<div class="muq-busy" role="status"><span class="spin" aria-hidden="true"></span>${L("Création du programme…")}</div>`:""}
+    ${muq.err?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${esc(L(muq.err))}</span></p>`:""}
     ${s.id!=="recap"?`<div class="muq-nav"><button type="button" class="btn ghost" data-muqprev="1" ${i?"":"disabled"}>${L("Retour")}</button>
       <button type="button" class="btn" data-muqnext="1" ${s.req&&!s.req(muq.answers)?"disabled":""}>${L(muq.back==="recap"?"Revenir au récapitulatif":s.opt&&!muqHas(s.id)?"Passer":"Suivant")}</button></div>`:`<div class="muq-nav"><button type="button" class="btn ghost" data-muqprev="1">${L("Retour")}</button></div>`}`}
 function muqHas(id){const a=muq.answers;return id==="prefs"?(a.prefer||[]).length+(a.avoidEx||[]).length>0:id==="body"?(a.avoidZones||[]).length>0||!!a.pain:id==="other"?(a.other||[]).length>0:id==="notes"?!!String(a.notes||"").trim():true}
 // ---- génération ----
-const sbReadyForProgram=()=>!!(session&&!isTrial()&&navigator.onLine);
+const muqClaudeOk=()=>!!(session&&!isTrial());
 async function muqGenerate(mode){if(muq.busy)return;const a=muq.answers,reqId=uid();muq.req=reqId;muq.err="";muq.errApp=false;muq.busy=mode;muqRender();
   try{let r;
-    if(mode==="ia"){if(!(await nuConsent())){muq.busy=false;muqRender();return}r=await muqAskSidbot(a,reqId)}
-    else{if(typeof muBuild!=="function")throw Object.assign(new Error("Le créateur de programme n'est pas disponible dans cette version."),{fatal:true});r=muBuild(a,LANG==="en"?"en":"fr");r.src="app"}
+    if(typeof muBuild!=="function")throw Object.assign(new Error("Le créateur de programme n'est pas disponible dans cette version."),{fatal:true});r=muBuild(a,LANG==="en"?"en":"fr");r.src="app";
     if(muq.req!==reqId)return; // une demande plus récente a pris le relais (double toucher, nouvel essai)
     if(!r||!r.plan||!Array.isArray(r.plan.days)||!r.plan.days.length)throw new Error("Le programme reçu est incomplet.");
     muq.preview={plan:r.plan,why:r.why||[],warnings:r.warnings||[],est:r.est||[],src:r.src||mode};muq.busy=false;muqRender()}
-  catch(e){if(!muq||muq.req!==reqId||e&&e.stale)return;muq.busy=false;muq.err=e&&e.message?e.message:"Création impossible pour l'instant.";muq.errApp=mode==="ia"&&typeof muBuild==="function";muqRender()}}
-// revue Codex : la réponse n'est appliquée que pour le compte qui a fait la demande (déconnexion ou changement de compte pendant l'appel)
-async function muqAskSidbot(a,reqId,change,current){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000),uid0=sbUid(),same=()=>sbUid()===uid0;
-  try{const jwt=await token();if(!same())throw Object.assign(new Error("Compte changé : demande annulée."),{stale:true});
-    const r=await fetch(SUPABASE_URL+"/functions/v1/sidbot",{method:"POST",signal:ctl.signal,headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Authorization:"Bearer "+jwt},
-      body:JSON.stringify({app:"forme",task:"programme",locale:LANG==="en"?"en":"fr",requestId:reqId,answers:a,...(change?{change:String(change).slice(0,600)}:{}),...(current?{currentPlan:current}:{})})});
-    let j=null;try{j=await r.json()}catch(e){}
-    if(!same())throw Object.assign(new Error("Compte changé : demande annulée."),{stale:true});
-    if(j&&j.usage)sbUse=j.usage;
-    if(!r.ok||!j||j.error){const code=(j&&j.error)||(r.status===429?"rate":r.status===401?"auth":"unavailable");throw new Error(SB_ERR[code]||(j&&typeof j.message==="string"?j.message.slice(0,200):SB_ERR.unavailable))}
-    return {...j,src:"ia"}}
-  catch(e){if(e&&e.name==="AbortError")throw new Error(SB_ERR.timeout);if(e instanceof TypeError)throw new Error(SB_ERR.offline);throw e}
-  finally{clearTimeout(tm)}}
+  catch(e){if(!muq||muq.req!==reqId||e&&e.stale)return;muq.busy=false;muq.err=e&&e.message?e.message:"Création impossible pour l'instant.";muqRender()}}
+// v91 : création par Claude — les réponses partent dans le message ; Claude lit le profil (muscu_programme) et enregistre le programme
+// (enregistrer_programme), qui arrive ici tout seul. Les réponses sont gardées comme profil du brouillon, rien n'est activé ici.
+async function muqClaude(){const a=muq.answers;if(muqSteps(a).some(s=>s.req&&!s.req(a)))return;if(!(await nuConsent()))return;
+  muqSave();$("coachSheet").hidden=true;aiHandoff(coachPrompt("new",null,muqPromptAnswers(a)),"muscu")}
+// réponses du parcours → champs lus par coachPrompt (libellés lisibles, pas les clés internes)
+function muqPromptAnswers(a){return {goal:a.goal,days:a.days,dur:a.dur,notes:[a.notes,a.level&&`${L("Niveau")} : ${muqLbl(MUQ_LEVELS,a.level)}`,a.place&&`${L("Lieu")} : ${muqLbl(MUQ_PLACES,a.place)}`,
+    (a.equip||[]).length&&`${L("Matériel")} : ${a.equip.map(e=>muqLbl(MUQ_EQUIP,e)).join(", ")}`,(a.other||[]).length&&`${L("Autres sports")} : ${a.other.map(o=>`${muqLbl(MUQ_OTHER,o.sport||o)||o.sport||o}${o.perWeek?` (${o.perWeek}×/${L("sem.")})`:""}`).join(", ")}`].filter(Boolean).join(". "),
+  avoid:(a.avoidZones||[]).map(z=>muqLbl(MUQ_ZONES,z)||z),pain:a.pain&&a.pain!=="none"?muqLbl(MUQ_PAIN,a.pain):"",prefer:a.prefer||[],avoidEx:a.avoidEx||[]}}
 // ---- aperçu ----
 const muqRest=s=>{s=+s||0;return s>=60?(Math.round(s/60*10)/10+"").replace(".",LANG==="en"?".":",")+" min":s+" s"};
 const muqRir=r=>{const n=parseInt(r,10);return isFinite(n)?`${L("garde")} ${n} ${L(n>1?"répétitions en réserve":"répétition en réserve")}`:""};
 function muqRenderPreview(){const pv=muq.preview,box=$("muqBody"),old=PL();$("coachTitle").textContent=L("Aperçu du programme");
-  box.innerHTML=`<p class="small muted">${L(pv.src==="ia"?"Composé par Sid'Bot à partir de tes réponses, vérifié par l'app.":"Créé par les règles de l'app à partir de tes réponses.")} ${L("Rien n'est activé tant que tu n'as pas confirmé.")}</p>
+  box.innerHTML=`<p class="small muted">${L(pv.src==="ia"?"Composé par une IA à partir de tes réponses, vérifié par l'app.":"Créé par les règles de l'app à partir de tes réponses.")} ${L("Rien n'est activé tant que tu n'as pas confirmé.")}</p>
     ${pv.why.length?`<div class="muq-why-box"><b>${L("Pourquoi cette organisation")}</b><ul>${pv.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`:""}
     ${pv.warnings.map(w=>`<p class="muq-warn" role="note">${IC("alert")||""}<span>${esc(w)}</span></p>`).join("")}
     <ol class="muq-days">${pv.plan.days.map((d,di)=>`<li class="muq-day"><div class="muq-dh"><b class="notr">${esc(d.name||L("Séance")+" "+(di+1))}</b>${pv.est[di]?`<span class="small muted">≈ ${pv.est[di]} min</span>`:""}</div>
       <ul class="muq-ex">${(d.ex||[]).map((e,ei)=>`<li><div class="grow"><span class="muq-exn">${esc(L(e.name))}${exHelpReady(e.name)?` <button type="button" class="mini ex-help" data-muqhelp="${esc(e.name)}" aria-label="${L("Voir comment effectuer cet exercice")} : ${esc(L(e.name))}">${IC("help")}</button>`:` <span class="small muted ex-prep">${L("Fiche en préparation")}</span>`}</span><span class="small muted">${esc([e.sets?`${e.sets} × ${e.reps||""}`.trim():"",e.rest?`${L("repos")} ${muqRest(e.rest)}`:"",muqRir(e.rir)].filter(Boolean).join(" · "))}</span>${e.note?`<span class="small muted notr">${esc(e.note)}</span>`:""}</div>
         <button type="button" class="linkbtn" data-muqalt="${di}:${ei}">${L("Remplacer")}</button>${muq.alt===di+":"+ei?muqAltList(e):""}</li>`).join("")}</ul></li>`).join("")}</ol>
     <p class="small muted">${L("Charges : commence léger, avec une charge que tu peux soulever 2 à 3 répétitions de plus que prévu ; augmente quand toutes les séries atteignent le haut de la fourchette.")} ${L("Ce programme n'est pas un avis médical.")}</p>
-    ${sbReadyForProgram()?`<div class="muq-change"><label class="eyebrow" for="muqChange">${L("Demander une modification à Sid'Bot")}</label><textarea id="muqChange" rows="2" maxlength="600" placeholder="${L("Ex. remplace la séance jambes du vendredi par du haut du corps")}"></textarea><button type="button" class="btn ghost" data-muqchange="1" ${muq.busy?"disabled":""}>${L("Demander")}</button></div>`:""}
-    ${muq.busy?`<div class="muq-busy" role="status"><span class="spin" aria-hidden="true"></span>${L("Sid'Bot modifie le programme…")}</div>`:""}
     ${muq.err?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${esc(L(muq.err))}</span></p>`:""}
     ${muq.confirm?`<div class="muq-confirm" role="alertdialog" aria-labelledby="muqCfT"><b id="muqCfT">${L("Remplacer ton programme actuel ?")}</b><p class="small">${L("Ton programme actuel")} « <span class="notr">${esc((old&&old.name)||L("Mon programme"))}</span> » ${L("sera rangé dans « Mes séances » comme programme précédent : ses séances et ton historique sont conservés. Le nouveau programme devient ton programme suivi.")}</p>
       <div class="two"><button type="button" class="btn ghost" data-muqcancel="1">${L("Annuler")}</button><button type="button" class="btn" data-muqactivate="2">${L("Oui, activer")}</button></div></div>`:""}
@@ -2839,7 +2837,7 @@ function muqRenderPreview(){const pv=muq.preview,box=$("muqBody"),old=PL();$("co
 function muqAltList(e){const alts=typeof muAlternatives==="function"?muAlternatives(e.name,muq.answers):[];
   return `<div class="muq-alts" role="group" aria-label="${L("Remplacer par")}">${alts.length?alts.slice(0,6).map(n=>`<span class="muq-alt"><button type="button" class="pill" data-muqpick="${esc(n)}">${esc(L(n))}</button>${exHelpReady(n)?`<button type="button" class="mini ex-help" data-muqhelp="${esc(n)}" aria-label="${L("Voir comment effectuer cet exercice")} : ${esc(L(n))}">${IC("help")}</button>`:""}</span>`).join(""):`<span class="small muted">${L("Aucune alternative compatible avec ton matériel et tes exclusions.")}</span>`}</div>`}
 // ---- activation : archive l'ancien programme, jamais de remplacement silencieux ----
-function muqActivate(){const pv=muq.preview;if(!pv||muq.activating)return;if(muq.uid&&muq.uid!==sbUid()){muq=null;$("coachSheet").hidden=true;return}muq.activating=true;
+function muqActivate(){const pv=muq.preview;if(!pv||muq.activating)return;if(muq.uid&&muq.uid!==acctUid()){muq=null;$("coachSheet").hidden=true;return}muq.activating=true;
   try{const a=muq.answers,pl={...pv.plan,id:pv.plan.id||uid(),v:undefined,profile:{...a},at:new Date().toISOString(),upd:Date.now(),src:pv.src==="ia"?"ia":"app"};delete pl.v;
     planApply(pl);data.prefs.muGoal=a.goal;delete data.prefs.muDraft;save();
     $("coachSheet").hidden=true;muq=null;renderMuscu();toast("Programme activé : tes anciennes séances restent dans « Mes séances »")}
@@ -2858,15 +2856,13 @@ $("muqBody").addEventListener("click",e=>{const t=e.target.closest("button");if(
   if(d.muqprev){if(muq.step==="notes"){const n=$("muqNotes");if(n)a.notes=n.value.trim().slice(0,600)}muq.back=null;muqPrev();return}
   if(d.muqedit){muq.back="recap";muqGo(d.muqedit);return}
   if(d.muqgen){muqGenerate(d.muqgen);return}
+  if(d.muqclaude){muqClaude();return}
   if(d.muqsaveprefs){const pl=PL();if(pl){pl.profile={...(pl.profile||{}),...a};pl.upd=Date.now();M().upd=Date.now()}data.prefs.muGoal=a.goal;delete data.prefs.muDraft;save();$("coachSheet").hidden=true;muq=null;renderMuscu();toast("Préférences enregistrées");return}
   if(d.muqback){muq.preview=null;muq.confirm=false;muq.err="";muqGo("recap");return}
   if(d.muqalt){muq.alt=muq.alt===d.muqalt?null:d.muqalt;muqRender();return}
   if(d.muqpick){const [di,ei]=String(muq.alt||"").split(":").map(Number);muq.alt=null;
     try{const r=muReplace(muq.preview.plan,di,ei,d.muqpick,a,LANG==="en"?"en":"fr");muq.preview={...muq.preview,plan:r.plan,why:r.why||muq.preview.why,warnings:r.warnings||[],est:r.est||muq.preview.est};muq.err=""}
     catch(err){muq.err=err&&err.message?err.message:"Remplacement impossible."}muqRender();return}
-  if(d.muqchange){const c=$("muqChange"),txt=c?c.value.trim():"";if(!txt){toast("Écris d'abord ta demande");return}if(muq.busy)return;const reqId=uid();muq.req=reqId;muq.busy="ia";muq.err="";muqRender();
-    muqAskSidbot(a,reqId,txt,muq.preview&&muq.preview.plan).then(r=>{if(muq.req!==reqId)return;if(!r.plan||!Array.isArray(r.plan.days)||!r.plan.days.length)throw new Error("Le programme reçu est incomplet.");muq.preview={plan:r.plan,why:r.why||[],warnings:r.warnings||[],est:r.est||[],src:"ia"};muq.busy=false;muqRender()})
-      .catch(err=>{if(muq.req!==reqId)return;muq.busy=false;muq.err=err.message||"Modification impossible pour l'instant.";muqRender()});return}
   if(d.muqactivate){if(PL()&&d.muqactivate==="1"){muq.confirm=true;muqRender();setTimeout(()=>{const b=document.querySelector('[data-muqactivate="2"]');if(b)b.focus()},30);return}muqActivate();return}
   if(d.muqcancel){muq.confirm=false;muqRender();return}});
 $("muqBody").addEventListener("input",e=>{const i=e.target.closest("[data-muqq]");if(!i||!muq)return;muq.q=i.value;muq.qk=i.dataset.muqq;const pos=i.selectionStart;muqRender();const n=$("muqQ-"+muq.qk);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}});
@@ -2882,7 +2878,7 @@ function muCoachCard(box){box.hidden=false;const pl=PL(),ds=PLD(),d=data.prefs.m
     ${nx?`<div class="muq-next"><span class="small muted">${L("Prochaine séance")}</span><b class="notr">${esc(nx.name||"")}</b><button type="button" class="btn" data-coach="go" data-se="${esc(nx.id)}">${L("Ouvrir la séance")}</button></div>`:""}
     <div class="muq-card-acts"><button type="button" class="linkbtn" data-coach="prefs">${L("Objectif et préférences")}</button><button type="button" class="linkbtn" data-coach="new">${L(d&&d.answers?"Reprendre mon nouveau programme":"Créer un nouveau programme")}</button></div></div>`}
 // revue Codex : à la déconnexion ou au changement de compte, le parcours en cours est fermé et ses demandes ignorées
-let muqUid=null;setInterval(()=>{const u=sbUid();if(muqUid!==null&&u!==muqUid&&muq){muq.req=null;muq=null;$("coachSheet").hidden=true}muqUid=u},1000);
+let muqUid=null;setInterval(()=>{const u=acctUid();if(muqUid!==null&&u!==muqUid&&muq){muq.req=null;muq=null;$("coachSheet").hidden=true}muqUid=u},1000);
 
 // Generated by node app/scripts/build-muscu-engine.mjs; edit supabase/functions/_shared/muscu-programme.js.
 // v77. Pure rules shared by browser and Edge; no account, DOM, network or storage access.
@@ -3031,7 +3027,7 @@ function createMuscuEngine(catalogue, deps={}) {
 
 const {muAnswers,muBuild,muAlternatives,muEstimate,muValidate,muReplace}=createMuscuEngine(window.SIDFIT_EXERCICES);
 
-/* ---------- v47 : objectif visible, séries conseillées, types de séances, demande à Sid'Bot (#13, #14, #17) ---------- */
+/* ---------- v47 : objectif visible, séries conseillées, types de séances, demande à Claude (#13, #14, #17) ---------- */
 // objectif d'entraînement (data.prefs.muGoal, synchronisé ; repris du programme suivi s'il n'est pas réglé)
 const MU_GOALS={force:"Force",muscle:"Prise de masse",gras:"Sèche",endu:"Endurance",forme:"Forme"};
 // v73 (demande de Sid du 30 oct. 2026) : paramètres de référence par objectif. H = polyarticulaire (squat, développé, rowing, tractions…),
@@ -3258,13 +3254,16 @@ function seType(se){const n=fold(se.name||"");
   const up=c.push+c.pull;if(!up&&!c.legs)return null;
   if(c.legs&&up)return c.legs>=2&&up>=2?"full":c.legs>up?"legs":"upper";
   if(c.legs)return "legs";return c.push&&c.pull?(c.push>=c.pull*3?"push":c.pull>=c.push*3?"pull":"upper"):c.push?"push":"pull"}
-// v47 (#17) : un champ en haut de Musculation et de Notes, comme « Planifier ». v76 : la demande part chez Sid'Bot (dans l'app), telle qu'écrite
-const muPrompt=q=>q,ntPrompt=q=>q;
+// v47 (#17) : un champ en haut de Musculation et de Notes, comme « Planifier » : la demande part chez Claude, le résultat revient par le connecteur
+function muPrompt(q){const g=L(MU_GOALS[muGoal()]);return T3(`Avec ${SN}, pour ma musculation : ${q}\n(Lis d'abord mon programme et mes séances avec muscu_programme. Pour changer le programme, enregistre-le avec enregistrer_programme ; pour une séance faite, note-la avec noter_seance. Utilise les exercices de la liste donnée par muscu_programme. Mon objectif : ${g}. Pars des paramètres de référence de cet objectif donnés par muscu_programme et ajuste-les exercice par exercice si je le demande : séries, répétitions, repos (rest_s), intensité, RPE et tempo.)`,
+  `With ${SN}, for my workouts: ${q}\n(First read my program and sessions with muscu_programme. To change the program, save it with enregistrer_programme; for a finished session, log it with noter_seance. Use the exercises listed by muscu_programme. My goal: ${g}. Start from the reference parameters for this goal given by muscu_programme and adjust them per exercise if I ask: sets, reps, rest (rest_s), intensity, RPE and tempo.)`)}
+function ntPrompt(q){return T3(`Avec ${SN}, dans mes notes : ${q}\n(Retrouve les notes avec notes et lire_note. Pour une nouvelle note, utilise ajouter_note et propose un dossier si c'est utile ; pour changer une note qui existe, utilise modifier_note, sans créer de doublon. Tu ne vois pas mes notes secrètes.)`,
+  `With ${SN}, in my notes: ${q}\n(Find notes with notes and lire_note. For a new note, use ajouter_note and suggest a folder if useful; to change an existing note, use modifier_note without creating a duplicate. You can't see my secret notes.)`)}
 for(const[k,topic,mk,health]of/** @type {[string,string,(q:string)=>string,boolean][]} */([["mu","muscu",muPrompt,true],["nt","note",ntPrompt,false]])){const f=$(k+"AskForm"),t=$(k+"Ask");
   $(k+"Mic").addEventListener("click",e=>dictate(e.currentTarget,t));t.addEventListener("input",()=>grow(t));
   t.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
   f.addEventListener("submit",async e=>{e.preventDefault();const q=t.value.trim();if(!q)return;dictStop();
-    if(health&&!(await nuConsent()))return;aiHandoff(mk(q.slice(0,1500)),topic,{send:true});t.value="";grow(t)})}
+    if(health&&!(await nuConsent()))return;aiHandoff(mk(q.slice(0,1500)),topic);t.value="";grow(t)})}
 $("coachClose").addEventListener("click",()=>muqClose());
 $("coachSheet").addEventListener("click",e=>{if(e.target.id==="coachSheet")muqClose()});
 $("coachBox").addEventListener("click",e=>{
@@ -3277,7 +3276,7 @@ $("coachBox").addEventListener("click",e=>{
   else if(k==="resend"){const pl=PL(),rm=pl&&pl.profile&&(pl.profile.remarks||[]).slice(-1)[0];aiHandoff(rm&&rm.text!==pl.profile.notes?coachPrompt("adjust",rm.text):coachPrompt("new"),"muscu")}
   else if(k==="unwait"){const pl=PL();if(pl){delete pl.aiWait;pl.upd=Date.now();save();renderMuscu()}}
   else if(k==="more")openActions(L("Mon programme"),[{l:"Objectif et préférences",fn:()=>muqOpen({fresh:true,step:"recap"})},
-    {l:"Demander conseil à Sid'Bot",fn:async()=>{if(!(await nuConsent()))return;aiHandoff(coachPrompt("improve"),"muscu",{send:true})}},
+    {l:"Ajuster avec Claude",fn:async()=>{if(!(await nuConsent()))return;aiHandoff(coachPrompt("improve"),"muscu")}},
     {l:"Partager le programme",fn:()=>copyText(shareTxt(PLD(),L("Mon programme")),"prog")},
     {l:"Supprimer le programme",danger:true,fn:()=>grpActions(PL().id)}])});
 // v43 : au retour de veille, on resynchronise les sons programmés du Focus (l'horloge audio a pu être suspendue)
@@ -4254,7 +4253,7 @@ $("pomoProj").addEventListener("change",e=>{data.pomo.cfg.proj=e.target.value||n
    - Liste fermée des appels Gmail (GM_ALLOW) : lister, lire l'en-tête, changer les étiquettes, mettre à la corbeille.
      JAMAIS d'envoi, de brouillon ni de suppression définitive : ces adresses ne sont pas dans la liste, donc refusées.
    - Spam, archive, important, corbeille : seulement après « Confirmer » dans #mailConfirm (toucher réel), avec la liste des mails.
-   - Sid'Bot : au plus 20 extraits {id, from, subject, date, snippet} par demande ; la discussion reste en mémoire (rien n'est gardé). */
+   - v91 : plus aucune IA ne lit les mails (cadre Sid'Bot retiré à la demande de Sid). */
 const GM_CLIENT="135019766716-ber42vrda9ed3hrb7h0of1e5data5029.apps.googleusercontent.com";
 const GM_SCOPE="https://www.googleapis.com/auth/gmail.modify";
 const GM_BASE="https://gmail.googleapis.com/gmail/v1/users/me/";
@@ -4271,7 +4270,6 @@ const GM_KINDS=Object.freeze({
   important:{fr:"Marquer comme important",add:["IMPORTANT"],rem:[]},
   trash:{fr:"Mettre à la corbeille",trash:true}});
 let gmTok=null,gmTc=null,gmState="off",gmItems=[],gmQuery="",gmBusy=false,gmErr="",gmSel=new Set(),gmPending=null;
-let mbMsgs=[],mbBusy=false; // discussion Sid'Bot sur les mails : en mémoire seulement
 const gmOk=()=>!!(gmTok&&gmTok.exp>Date.now()+30000);
 function gmAllowed(method,path){return GM_ALLOW.some(r=>r[0]===method&&/** @type {RegExp} */(r[1]).test(path))}
 async function gmFetch(method,path,body){
@@ -4294,7 +4292,7 @@ function gmPrepare(){if(gmTc)return Promise.resolve(gmTc);return gmLoad().then(g
 function gmConnect(){if(!mailConsentOk()){mailConsentAsk();return}
   if(!gmTc){gmErr="";gmPrepare().then(()=>{gmErr=L("Prêt : touche encore « Connecter ma boîte Gmail ».");renderMail()},()=>{gmErr=L("Google ne répond pas. Vérifie ta connexion internet.");renderMail()});return}
   gmTc.requestAccessToken({prompt:""})}
-function gmDisconnect(){const t=gmTok&&gmTok.t;gmTok=null;gmItems=[];gmSel.clear();mbMsgs=[];gmState="off";
+function gmDisconnect(){const t=gmTok&&gmTok.t;gmTok=null;gmItems=[];gmSel.clear();gmState="off";
   try{const g=/** @type {any} */(window).google;if(t&&g&&g.accounts.oauth2.revoke)g.accounts.oauth2.revoke(t,()=>{})}catch(e){}renderMail();toast(L("Boîte Gmail déconnectée de cet appareil"))}
 // --- lecture ---
 const gmHdr=(m,k)=>{const h=((m.payload&&m.payload.headers)||[]).find(x=>String(x.name).toLowerCase()===k.toLowerCase());return h?String(h.value):""};
@@ -4360,31 +4358,12 @@ async function maSend(){if(maBusy)return;const v=$("mailAskIn").value.trim().toL
 // --- accord (une fois) : ce qui part, où, et ce qui n'est jamais fait ---
 const mailConsentOk=()=>!!(data.prefs.mailConsent&&data.prefs.mailConsent.v===1);
 function mailConsentAsk(){$("mailConsent").hidden=false}
-// --- Sid'Bot dans l'onglet Mails (discussion en mémoire, jamais enregistrée) ---
-function mbCtx(){return {today:iso(today()),mail:{items:gmSorted().slice(0,20).map(m=>({id:m.id,from:(m.from+(m.addr&&m.addr!==m.from?` <${m.addr}>`:"")).slice(0,320),subject:m.subject,date:m.date?new Date(m.date).toISOString().slice(0,16):"",snippet:m.snippet})),...(gmQuery?{query:gmQuery}:{})}}}
-function mbActs(list){const ids=new Set(gmItems.map(x=>x.id));return (Array.isArray(list)?list:[]).map(a=>{if(!a||typeof a!=="object"||!a.payload)return null;const t=String(a.type||"");
-  if(t==="mail_search"&&typeof a.payload.q==="string"&&a.payload.q.trim())return {type:t,q:a.payload.q.trim().slice(0,200)};
-  const kind=t.startsWith("mail_")?t.slice(5):"";if(!GM_KINDS[kind]||!Array.isArray(a.payload.ids))return null;const keep=a.payload.ids.filter(id=>ids.has(id));return keep.length?{type:t,kind,ids:keep}:null}).filter(Boolean).slice(0,4)}
-async function mbSend(text,auto){if(mbBusy||!text||!gmOk()){if(!gmOk())gmExpire();return}if(!session||isTrial()){toast(L("Sid'Bot demande un compte connecté."));return}
-  if(!auto)mbMsgs.push({role:"user",content:text.slice(0,2000)});mbBusy=true;renderMail();
-  try{const jwt=await token(),hist=mbMsgs.filter(m=>m.role==="user"||m.role==="assistant").slice(-6).map(m=>({role:m.role,content:String(m.content).slice(0,3000)}));
-    const r=await fetch(SUPABASE_URL+"/functions/v1/sidbot",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Authorization:"Bearer "+jwt},
-      body:JSON.stringify({app:"journee",task:"chat",locale:LANG==="en"?"en":"fr",messages:hist,context:mbCtx()})});
-    let j=null;try{j=await r.json()}catch(e){}
-    if(!r.ok||!j||j.error){mbMsgs.push({role:"error",content:SB_ERR[(j&&j.error)||(r.status===429?"rate":"unavailable")]||SB_ERR.unavailable});mbBusy=false;renderMail();return}
-    const acts=mbActs(j.actions),search=acts.find(a=>a.type==="mail_search");
-    mbMsgs.push({role:"assistant",content:String(j.reply||"").slice(0,4000),acts:acts.filter(a=>a.type!=="mail_search")});mbBusy=false;
-    if(search&&!auto){mbMsgs.push({role:"note",content:`${L("Recherche dans Gmail")} : ${search.q}`});await gmList(search.q);if(gmOk())return mbSend(text,true)}
-    renderMail()}
-  catch(e){mbMsgs.push({role:"error",content:SB_ERR.unavailable});mbBusy=false;renderMail()}}
 // --- affichage ---
 function mailRowHtml(m,vip){const d=m.date?new Date(m.date):null,today0=new Date();today0.setHours(0,0,0,0);
   const when=d?(+d>=+today0?`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`:d.toLocaleDateString(LANG==="en"?"en-GB":"fr-BE",{day:"numeric",month:"short"})):"";
   return `<div class="ml-row${m.unread?" unread":""}${vip?" vip":""}"><label class="ml-sel"><input type="checkbox" data-mlsel="${esc(m.id)}"${gmSel.has(m.id)?" checked":""}><span class="sr">${L("Choisir ce mail")}</span></label>`+
     `<a class="ml-open" href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent(m.id)}" target="_blank" rel="noopener"><span class="ml-top"><b class="notr">${esc(m.from)}</b><time>${esc(when)}</time></span><span class="ml-sub notr">${esc(m.subject)}</span><span class="ml-snip notr">${esc(m.snippet)}</span></a>`+
     `<button type="button" class="ml-vip" data-mlvip="${esc(m.addr)}" aria-pressed="${vip}" aria-label="${L(vip?"Retirer des expéditeurs importants":"Ajouter aux expéditeurs importants")}">${IC(vip?"check":"plus")}<span>${L(vip?"Important":"Important ?")}</span></button></div>`}
-function mbHtml(){return mbMsgs.map((m,i)=>m.role==="user"?`<div class="mb-msg me notr">${esc(m.content)}</div>`:m.role==="note"?`<div class="mb-note">${esc(m.content)}</div>`:m.role==="error"?`<div class="mb-msg err" role="alert">${esc(m.content)}</div>`:
-  `<div class="mb-msg bot"><div class="notr">${esc(m.content).replace(/\n/g,"<br>")}</div>${(m.acts||[]).map((a,k)=>`<button type="button" class="btn ghost mb-act" data-mbact="${i}:${k}">${L(GM_KINDS[a.kind].fr)} (${a.ids.length})</button>`).join("")}</div>`).join("")}
 function mailHead(){if(!gmOk())return L(gmState==="expired"?"Reconnecte ta boîte Gmail":"Gmail non connecté");const n=gmItems.filter(m=>m.unread).length;return n?`${n} ${L(n>1?"mails non lus":"mail non lu")}`:L("Aucun mail non lu")}
 function renderMail(){const v=$("v-mail");if(!v)return;const on=gmOk();
   if(data.ui.view==="mail"){const e=$("vhead").querySelector(".elan-progress>span:first-child");if(e)e.textContent=mailHead()}
@@ -4399,7 +4378,7 @@ function renderMail(){const v=$("v-mail");if(!v)return;const on=gmOk();
   $("mlList").innerHTML=gmBusy&&!list.length?`<p class="muted ml-empty">${L("Lecture de ta boîte…")}</p>`:list.length?list.map(m=>mailRowHtml(m,vip.has(m.addr))).join(""):`<p class="muted ml-empty">${L("Aucun mail ici.")}</p>`;
   const k=list.filter(m=>gmSel.has(m.id)).length,all=/** @type {HTMLInputElement} */($("mlAll"));all.checked=!!list.length&&k===list.length;all.indeterminate=k>0&&k<list.length;all.disabled=!list.length;
   const n=gmSel.size;$("mlActs").hidden=!n;$("mlSelN").textContent=`${n} ${L(n>1?"mails choisis":"mail choisi")}`;
-  $("mbLog").innerHTML=mbHtml();$("mbSend").disabled=mbBusy;$("mbBusy").hidden=!mbBusy;$("mlBusy").hidden=!gmBusy}
+  $("mlBusy").hidden=!gmBusy}
 /* ---------- événements ---------- */
 $("v-mail").addEventListener("click",e=>{const t=e.target;let b;
   if(t.closest("#mlConnect"))return gmConnect();
@@ -4412,10 +4391,9 @@ $("v-mail").addEventListener("click",e=>{const t=e.target;let b;
   if((b=t.closest("[data-mlvip]"))){const a=b.dataset.mlvip,l=mailVip();if(l.includes(a))data.prefs.mailVip=l.filter(x=>x!==a);else if(a)l.push(a);save();renderMail();return}
   if((b=t.closest("[data-mlmark]"))){if(e.isTrusted)gmMark([...gmSel],b.dataset.mlmark==="unread");return}
   if((b=t.closest("[data-mlact]")))return mailConfirmOpen(b.dataset.mlact,[...gmSel]);
-  if((b=t.closest("[data-mbact]"))){const [i,k]=b.dataset.mbact.split(":").map(Number),a=mbMsgs[i]&&mbMsgs[i].acts&&mbMsgs[i].acts[k];if(a)mailConfirmOpen(a.kind,a.ids);return}});
+});
 $("v-mail").addEventListener("change",e=>{if(e.target.id==="mlAll"){if(/** @type {HTMLInputElement} */(e.target).checked)gmSorted().forEach(m=>gmSel.add(m.id));else gmSel.clear();renderMail();return}const c=e.target.closest("[data-mlsel]");if(!c)return;if(c.checked)gmSel.add(c.dataset.mlsel);else gmSel.delete(c.dataset.mlsel);renderMail()});
 $("mlSearch").addEventListener("submit",e=>{e.preventDefault();const q=$("mlSearchIn").value.trim();gmList(q)});
-$("mbForm").addEventListener("submit",e=>{e.preventDefault();const i=$("mbIn"),t=i.value.trim();if(!t)return;i.value="";mbSend(t)});
 // « Confirmer » : seul chemin vers une action sur les mails ; un clic simulé par un script (isTrusted faux) ne fait rien
 $("mailConfirmOk").addEventListener("click",e=>{if(!e.isTrusted||!gmPending||Date.now()-gmPending.at>5*60e3)return;const p=gmPending;gmPending=null;$("mailConfirm").hidden=true;gmRun(p)});
 $("mailConfirmNo").addEventListener("click",()=>{gmPending=null;$("mailConfirm").hidden=true});
@@ -4474,303 +4452,184 @@ $("psForgot").addEventListener("click",async e=>{const b=e.currentTarget;if(!ps)
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent=L(ps.forgotText||"La récupération n'était pas activée. Effacer toutes les notes secrètes et choisir un nouveau code ? Touche encore pour confirmer.");return}
   const f=ps.forgot;psEnd(null);f()});
 
-/* ---------- v76 : Sid'Bot, l'assistant intégré aux trois apps (remplace Claude : liens claude.ai, conversations reliées, assistant de branchement) ---------- */
-// Tout se passe dans Sid'Compagnon : la fonction Supabase « sidbot » relaie la demande vers le fournisseur choisi côté serveur (clé jamais dans le site).
-// Ce qui part : la question et un résumé de l'app ouverte, que la personne voit et peut retirer (puces « Partagé avec Sid'Bot »).
-// Jamais : mots de passe, documents, notes secrètes. Une note n'est jointe que si la personne le demande.
-// Sid'Bot ne modifie rien seul : il propose des actions (ajouter une activité, une note, un repas) que la personne valide d'un toucher.
-// Historique : les 20 derniers messages par app, sur cet appareil seulement (localStorage, par compte).
-const SB_NAME=MARQUES.bot;
-const SB_APPS={journee:{label:MARQUES.journee,app:"agenda",hint:"Ex. : ajoute « réviser chimie » jeudi à 14 h"},
-  forme:{label:MARQUES.forme,app:"fit",hint:"Ex. : propose-moi un dîner riche en protéines"},
-  note:{label:MARQUES.note,app:"note",hint:"Ex. : résume la note ouverte en 5 points"}};
-const SB_TOPIC={agenda:"journee",nutri:"forme",muscu:"forme",note:"note"};
-const SB_MAX=20,SB_TIMEOUT=50000,SB_IMG_MAX=1100000,SB_HIST_CHARS=20000; // délai > auth + quota + fournisseur côté serveur ; historique borné sous la limite serveur (24 000)
-const SB_ERR={invalid_menu:"Le menu proposé ne respecte pas encore tes repas, leur budget ou la pesée demandée. Précise ta demande puis réessaie. Rien n’a été enregistré.",auth:"Reconnecte-toi pour utiliser Sid'Bot.",quota:"Le quota gratuit de Sid'Bot est épuisé pour aujourd'hui. Il revient demain : rien n'est facturé.",
-  rate:"Trop de demandes d'un coup. Réessaie dans un instant.",timeout:"Sid'Bot met trop de temps à répondre. Réessaie.",
-  unavailable:"Sid'Bot est indisponible pour l'instant. Réessaie plus tard.",not_configured:"Sid'Bot n'est pas encore activé sur ce serveur.",
-  bad_request:"Cette demande n'a pas pu être envoyée. Raccourcis-la ou retire la photo.",offline:"Pas de connexion internet : Sid'Bot a besoin du réseau.",
-  trial:"Mode essai : crée ton compte pour utiliser Sid'Bot."};
-// compatibilité : plus aucune IA externe à brancher (anciennes préférences ai / aiOk / aiConv laissées telles quelles dans les données)
-const AIS={},aiCur=()=>null;
-let sbApp="journee",sbBusy=false,sbImg=null,sbCtl=null,sbUse={},sbShare={},sbMenuRequest=null;
-const sbUid=()=>(session&&session.user&&session.user.id)||"anon",sbKey=u=>"sidnote-sidbot-"+(u||sbUid());
-function sbHist(u){try{const h=JSON.parse(ls.get(sbKey(u))||"{}");return h&&typeof h==="object"?h:{}}catch(e){return {}}}
-function sbSave(h,u){try{ls.set(sbKey(u),JSON.stringify(h))}catch(e){}}
-function sbMsgs(app,u){const h=sbHist(u);return Array.isArray(h[app])?h[app]:[]}
-function sbPush(app,m,u){const h=sbHist(u),a=Array.isArray(h[app])?h[app]:[];a.push(m);h[app]=a.slice(-SB_MAX);sbSave(h,u)}
-function sbClear(app){const h=sbHist();delete h[app];sbSave(h)}
-const sbAppOfView=v=>{const a=appOf(v);return a==="agenda"?"journee":a==="note"?"note":a==="fit"?"forme":"journee"};
-// ---- contexte par app : un résumé court, jamais de secrets ----
-function sbCtxParts(app){
-  const t=iso(today()),end=new Date(today());end.setDate(end.getDate()+7);const e7=iso(end);
-  if(app==="journee"){const tasks=(data.tasks||[]).filter(x=>x&&x.date>=t&&x.date<=e7&&!x.canc).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).slice(0,40)
-      .map(x=>({title:String(x.title||"").slice(0,120),date:x.date,time:x.time||"",status:x.status==="fait"?"done":"todo"}));
-    const todos=(data.todos||[]).filter(x=>x&&!x.done).slice(0,20).map(x=>({title:String(x.title||"").slice(0,120),day:x.day||""}));
-    return [{k:"agenda",label:"Ton agenda des 7 prochains jours",on:true,v:{tasks,todos}}]}
-  if(app==="forme"){const n=NU(),day=n.log.filter(x=>x&&x.day===t),tot={kcal:0,p:0,c:0,f:0};
-    day.forEach(x=>{for(const k in tot)tot[k]+=+x[k]||0});
-    const meals=day.slice(0,30).map(x=>({name:String(x.name||"").slice(0,80),qty:String(x.qty||"").slice(0,40),kcal:Math.round(+x.kcal||0)}));
-    const goal=n.plan&&n.plan.kcal?Math.round(+n.plan.kcal):null;
-    const weights=n.weights.filter(w=>w&&w.day&&+w.kg).sort((a,b)=>a.day.localeCompare(b.day)).slice(-5).map(w=>({date:w.day,kg:+w.kg}));
-    const pl=typeof PL==="function"?PL():null,pr=(pl&&pl.profile)||{};
-    return [{k:"nutrition",label:"Ta nutrition du jour",on:true,v:{goal,totals:{kcal:Math.round(tot.kcal),p:Math.round(tot.p),c:Math.round(tot.c),f:Math.round(tot.f)},meals}},
-      {k:"weights",label:"Tes 5 dernières pesées",on:false,v:weights},
-      {k:"muscu",label:"Ton programme de musculation",on:true,v:{goal:pr.goal||"",days:pr.days||null,minutes:pr.dur||null,name:pl&&pl.name?String(pl.name).slice(0,80):""}},...(sbMenuRequest&&n.menuRequest?.id===sbMenuRequest.id?[{k:"menu_request",label:"Le menu demandé",on:true,v:sbMenuRequest}]:[])]}
-  if(app==="note"){const n=typeof noteOpenId!=="undefined"&&noteOpenId&&typeof noteFind==="function"?noteFind(noteOpenId):null;
-    // une note secrète n'est jamais jointe, même déverrouillée
-    if(n&&!n.secret&&!$("noteEdit").hidden)return [{k:"note",sk:"note:"+n.id,label:"La note ouverte",on:false,v:(()=>{const ti=String(n.title||""),bo=String(n.body||""),complete=ti.length<=200&&bo.length<=8000;return {title:ti.slice(0,200),body:bo.slice(0,complete?8000:6000),complete}})()}]; // v78 : complete=true seulement si la note entière part (sinon pas de modification possible)
-    return []}
-  return []}
-// choix « partager » : par compte, par app et (pour une note) par note : joindre une note ne joint pas la suivante
-const sbSK=(app,p)=>sbUid()+":"+app+":"+(p.sk||p.k);
-function sbContext(app){const out={today:iso(today())};for(const p of sbCtxParts(app))if(sbShare[sbSK(app,p)]??p.on)out[p.k]=p.v;return out}
-// ---- ouverture ----
-function sbOpen(app,opt){opt=opt||{};if(app==="note"){ncOpen(opt.prompt);return} // v81 : Sid'Note → Claude (connecteur), sans la clé de Sid'Bot
-  sbMenuRequest=opt.menuRequest||null;sbApp=SB_APPS[app]?app:"journee";sbImg=opt.img||null;
-  $("sbSheet").hidden=false;sbRender();
-  if(sbApp==="forme"){const u=sbUid();ciqualFoods().then(()=>{if(sbUid()===u&&sbApp==="forme"&&!$("sbSheet").hidden)sbRender()}).catch(()=>{})}
-  const i=$("sbIn");if(opt.prompt){i.value=opt.prompt;grow(i);if(opt.send){sbSend();return}}
-  setTimeout(()=>{if(!matchMedia("(pointer:coarse)").matches)i.focus({preventScroll:true})},80)}
-function sbClose(){$("sbSheet").hidden=true;if(sbCtl){try{sbCtl.abort()}catch(e){}}}
-// anciens points d'entrée (Agenda, Musculation, Nutrition, Notes) : la demande arrive dans Sid'Bot, déjà écrite, envoyée d'un toucher
-function aiHandoff(prompt,topic,opt){sbOpen(SB_TOPIC[topic]||sbAppOfView(data.ui.view),{prompt,img:opt&&opt.img,send:!!(opt&&opt.send),menuRequest:opt&&opt.menuRequest})}
-function aiGo(topic,prompt,quiet){aiHandoff(prompt,topic);return ""}
-const convUrl=()=>"",convTabs=()=>{},renderConv=()=>{};
-function aiWizard(){sbOpen(sbAppOfView(data.ui.view))}
-function renderAiCards(){const c=$("nuAiCard");if(c)c.hidden=true;const st=$("sbState");if(st)st.textContent=sbUse.limit?`${L("Aujourd'hui")} : ${sbUse.used} / ${sbUse.limit} ${L("demandes")}`:""}
-// ---- affichage ----
-// v85 : repas ou menu proposé = d'abord le tableau (aliment, quantité, kcal, macros), puis la ligne « Total », puis la question et le bouton
-const sbNum=v=>String(Math.round((+v||0)*10)/10).replace(".",LANG==="en"?".":",");
-function sbNutriRows(name,items,steps){
-  return `<div class="sb-nt"><div class="sb-nt-h notr">${esc(name)} · ${Math.round(items.reduce((t,x)=>t+(+x.kcal||0),0))} kcal</div>
-    <table><thead><tr><th scope="col">${L("Aliment")}</th><th scope="col">${L("Quantité")}</th><th scope="col">kcal</th><th scope="col">${L("P · G · L")}</th></tr></thead><tbody>${items.map(x=>
-    `<tr><th scope="row" class="notr">${esc(x.name)}${x.estimated?` <i>${L("estimé")}</i>`:""}</th><td class="notr">${esc(qtyTxt(x))}</td><td>${Math.round(+x.kcal||0)}</td><td>${sbNum(x.p)} · ${sbNum(x.c)} · ${sbNum(x.f)}</td></tr>`).join("")}</tbody></table>
-    ${steps&&steps.length?`<details class="sb-nt-steps"><summary>${L("Étapes")}</summary><ol class="notr">${steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></details>`:""}</div>`}
-function sbNutriTable(a){const p=a.payload||{};return a.type==="save_menu"?(p.meals||[]).map(m=>sbNutriRows(m.name,m.items||[],m.steps)).join(""):sbNutriRows(p.name||"",p.items||[])}
-const sbIsNutri=a=>a.type==="save_menu"||a.type==="log_meal";
-function sbBubble(m){if(m.role==="user")return `<div class="sb-msg me notr">${esc(m.content)}${m.img?`<span class="sb-att">${IC("image")||""} ${L("Photo jointe")}</span>`:""}</div>`;
-  if(m.role==="error")return `<div class="sb-msg err" role="alert">${IC("alert")||""}<span>${esc(L(m.content))}</span>${m.retry?`<button type="button" class="linkbtn" data-sbretry="1">${L("Réessayer")}</button>`:""}</div>`;
-  const acts=(m.actions||[]).map((a,i)=>`<div class="sb-act" data-done="${a.done?1:0}"><span class="grow notr">${esc(sbIsNutri(a)?sbActShort(a):a.label||sbActLabel(a))}</span>${a.done?`<span class="sb-ok">${IC("tick")||""}${L(a.type==="save_menu"?"Menu enregistré":a.type==="edit_note"?"Note modifiée":a.type==="share_note_pdf"?"Exporté":"Ajouté")}</span>`:`<button type="button" class="btn ghost sm" data-sbact="${m.id}:${i}">${L(sbActVerb(a))}</button>`}</div>${sbOpenDiff===m.id+":"+i&&!a.done?sbDiff(m,a,i):""}`).join("");
-  return `<div class="sb-msg bot">${(m.actions||[]).filter(sbIsNutri).map(sbNutriTable).join("")}<div class="notr">${esc(m.content).replace(/\n/g,"<br>")}</div>${acts?`<div class="sb-acts">${acts}</div>`:""}${sbFoodButtons(m)}</div>`}
-function sbFoodChoices(choices){return Array.isArray(choices)?choices.slice(0,30).filter(c=>c&&typeof c.missing==="string"&&Array.isArray(c.names)).map(c=>({missing:c.missing.slice(0,300),names:c.names.filter(n=>typeof n==="string"&&nutritionTable.find(n)).slice(0,3)})):[]}
-function sbFoodButtons(m){const choices=sbFoodChoices(m.choices);if(!choices.length)return "";
-  return `<div class="sb-acts">${choices.map((c,i)=>c.names.map((name,j)=>`<button type="button" class="btn ghost notr" style="min-height:44px;white-space:normal" data-sbfood="${esc(m.id)}:${i}:${j}">${esc(name)}</button>`).join("")).join("")}<button type="button" class="btn ghost" style="min-height:44px" data-sbsearch="${esc(m.id)}">${L("Rechercher un aliment")}</button></div>`}
-function sbChoiceText(source,missing,name){const norm=t=>nutritionTable.fold(t).replace(/[’]/g,"'");const at=norm(source).indexOf(norm(missing));return at<0?null:source.slice(0,at)+name+source.slice(at+missing.length)}
-function sbChooseFood(mid,i,j){const m=sbMsgs(sbApp).find(m=>m.id===mid),c=m&&sbFoodChoices(m.choices)[i],name=c&&c.names[j];if(!name||!nutritionTable.find(name))return;
-  const text=sbChoiceText(m.sourceText||"",c.missing,name);if(!text)return;if(typeof sbMenuRequest!=="undefined"&&sbMenuRequest){for(const k of ["must_include","notes"]){const v=sbChoiceText(sbMenuRequest[k]||"",c.missing,name);if(v)sbMenuRequest[k]=v}if(NU().menuRequest)NU().menuRequest=sbMenuRequest}$("sbIn").value=text;sbSend()}
-function sbFoodSearch(mid){const m=sbMsgs(sbApp).find(m=>m.id===mid);sbClose();show("nutri");$("nuMealAdd").click();$("foodCatalog").open=true;$("foodCatalogQuery").value=m?.choices?.[0]?.missing||"";$("foodCatalogQuery").focus()}
-const sbActShort=a=>a.type==="save_menu"?L("Menu prévu"):String((a.payload||{}).name||"").slice(0,80);
-function sbRender(){const A=SB_APPS[sbApp],msgs=sbMsgs(sbApp);
-  $("sbTitle").textContent=SB_NAME;$("sbSub").textContent=`${L("Avec")} ${A.label}`;
-  document.querySelectorAll("[data-sbapp]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sbapp===sbApp)));
-  const parts=sbCtxParts(sbApp);
-  $("sbCtx").innerHTML=parts.length?`<span class="small muted">${L("Partagé avec Sid'Bot :")}</span>`+parts.map(p=>{const on=sbShare[sbSK(sbApp,p)]??p.on;
-    return `<button type="button" class="sb-chip" data-sbctx="${p.k}" aria-pressed="${on}">${on?(IC("tick")||""):""}${L(p.label)}</button>`}).join(""):
-    `<span class="small muted">${L(sbApp==="note"?"Ouvre une note pour pouvoir la joindre. Tes mots de passe, documents et notes secrètes ne sont jamais envoyés.":"Rien d'autre que ta question n'est envoyé.")}</span>`;
-  const list=$("sbList");
-  list.innerHTML=msgs.length?msgs.map(sbBubble).join(""):`<div class="sb-empty"><b>${L("Pose ta question")}</b><span class="small muted">${L(A.hint)}</span>
-    <div class="sb-sugg">${sbSuggest(sbApp).map(s=>`<button type="button" class="sb-chip" data-sbsugg="1">${L(s)}</button>`).join("")}</div></div>`;
-  if(sbBusy)list.insertAdjacentHTML("beforeend",`<div class="sb-msg bot sb-wait" aria-live="polite"><span class="spin" aria-hidden="true"></span>${L("Sid'Bot réfléchit…")}</div>`);
-  list.scrollTop=list.scrollHeight;
-  $("sbImg").hidden=!sbImg;if(sbImg)$("sbImg").innerHTML=`<img src="${sbImg}" alt="${L("Photo de ton plat")}"><button type="button" class="linkbtn" id="sbImgDel">${L("Retirer la photo")}</button>`;
-  $("sbSend").disabled=sbBusy;$("sbClear").hidden=!msgs.length;renderAiCards()}
-function sbSuggest(app){return app==="journee"?["Qu'est-ce que j'ai de prévu cette semaine ?","Aide-moi à organiser ma journée"]:
-  app==="forme"?["Que manger ce soir pour compléter ma journée ?","Explique-moi mon programme"]:["Corrige les fautes de la note ouverte","Résume la note ouverte","Exporte la note ouverte en PDF"]}
-const sbActVerb=a=>a.type==="add_task"?"Ajouter à l'agenda":a.type==="add_note"?"Créer la note":a.type==="save_menu"?"Enregistrer le menu":a.type==="log_meal"?"Ajouter au repas":a.type==="edit_note"?"Voir la modification":a.type==="share_note_pdf"?"Exporter en PDF":"Appliquer";
-const sbActLabel=a=>{const p=a.payload||{};if(a.type==="save_menu")return (p.meals||[]).map(m=>m.name+" : "+(m.items||[]).map(x=>`${x.name} ${qtyTxt(x)} (${x.kcal} kcal)`).join(", ")+" · "+Math.round((m.items||[]).reduce((t,x)=>t+x.kcal,0))+" kcal").join(" ; ");return a.type==="add_task"?`${p.title||""} · ${p.date||""}${p.time?" "+p.time:""}`:a.type==="add_note"?String(p.title||""):a.type==="edit_note"?L("Modifier la note ouverte"):a.type==="share_note_pdf"?L("La note ouverte, en PDF"):a.type==="log_meal"?`${p.name||""} · ${Math.round((p.items||[]).reduce((t,x)=>t+(+x.kcal||0),0))} kcal`:String(p.name||p.title||"")};
-// ---- envoi ----
-async function sbSend(retry){if(sbBusy)return;const i=$("sbIn");let text=i.value.trim();const app=sbApp,uid0=sbUid(),same=()=>sbUid()===uid0;
-  if(retry){const last=sbMsgs(app,uid0).filter(m=>m.role==="user").pop();if(!last)return;text=last.content}
-  if(!text)return;
-  const fail=(code,again)=>{sbBusy=false;if(!same())return;sbPush(app,{id:uid(),role:"error",content:SB_ERR[code]||SB_ERR.unavailable,retry:!!again},uid0);sbRender()};
-  if(!retry){sbPush(app,{id:uid(),role:"user",content:text.slice(0,4000),img:!!sbImg},uid0);i.value="";grow(i)}
-  // v85 : Sid'Bot ne demande jamais les calories. Aliments tous connus de la table : proposition immédiate, sans réseau ni quota.
-  if(app==="forme"&&!sbImg){sbBusy=true;try{await ciqualFoods()}catch{}sbBusy=false;if(!same())return;const local=sbLocalMeal(text);
-    if(local){sbMenuRequest=null;sbPush(app,{id:uid(),role:"assistant",content:local.reply,actions:local.actions.filter(sbActOk),choices:local.choices||[],sourceText:text},uid0);sbRender();return}
-    // « que manger ce soir », « fais-moi un dîner à 983 kcal » : vraie demande de menu, calée sur les kcal restantes et les réglages
-    if(!sbMenuRequest&&session&&!isTrial()){const want=sbMenuIntent(text);
-      if(want&&want.error){sbPush(app,{id:uid(),role:"assistant",content:want.error,actions:[]},uid0);sbRender();return}
-      if(want)sbMenuRequest=want}}
-  if(!session){fail("auth");return}if(isTrial()){fail("trial");return}if(!navigator.onLine){fail("offline",true);return}
-  if(app==="forme"&&!(await nuConsent())){sbBusy=false;sbRender();return}
-  if(!same())return;
-  // les derniers échanges, du plus récent au plus ancien, tant que le total reste sous SB_HIST_CHARS
-  const hist=/** @type {{role:string,content:string,image?:string}[]} */([]);let tot=0;
-  for(const m of sbMsgs(app,uid0).filter(m=>m.role==="user"||m.role==="assistant").slice(-10).reverse()){const c=String(m.content).slice(0,4000);if(hist.length&&tot+c.length>SB_HIST_CHARS)break;tot+=c.length;hist.unshift({role:m.role,content:c})}
-  if(sbImg&&hist.length){if(sbImg.length>SB_IMG_MAX){fail("bad_request");return}hist[hist.length-1].image=sbImg}
-  sbBusy=true;sbRender();const ctl=sbCtl=new AbortController();const tm=setTimeout(()=>{try{ctl.abort()}catch(e){}},sbMenuRequest?80000:SB_TIMEOUT);
-  try{// revue Codex : jeton et contexte figés pour le même compte que l'historique, vérifiés avant l'envoi
-    const jwt=await token();if(!same()){clearTimeout(tm);sbBusy=false;return}const ctx=sbContext(app);
-    const noteRef=ctx.note&&typeof noteOpenId!=="undefined"&&noteOpenId?noteOpenId:null,noteN=noteRef?noteFind(noteRef):null,noteVer=noteN?noteN.upd||0:0; // v78 : seule la note jointe, dans sa version envoyée
-    const r=await fetch(SUPABASE_URL+"/functions/v1/sidbot",{method:"POST",signal:ctl.signal,
-      headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Authorization:"Bearer "+jwt},
-      body:JSON.stringify({app,task:ctx.menu_request?"menu":"chat",locale:LANG==="en"?"en":"fr",messages:hist,context:ctx})});
-    clearTimeout(tm);let j=null;try{j=await r.json()}catch(e){}
-    if(!same()){sbBusy=false;return} // compte changé pendant la demande : la réponse est ignorée
-    if(j&&j.usage)sbUse=j.usage;
-    if(!r.ok||!j||j.error){const code=j&&j.error||(r.status===401?"auth":r.status===429?"rate":r.status===504?"timeout":"unavailable");
-      fail(code,code==="rate"||code==="timeout"||code==="unavailable");return}
-    sbImg=null;
-    const actions=(Array.isArray(j.actions)?j.actions:[]).filter(sbActOk).slice(0,5).map(a=>({type:a.type,payload:a.payload,label:String(a.label||"").slice(0,160)}));
-    sbPush(app,{id:uid(),role:"assistant",content:String(j.reply||"").slice(0,8000),actions,choices:sbFoodChoices(j.choices),sourceText:text,...(noteRef?{noteRef,noteVer,noteFull:!!(ctx.note&&ctx.note.complete)}:{})},uid0);sbBusy=false;sbRender()}
-  catch(e){clearTimeout(tm);fail(e&&e.name==="AbortError"&&!$("sbSheet").hidden?"timeout":navigator.onLine?"unavailable":"offline",true)}}
-function sbLocalMeal(text){
-  if(typeof nutritionTable==="undefined")return null;let t=String(text),day=iso(today());
-  const d=t.match(/\b(\d{4}-\d{2}-\d{2})\b/); // « C'était le … : note-le à la date AAAA-MM-JJ » (jour passé choisi dans Nutrition)
-  if(d){if(d[1]>day||isNaN(Date.parse(d[1]+"T12:00:00Z")))return null;day=d[1];t=t.replace(/\s*(?:C'était le|It was on)[^.]*\.\s*$/i,"");if(/\d{4}-\d{2}-\d{2}/.test(t))return null}
-  const hint=t.includes("·")?nutritionMenu.inferState(t.slice(t.indexOf("·"))):"unspecified",mode=hint!=="unspecified"?hint:NU().foodWeighingMode==="raw"?"raw":"cooked";
-  return nutritionTable.mealProposal(t.replace(/\s*·.*$/,""),{date:day,locale:LANG==="en"?"en":"fr",prefer:mode})}
-function sbMenuIntent(text){
-  const s=nutritionTable.fold(text).replace(/['’`-]/g," ");
-  if(/\b(j ai|je viens de|on a|i ve|i have|i)\s+(mange|pris|bu|ate|had|drank|eaten)\b/.test(s))return null;
-  const food=/\b(menu|menus|repas|plat|plats|diner|dejeuner|collation|gouter|manger|meal|meals|dinner|lunch|breakfast|snack|dish|eat)\b/.test(s);
-  const ask=/\b(propose|proposes|suggere|compose|prepare|genere|fais|donne|idee|idees|que manger|quoi manger|je veux|je voudrais|j aimerais|il me faut|plan|planifie|suggest|make|give|what (?:can|should|could) i eat|i want|i need)\b/.test(s);
-  if(!food||!(ask||/\bmenu\b/.test(s)||/\d{3,4}\s*k?cal/.test(s)))return null;
-  return typeof nuMenuRequestFromText==="function"?nuMenuRequestFromText(text):null}
-// ---- actions proposées : validées ici, appliquées seulement après un toucher ----
-const SB_D=/^\d{4}-\d{2}-\d{2}$/,SB_T=/^([01]\d|2[0-3]):[0-5]\d$/;
-function sbActOk(a){if(!a||typeof a!=="object"||!a.payload||typeof a.payload!=="object")return false;const p=a.payload;
-  if(a.type==="save_menu"){try{if(!NU().menuRequest)return false;const meals=p.meals.map(m=>({...m,items:nutritionTable.referenceItems(m.items,{prefer:NU().menuRequest.weighing_mode})}));if(meals.some(m=>!m.items))return false;nutritionMenu.menu({...p,meals},NU().menuRequest);p.meals=meals;return true}catch{return false}}
-  if(a.type==="add_task")return typeof p.title==="string"&&p.title.trim()&&SB_D.test(p.date||"")&&(!p.time||SB_T.test(p.time));
-  if(a.type==="add_note")return typeof p.title==="string"&&typeof (p.body??"")==="string";
-  if(a.type==="edit_note")return typeof p.body==="string"&&p.body.length<=8000&&(p.title===undefined||(typeof p.title==="string"&&p.title.length<=300));
-  if(a.type==="share_note_pdf")return true;
-  // contrat figé avec Codex (v76) : {date,time?,name,items:[{name,qty,kcal,p,c,f,g?,unit_g?,unit_label?}]} ; kcal/p/c/f = totaux de la quantité
-  if(a.type==="log_meal"){const items=nutritionTable.referenceItems(p.items);if(!items)return false;p.items=items;return typeof nuLogFromBot==="function"&&SB_D.test(p.date||"")&&(!p.time||SB_T.test(p.time))&&typeof p.name==="string"&&p.name.trim()!==""&&
-    Array.isArray(p.items)&&p.items.length>0&&p.items.length<=30&&p.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&["kcal","p","c","f"].every(k=>Number.isFinite(+x[k])&&+x[k]>=0&&+x[k]<1e4));}
-  return false}
-function sbApply(a){const p=a.payload;
-  if(a.type==="save_menu"){const ok=nuSaveMenu(p);if(ok){sbMenuRequest=null;toast(L("Menu enregistré"))}return ok}
-  if(a.type==="add_task"){const t={id:uid(),title:p.title.trim().slice(0,200),date:p.date,status:"à faire",tbc:false,cat:""};if(p.time)t.time=p.time;
-    data.tasks.push(t);save();renderPlan();toast(`${L("Ajouté à l'agenda")} : ${t.title}`);return true}
-  if(a.type==="add_note"){const n={id:uid(),title:p.title.trim().slice(0,200),body:String(p.body||"").slice(0,20000),createdAt:new Date().toISOString(),upd:Date.now()};
-    if(p.folder&&typeof p.folder==="string")n.folder=p.folder.slice(0,80);NT().push(n);save();renderNotes();toast(`${L("Note créée")} : ${n.title}`);return true}
-  if(a.type==="log_meal"){const ok=nuLogFromBot(p);if(ok)toast(`${L("Ajouté au repas")} : ${p.name}`);return !!ok}
-  return false}
-// v78 : modification de la note jointe — aperçu avant / après, puis « Remplacer » (annulable) ; jamais une note secrète, jamais une autre note
-let sbOpenDiff=null;
-function sbNoteOf(m){const n=m&&m.noteRef&&typeof noteFind==="function"?noteFind(m.noteRef):null;return n&&!n.secret?n:null}
-const sbFmtRich=h=>/<(b|strong|i|em|u|s|mark|span|h2|h3|ul|ol|blockquote|a)\b/i.test(String(h||""));
-// Markdown léger proposé par Sid'Bot → HTML de note (nettoyé ensuite par rtClean)
-function sbMdToHtml(md){const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g,"$1<i>$2</i>");
-  const out=[];let list=null;const close=()=>{if(list){out.push(`</${list}>`);list=null}};
-  for(const raw of String(md||"").split("\n")){const l=raw.replace(/\s+$/,"");let mm;
-    if((mm=l.match(/^\s*[-*•]\s+(.*)$/))){if(list!=="ul"){close();out.push("<ul>");list="ul"}out.push(`<li>${inl(mm[1])}</li>`);continue}
-    if((mm=l.match(/^\s*\d+[.)]\s+(.*)$/))){if(list!=="ol"){close();out.push("<ol>");list="ol"}out.push(`<li>${inl(mm[1])}</li>`);continue}
-    close();if((mm=l.match(/^#{1,3}\s+(.*)$/))){out.push(`<h3>${inl(mm[1])}</h3>`);continue}
-    out.push(l?`<div>${inl(l)}</div>`:"<div><br></div>")}
-  close();return rtClean(out.join(""))}
-// texte brut d'une note (recherche, aperçu) sans dépendre de l'affichage : innerText d'un élément hors page ne donne pas les retours à la ligne
-function sbPlain(h){const d=document.createElement("div");d.innerHTML=h;d.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));
-  d.querySelectorAll("ol").forEach(o=>[...o.children].forEach((li,i)=>li.prepend(`${i+1}. `)));d.querySelectorAll("ul>li").forEach(li=>li.prepend("- "));
-  d.querySelectorAll("div,p,li,h2,h3,blockquote").forEach(e=>e.append("\n"));return d.textContent.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}
-function sbDiff(m,a,i){const n=sbNoteOf(m);if(!n)return `<p class="small muted">${L("La note jointe n'est plus disponible.")}</p>`;
-  const nt=a.payload.title!==undefined?String(a.payload.title):n.title||"",nh=sbMdToHtml(a.payload.body);
-  return `<div class="sb-diff" role="group" aria-label="${L("Modification proposée")}"><div class="sb-dcol"><span class="eyebrow">${L("Avant")}</span><b class="notr">${esc(n.title||"")}</b><div class="sb-dtxt note-rt notr">${n.html?rtClean(n.html):rtFromText(n.body)}</div></div>
-    <div class="sb-dcol"><span class="eyebrow">${L("Après")}</span><b class="notr">${esc(nt)}</b><div class="sb-dtxt note-rt notr">${nh}</div></div>
-    ${sbFmtRich(n.html)?`<p class="small muted">${L("La mise en forme actuelle (couleurs, surlignages) sera remplacée par celle proposée.")}</p>`:""}
-    <div class="two"><button type="button" class="btn ghost" data-sbdiffno="1">${L("Garder ma note")}</button><button type="button" class="btn" data-sbdiffok="${m.id}:${i}">${L("Remplacer la note")}</button></div></div>`}
-function sbEditApply(m,a){const n=sbNoteOf(m);if(!n){toast("La note jointe n'est plus disponible.");return false}
-  if(!m.noteFull){toast("La note était trop longue pour être envoyée en entier : Sid'Bot ne peut pas la remplacer.");return false}
-  if((n.upd||0)!==m.noteVer){toast("La note a changé depuis ta demande : redemande à Sid'Bot.");return false}
-  const old={title:n.title||"",body:n.body||"",html:n.html},nh=sbMdToHtml(a.payload.body),nt=a.payload.title!==undefined?String(a.payload.title).slice(0,300):old.title;
-  undoable("Note modifiée",[n.id],()=>{n.title=nt;n.html=nh;n.body=sbPlain(nh);n.upd=Date.now()},
-    {after:()=>{if(noteOpenId===n.id&&typeof rtSet==="function"){$("noteTitle").value=n.title;rtSet(n)}renderNotes()},revert:()=>{n.title=old.title;n.body=old.body;if(old.html===undefined)delete n.html;else n.html=old.html;n.upd=Date.now()}});
-  return true}
-// ---- évènements ----
-$("sbForm").addEventListener("submit",e=>{e.preventDefault();sbSend()});
-$("sbIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();sbSend()}});
-$("sbIn").addEventListener("input",e=>grow(e.target));
-$("sbClose").addEventListener("click",sbClose);
-$("sbSheet").addEventListener("click",e=>{if(e.target.id==="sbSheet"){sbClose();return}
-  const ap=e.target.closest("[data-sbapp]");if(ap){if(ap.dataset.sbapp==="note"){sbClose();ncOpen();return}sbApp=ap.dataset.sbapp;sbImg=null;sbRender();return}
-  const cx=e.target.closest("[data-sbctx]");if(cx){const p=sbCtxParts(sbApp).find(x=>x.k===cx.dataset.sbctx);if(!p)return;const k=sbSK(sbApp,p);sbShare[k]=!(sbShare[k]??p.on);sbRender();return}
-  const food=e.target.closest("[data-sbfood]");if(food){const [mid,i,j]=food.dataset.sbfood.split(":");sbChooseFood(mid,+i,+j);return}
-  const search=e.target.closest("[data-sbsearch]");if(search){sbFoodSearch(search.dataset.sbsearch);return}
-  const sg=e.target.closest("[data-sbsugg]");if(sg){$("sbIn").value=sg.textContent;sbSend();return}
-  if(e.target.closest("[data-sbretry]")){const h=sbHist();h[sbApp]=sbMsgs(sbApp).filter(m=>m.role!=="error");sbSave(h);sbSend(true);return}
-  if(e.target.closest("#sbImgDel")){sbImg=null;sbRender();return}
-  if(e.target.closest("#sbClear")){sbClear(sbApp);sbRender();toast("Conversation effacée de cet appareil");return}
-  const ac=e.target.closest("[data-sbact]");if(ac){const [mid,ix]=ac.dataset.sbact.split(":"),h=sbHist(),m=(h[sbApp]||[]).find(x=>x.id===mid),a=m&&m.actions&&m.actions[+ix];
-    if(!a||a.done||!sbActOk(a))return;
-    if(a.type==="edit_note"){sbOpenDiff=sbOpenDiff===mid+":"+ix?null:mid+":"+ix;sbRender();return}
-    if(a.type==="share_note_pdf"){const n=sbNoteOf(m);if(!n){toast("La note jointe n'est plus disponible.");return}const u0=sbUid(),app0=sbApp;
-      noteExportPdf(n).then(ok=>{if(!ok||sbUid()!==u0)return;const h2=sbHist(u0),m2=(h2[app0]||[]).find(x=>x.id===mid),a2=m2&&m2.actions&&m2.actions[+ix];if(a2){a2.done=true;sbSave(h2,u0)}sbRender()});return} // revue Codex : compte figé, « Exporté » seulement si réussi
-    if(sbApply(a)){a.done=true;sbSave(h);sbRender()}return}
-  if(e.target.closest("[data-sbdiffno]")){sbOpenDiff=null;sbRender();return}
-  const dk=e.target.closest("[data-sbdiffok]");if(dk){const [mid,ix]=dk.dataset.sbdiffok.split(":"),h=sbHist(),m=(h[sbApp]||[]).find(x=>x.id===mid),a=m&&m.actions&&m.actions[+ix];
-    if(!a||a.done||!sbActOk(a))return;if(sbEditApply(m,a)){a.done=true;sbOpenDiff=null;sbSave(h);sbRender()}}});
-// le bouton Sid'Bot du bandeau (même place dans les trois apps)
-document.addEventListener("click",e=>{const b=e.target.closest("[data-sidbot]");if(b){e.preventDefault();sbOpen(b.dataset.sidbot||sbAppOfView(data.ui.view))}});
-// v76 : anciennes adresses du connecteur (créées avant Sid'Bot) : on peut encore les voir et les retirer, plus en créer
+/* ---------- v91 (demande de Sid) : retour au connecteur Claude « Sid'note », comme avant la v76 ; Sid'Bot (Groq) retiré ----------
+   Toutes les demandes d'IA (agenda, nutrition, musculation, notes) partent chez le Claude de la personne. Claude lit et écrit dans
+   Sid'Compagnon par le connecteur Sid'note (fonction Supabase « mcp », adresse personnelle sidcompagnon.com/mcp/<clé>, seule l'empreinte
+   SHA-256 de la clé est gardée dans mcp_tokens). Code repris de la v75 (aiHandoff, aiGo, convTabs) et de la fenêtre Sid'Note → Claude (v81).
+   Une conversation par app (data.prefs.aiConv = {agenda, nutri, muscu, note}, gardées dans les données depuis la v75) :
+   - lien de projet (claude.ai/project/…) : nouvelle discussion dans le projet, message déjà écrit ;
+   - lien de conversation (claude.ai/chat/…) : une conversation existante ne peut pas être pré-remplie, le message est copié ;
+   - sinon : nouvelle conversation pré-remplie (claude.ai/new?q=…).
+   Jamais de mot de passe, document du coffre ni note secrète dans un message : le connecteur ne les donne pas non plus. */
+const SN="Sid'note"; // nom du connecteur dans Claude (serveur « mcp ») : c'est lui que les messages nomment
+const acctUid=()=>(session&&session.user&&session.user.id)||"anon";
+const AIS={claude:{name:"Claude",ask:q=>"https://claude.ai/new"+(q?"?q="+encodeURIComponent(q):"")}},aiCur=()=>AIS.claude;
+const aiTopicOfView=v=>{const a=appOf(v);return a==="agenda"?"agenda":a==="note"?"note":v==="muscu"?"muscu":a==="fit"?"nutri":"agenda"};
+// ---- conversations reliées ----
+const CONV_OK=u=>/^https:\/\/claude\.ai\/(?:chat|project)\/[\w-]+/.test(u||"");
+// l'ancien « Dossier Santé » (data.prefs.aiProj) sert encore de repli pour la nutrition et la musculation
+const convUrl=t=>{const c=(data.prefs.aiConv||{})[t];return CONV_OK(c)?c:(t==="nutri"||t==="muscu")&&CONV_OK(data.prefs.aiProj)?data.prefs.aiProj:""};
+const CONV_NAME={agenda:MARQUES.journee,nutri:"Nutrition",muscu:"Musculation",note:MARQUES.note};
+const CONV_TITLE={agenda:`${MARQUES.journee} — discussion avec Claude`,nutri:`${MARQUES.forme} — Nutrition`,muscu:`${MARQUES.forme} — Musculation`,note:`${MARQUES.note} — discussion avec Claude`};
+// nouvelle conversation : le titre de l'app en tête du premier message, pour la retrouver dans Claude et la garder
+const convFirst=(t,p)=>CONV_TITLE[t]&&!convUrl(t)?`${L(CONV_TITLE[t])}\n\n${p}`:p;
+// copie pendant le toucher (sinon l'iPhone la refuse), avec un repli sans l'API du presse-papiers ; renvoie une promesse (copie réussie ?)
+function copyOld(t){const x=document.createElement("textarea");x.value=t;x.setAttribute("readonly","");x.style.position="fixed";x.style.opacity="0";document.body.appendChild(x);x.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}x.remove();return ok}
+function copyNow(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>copyOld(t))}catch(e){}return Promise.resolve(copyOld(t))}
+const projId=u=>(String(u||"").match(/^https:\/\/claude\.ai\/project\/([\w-]+)/)||[])[1]||"";
+const convKind=t=>{const u=convUrl(t);return !u?"":projId(u)?"proj":"chat"};
+// Sur iPhone (app installée), un lien vers Claude ouvre une petite fenêtre de navigateur qui passe la main à l'app Claude puis reste vide
+// derrière : on l'ouvre directement par claude://… (message aussi copié), avec repli sur le lien web ; ailleurs, la fenêtre ouverte est
+// fermée dès que la personne revient dans Sid'Compagnon.
+let extWin=null;
+function extOpen(u){
+  if(navigator.standalone&&/^https:\/\/claude\.ai\//.test(u)){
+    try{const q=new URL(u).searchParams.get("q");if(q&&navigator.clipboard)navigator.clipboard.writeText(q).catch(()=>{})}catch(e){}
+    location.href="claude://"+u.slice(8);setTimeout(()=>{if(!document.hidden)location.href=u},1600);return null}
+  const w=window.open(u,"_blank");if(w){try{w.opener=null}catch(e){}extWin=w}return w}
+document.addEventListener("visibilitychange",()=>{if(document.hidden||!extWin)return;const w=extWin;extWin=null;setTimeout(()=>{try{if(!w.closed)w.close()}catch(e){}},250)});
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[target="_blank"][href^="https://claude.ai/"]');if(!a||e.defaultPrevented)return;e.preventDefault();extOpen(a.href)});
+// ouvre Claude pour un sujet : projet (message écrit), conversation (message copié) ou nouvelle conversation pré-remplie
+// relecture Codex (v91) : fenêtre bloquée ou copie refusée → le message reste visible dans la fenêtre Claude (rien n'est perdu)
+const extBlocked=w=>!w&&!navigator.standalone;
+function aiGo(topic,prompt,quiet){const u=topic&&convUrl(topic),pid=projId(u);
+  if(pid){if(extBlocked(extOpen(`https://claude.ai/new?project=${encodeURIComponent(pid)}&q=${encodeURIComponent(prompt)}`)))ncOpen(prompt,topic);return "proj"}
+  if(u){const cp=copyNow(prompt),blocked=extBlocked(extOpen(u));
+    cp.then(ok=>{if(!ok||blocked){ncOpen(prompt,topic);toast(ok?"Message copié : colle-le dans Claude":"Copie impossible : copie le message ici")}else if(!quiet)toast("Prompt copié, colle-le dans la conversation")});return "chat"}
+  if(extBlocked(extOpen(AIS.claude.ask(convFirst(topic,prompt)))))ncOpen(prompt,topic);return ""}
+// le lien de conversation se règle en bas de chaque app (onglet « Conversation Claude »)
+const CONV_VIEW={agenda:"plan",nutri:"nutri",muscu:"muscu",note:"notes"};
+function convSettings(t){t=CONV_VIEW[t]?t:"agenda";ncClose();show(CONV_VIEW[t]);if(t==="note"&&!$("noteEdit").hidden)closeNote();const d=document.querySelector(`[data-convtab="${t}"]`);if(!d)return;d.open=true;
+  setTimeout(()=>{d.scrollIntoView({block:"center",behavior:"smooth"});const i=d.querySelector("input");if(i&&!i.value&&!matchMedia("(pointer:coarse)").matches)i.focus({preventScroll:true})},120)}
+function renderConv(){convTabs()}
+function convTabs(){const c=data.prefs.aiConv||{};
+  document.querySelectorAll("[data-convin]").forEach(i=>{const el=/** @type {HTMLInputElement} */(i);if(document.activeElement!==el)el.value=c[el.dataset.convin]||""});
+  document.querySelectorAll("[data-convst]").forEach(e=>{const u=convUrl(e.dataset.convst);e.textContent=u?L("reliée"):L("aucune");e.toggleAttribute("data-on",!!u)});
+  document.querySelectorAll("[data-convdel]").forEach(b=>{b.hidden=!(data.prefs.aiConv||{})[b.dataset.convdel]})}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-convdel]");if(!b)return;const t=b.dataset.convdel,c=data.prefs.aiConv||{};delete c[t];data.prefs.aiConv=c;save();renderConv();
+  toast(`${L("Conversation")} ${L(CONV_NAME[t])} ${L("retirée : une nouvelle conversation s'ouvrira à chaque fois")}`)});
+document.addEventListener("submit",e=>{const f=e.target.closest(".conv-f");if(!f)return;e.preventDefault();const t=f.dataset.conv,v=f.querySelector("input").value.trim();
+  if(v&&/^https:\/\/claude\.ai\/share\//.test(v)){toast("Ce lien de partage est public : copie plutôt l'adresse de la conversation (https://claude.ai/chat/…)");return}
+  if(v&&!CONV_OK(v)){toast("Colle le lien complet de la conversation (https://claude.ai/chat/…)");return}
+  const c=data.prefs.aiConv=data.prefs.aiConv||{};if(v)c[t]=v;else delete c[t];save();renderConv();
+  toast(v?`${L("Conversation")} ${L(CONV_NAME[t])} ${L("enregistrée")}`:`${L("Conversation")} ${L(CONV_NAME[t])} ${L("retirée : une nouvelle conversation s'ouvrira à chaque fois")}`)});
+// ---- point d'entrée de toutes les demandes ----
+// conversation reliée + geste en cours (copie et ouverture permises) → directement dans Claude, sans fenêtre ; sinon la fenêtre « Claude »
+function aiHandoff(prompt,topic,opt){topic=CONV_VIEW[topic]?topic:aiTopicOfView(data.ui.view);const img=opt&&opt.img;
+  const ua=/** @type {any} */(navigator).userActivation;if(convUrl(topic)&&!img&&prompt&&ua&&ua.isActive&&data.prefs.aiOk){aiGo(topic,prompt);return}
+  ncOpen(prompt,topic,img)}
+function aiWizard(){ncOpen("",aiTopicOfView(data.ui.view))}
+// Réglages : état du branchement ; la carte Nutrition d'avant la v76 reste masquée (le lien « Dis-le à Claude » suffit)
+function renderAiCards(){const c=$("nuAiCard");if(c)c.hidden=true;const st=$("aiState");
+  if(st){const ok=!!data.prefs.aiOk;st.classList.toggle("on",ok);st.innerHTML=`<span class="ai-dot"></span><b>${esc(L(ok?"Claude est branché":"Claude n'est pas branché"))}</b>`}
+  const mb=$("aiMain");if(mb)mb.textContent=L(data.prefs.aiOk?"Ouvrir Claude":"Brancher Claude");convTabs()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-aiwiz]");if(b){e.preventDefault();aiWizard()}});
+// ---- Réglages : adresses du connecteur (voir, retirer) ----
 let mcpRows=[];
-async function mcpLoad(){const sec=$("mcpOld");if(!sec)return;if(!session||isTrial()){sec.hidden=true;return}
+async function mcpLoad(){const sec=$("mcpOld");if(!sec)return;if(!session||isTrial()){sec.hidden=true;return}const u=acctUid();
   try{mcpRows=await api("/rest/v1/mcp_tokens?select=hash,created_at,last_used&order=created_at",{token:await token()})||[]}catch(e){mcpRows=[]}
+  if(acctUid()!==u)return; // relecture Codex : réponse d'un autre compte ignorée
   sec.hidden=!mcpRows.length;const d=v=>v?new Date(v).toLocaleDateString(LANG==="en"?"en-GB":"fr-BE",{day:"numeric",month:"short",year:"numeric"}):"";
+  if(mcpRows.some(r=>r.last_used)&&!data.prefs.aiOk){data.prefs.aiOk=new Date().toISOString();data.prefs.ai="claude";save();renderAiCards()}
   $("mcpList").innerHTML=mcpRows.map(r=>`<div class="row mcp-it"><div class="grow"><b>${esc(L("Adresse du"))} ${esc(d(r.created_at))}</b><span class="small muted">${r.last_used?`${esc(L("Utilisée le"))} ${esc(d(r.last_used))}`:esc(L("Pas encore utilisée"))}</span></div><button type="button" class="btn ghost sm" data-mcpdel="${esc(r.hash)}">${L("Retirer")}</button></div>`).join("")}
 $("mcpList").addEventListener("click",async e=>{const b=e.target.closest("[data-mcpdel]");if(!b)return;
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent=L("Confirmer");return}
-  try{await api("/rest/v1/mcp_tokens?hash=eq."+encodeURIComponent(b.dataset.mcpdel),{method:"DELETE",token:await token()});toast("Adresse retirée");mcpLoad()}
+  try{await api("/rest/v1/mcp_tokens?hash=eq."+encodeURIComponent(b.dataset.mcpdel),{method:"DELETE",token:await token()});toast("Adresse retirée : Claude n'a plus accès");
+    const left=await api("/rest/v1/mcp_tokens?select=hash&last_used=not.is.null&limit=1",{token:await token()}).catch(()=>[{}]);
+    if(Array.isArray(left)&&!left.length){delete data.prefs.aiOk;save();renderAiCards()}mcpLoad()}
   catch(ex){toast("Impossible pour l'instant")}});
-// v76 (revue Codex) : à la déconnexion ou au changement de compte, la demande en cours est annulée et les choix de partage oubliés
-let sbLastUid=null;setInterval(()=>{const u=sbUid();if(sbLastUid!==null&&u!==sbLastUid){if(sbCtl){try{sbCtl.abort()}catch(e){}}sbBusy=false;sbShare={};sbMenuRequest=null;sbUse={};if(!$("sbSheet").hidden)sbClose();ncClose();ncReset()}sbLastUid=u},1000);
-
-/* ---------- v81 (demande de Sid) : depuis Sid'Note, Sid'Bot redirige vers Claude, comme avant la v76 ----------
-   Plus aucun appel à la fonction « sidbot » (ni à sa clé API) depuis Sid'Note. Claude lit et modifie les notes par le connecteur
-   Sid'Note (fonction « mcp », adresse personnelle sidcompagnon.com/mcp/<clé>, empreinte dans mcp_tokens) ; les PDF et photos joints sont lus
-   par lire_note. Raccourci d'origine (v40) : la fenêtre « Ajouter un connecteur personnalisé » de Claude s'ouvre déjà remplie.
-   Branchement confirmé quand Claude a utilisé l'adresse (mcp_tokens.last_used → data.prefs.aiOk). Jamais de note secrète dans le lien. */
+/* ---------- fenêtre « Claude » (v81 pour Sid'Note, v91 pour toutes les apps) ----------
+   Message prêt (visible), bouton d'ouverture selon la conversation reliée, copie du message, photo d'assiette éventuelle,
+   et le raccourci du connecteur : la fenêtre « Ajouter un connecteur personnalisé » de Claude s'ouvre déjà remplie.
+   Branchement confirmé quand Claude a utilisé l'adresse (mcp_tokens.last_used → data.prefs.aiOk). */
 const NC_MCP="https://sidcompagnon.com/mcp/";
-const NC={ask:q=>"https://claude.ai/new"+(q?"?q="+encodeURIComponent(q):""),
-  add:u=>"https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName="+encodeURIComponent(MARQUES.note)+"&connectorUrl="+encodeURIComponent(u)};
-let ncW={uid:"",url:"",hash:"",busy:false,err:"",poll:null,prompt:"",linked:null};
-// relecture Codex : tout l'état du raccourci appartient à un compte ; il est oublié au changement de compte ou à la déconnexion
-function ncReset(){if(ncW.poll)clearInterval(ncW.poll);$("ncBody")?.replaceChildren();ncW={uid:sbUid(),url:"",hash:"",busy:false,err:"",poll:null,prompt:"",linked:null}}
+const NC={add:u=>"https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName="+encodeURIComponent(SN)+"&connectorUrl="+encodeURIComponent(u)};
+let ncW={uid:"",url:"",hash:"",busy:false,err:"",poll:null,prompt:"",topic:"agenda",img:null,linked:null};
+// relecture Codex (v81) : tout l'état du raccourci appartient à un compte ; il est oublié au changement de compte ou à la déconnexion
+function ncReset(){if(ncW.poll)clearInterval(ncW.poll);$("ncBody")?.replaceChildren();ncW={uid:acctUid(),url:"",hash:"",busy:false,err:"",poll:null,prompt:"",topic:"agenda",img:null,linked:null}}
 const ncHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 const ncKey=()=>{const a=crypto.getRandomValues(new Uint8Array(32));let s="";for(const x of a)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 async function ncCreate(){
-  const owner=sbUid(),key=ncKey(),hash=ncHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key)));
+  const owner=acctUid(),key=ncKey(),hash=ncHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key)));
   const access=await token();
-  if(sbUid()!==owner)throw new Error("Compte changé");
+  if(acctUid()!==owner)throw new Error("Compte changé");
   await api("/rest/v1/mcp_tokens",{method:"POST",token:access,headers:{Prefer:"return=minimal"},body:{hash,user_id:owner,label:"Claude"}});
   return {url:NC_MCP+key,hash}}
 // note ouverte (jamais secrète) : Claude la lira par le connecteur, avec ses pièces jointes
 function ncNotePrompt(){if(data.ui.view!=="notes"||$("noteEdit").hidden)return "";const n=typeof noteOpenId!=="undefined"&&noteOpenId&&typeof noteFind==="function"?noteFind(noteOpenId):null;
   if(!n||n.secret)return "";const t=String(n.title||"").trim().slice(0,120)||L("Note sans titre");
-  return T3(`Ouvre ma note « ${t} » (id ${n.id}) dans ${MARQUES.note} avec lire_note (pièces jointes comprises). `,`Open my note “${t}” (id ${n.id}) in ${MARQUES.note} with lire_note (attachments included). `)}
+  return T3(`Avec ${SN} : ouvre ma note « ${t} » (id ${n.id}) avec lire_note (pièces jointes comprises). `,`With ${SN}: open my note “${t}” (id ${n.id}) with lire_note (attachments included). `)}
+// message par défaut (bouton Claude du bandeau) : l'app ouverte, pour que Claude sache quels outils utiliser
+function ncDefaultPrompt(topic){const v=data.ui.view,g=groupOf(v);if(topic==="note"){const np=ncNotePrompt();if(np)return np}
+  return T3(`Avec ${SN}, je veux utiliser ${g.label} · ${L(SHORT[v]||"")}. `,`With ${SN}, I want to use ${g.label} · ${L(SHORT[v]||"")}. `)}
 function ncSheet(){let el=$("ncSheet");if(el)return el;el=document.createElement("div");el.className="sheet-bg";el.id="ncSheet";el.hidden=true;
-  el.innerHTML=`<div class="sheet card nc-sheet" role="dialog" aria-modal="true" aria-labelledby="ncTitle"><div class="sheet-head"><b id="ncTitle" class="notr"></b><button type="button" class="x" id="ncClose" aria-label="${esc(L("Fermer"))}"><span class="gi gi-close" aria-hidden="true"></span></button></div><div id="ncBody"></div></div>`;
+  el.innerHTML=`<div class="sheet card nc-sheet" role="dialog" aria-modal="true" aria-labelledby="ncTitle"><div class="sheet-head"><b id="ncTitle" class="notr">Claude</b><button type="button" class="x" id="ncClose" aria-label="${esc(L("Fermer"))}"><span class="gi gi-close" aria-hidden="true"></span></button></div><div id="ncBody"></div></div>`;
   document.body.appendChild(el);
   el.addEventListener("click",e=>{if(e.target===el||e.target.closest("#ncClose")){ncClose();return}
     if(e.target.closest("[data-ncadd]")){setTimeout(()=>{if(!ncW.poll)ncW.poll=setInterval(ncCheck,3000)},800);return}
     if(e.target.closest("[data-ncnew]")){ncW.url="";ncW.hash="";ncW.linked=false;ncNew();return}
-    if(e.target.closest("[data-nccopy]")){navigator.clipboard.writeText(ncW.url).then(()=>toast("Adresse copiée"),()=>toast("Copie impossible : sélectionne-la et copie-la"));return}});
+    if(e.target.closest("[data-nccopy]")){copyTxt(ncW.url).then(ok=>toast(ok?"Adresse copiée":"Copie impossible : sélectionne-la et copie-la"));return}
+    if(e.target.closest("[data-ncmsg]")){copyTxt(ncW.prompt).then(ok=>toast(ok?"Message copié : colle-le dans Claude":"Copie impossible"));return}
+    if(e.target.closest("[data-ncconv]")){ncLeaving=true;aiGo(ncW.topic,ncW.prompt);return}
+    if(e.target.closest("[data-ncconvset]")){convSettings(ncW.topic);return}
+    if(e.target.closest("#ncShare")){const im=ncW.img;if(!im||!im.file){toast("Photo en préparation, réessaie");return}
+      navigator.share({files:[im.file],text:ncW.prompt}).then(ncClose).catch(x=>{if(x&&x.name!=="AbortError")toast("Partage impossible : enregistre la photo puis ajoute-la dans Claude")});return}
+    if(e.target.closest("#ncImgCopy")){const im=ncW.img; // la copie d'abord (pendant le clic, sinon le navigateur la refuse), puis Claude s'ouvre
+      try{navigator.clipboard.write([new ClipboardItem({"image/png":Promise.resolve(im.png)})]).then(()=>toast("Photo copiée : colle-la dans Claude (Ctrl+V ou ⌘V)"),()=>toast("Copie impossible : enregistre la photo"))}catch(x){toast("Copie impossible : enregistre la photo")}
+      extOpen(AIS.claude.ask(ncW.prompt));return}
+    if(e.target.closest("#ncGo"))ncLeaving=true});
   return el}
-function ncClose(){const el=$("ncSheet");if(el)el.hidden=true;if(ncW.poll){clearInterval(ncW.poll);ncW.poll=null}}
-function ncNew(){if(ncW.busy||!session||isTrial())return;const w=ncW,u=sbUid();w.busy=true;w.err="";ncRender();
-  ncCreate().then(r=>{if(ncW===w&&sbUid()===u){w.url=r.url;w.hash=r.hash;w.linked=false;if(!w.poll)w.poll=setInterval(ncCheck,3000)}})
+// la fenêtre se ferme quand la personne part vraiment dans Claude (page masquée) ; si l'ouverture échoue, le message reste visible
+let ncLeaving=false;
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&ncLeaving){ncLeaving=false;ncClose()}});
+function ncClose(){ncLeaving=false;const el=$("ncSheet");if(el)el.hidden=true;if(ncW.poll){clearInterval(ncW.poll);ncW.poll=null}}
+function ncNew(){if(ncW.busy||!session||isTrial())return;const w=ncW,u=acctUid();w.busy=true;w.err="";ncRender();
+  ncCreate().then(r=>{if(ncW===w&&acctUid()===u){w.url=r.url;w.hash=r.hash;w.linked=false;if(!w.poll)w.poll=setInterval(ncCheck,3000)}})
     .catch(ex=>{if(ncW===w)w.err=ex instanceof TypeError?"Pas de connexion internet":"Création impossible pour l'instant"}).finally(()=>{w.busy=false;if(ncW===w)ncRender()})}
-function ncRender(){const b=$("ncBody");if(!b)return;const ok=ncW.linked===true,q=ncW.prompt;
-  $("ncTitle").textContent=`${MARQUES.bot} · Claude`;
-  const conn=ok?`<div class="ai-wait"><b class="ok">${GI("tick")} ${esc(L("Connecteur Sid'Note branché sur Claude"))}</b></div><button type="button" class="btn ghost" data-ncnew="1" style="width:100%;margin-top:8px">${esc(L("Rebrancher le connecteur"))}</button>`
-    :ncW.linked===null?`<button type="button" class="btn ghost" disabled style="width:100%;margin-top:8px">${esc(L("Vérification…"))}</button>`
-    :ncW.url?`<a class="btn ghost" href="${esc(NC.add(ncW.url))}" target="_blank" rel="noopener" data-ncadd="1" style="width:100%;margin-top:8px">${esc(L("Ajouter le connecteur Sid'Note à Claude"))}</a>
-      <div class="small muted" style="margin-top:6px">${esc(L("Claude s'ouvre avec Sid'Note déjà rempli : touche simplement « Ajouter », puis reviens ici."))}</div>
-      <details class="ai-more"><summary class="small">${esc(L("Voir mon adresse (si besoin)"))}</summary><div class="mcp-url notr">${esc(ncW.url)}</div><button type="button" class="btn ghost" data-nccopy="1" style="width:100%;margin-top:8px">${esc(L("Copier l'adresse"))}</button></details>`
-    :`<button type="button" class="btn ghost" disabled style="width:100%;margin-top:8px">${esc(L(ncW.err||"Préparation du raccourci…"))}</button>${ncW.err?`<button type="button" class="btn ghost" data-ncnew="1" style="width:100%;margin-top:8px">${esc(L("Réessayer"))}</button>`:""}`;
-  b.innerHTML=`<p class="small muted">${esc(L("Pour tes notes, Sid'Bot passe la main à Claude. Claude lit tes notes et leurs PDF par le connecteur Sid'Note ; les notes secrètes ne sont jamais accessibles."))}</p>
+// v43 : une photo ne passe pas dans un lien (?q= ne prend que du texte) : feuille de partage (iPhone : app Claude), sinon copie, sinon enregistrement
+async function ncImgPrep(w,dataUrl){const im={url:dataUrl,file:null,png:null};w.img=im;
+  try{const b=await (await fetch(dataUrl)).blob();im.file=new File([b],"assiette.jpg",{type:"image/jpeg"});
+    const bm=await createImageBitmap(b),c=document.createElement("canvas");c.width=bm.width;c.height=bm.height;c.getContext("2d").drawImage(bm,0,0);
+    im.png=await new Promise(r=>c.toBlob(r,"image/png"))}catch(e){}
+  if(ncW===w)ncRender()}
+function ncRender(){const b=$("ncBody");if(!b)return;const w=ncW,ok=w.linked===true,q=w.prompt,t=w.topic,kind=convKind(t),im=w.img;
+  const conn=ok?`<div class="ai-wait"><b class="ok">${GI("tick")} ${esc(L(`Connecteur ${SN} branché sur Claude`))}</b></div><button type="button" class="btn ghost" data-ncnew="1" style="width:100%;margin-top:8px">${esc(L("Rebrancher le connecteur"))}</button>`
+    :!session||isTrial()?`<p class="small muted">${esc(L("Connecte-toi à ton compte pour brancher Claude."))}</p>`
+    :w.linked===null?`<button type="button" class="btn ghost" disabled style="width:100%;margin-top:8px">${esc(L("Vérification…"))}</button>`
+    :w.url?`<a class="btn ghost" href="${esc(NC.add(w.url))}" target="_blank" rel="noopener" data-ncadd="1" style="width:100%;margin-top:8px">${esc(L(`Ajouter le connecteur ${SN} à Claude`))}</a>
+      <div class="small muted" style="margin-top:6px">${esc(L(`Claude s'ouvre avec le connecteur ${SN} déjà rempli : touche simplement « Ajouter », puis reviens ici.`))}</div>
+      <details class="ai-more"><summary class="small">${esc(L("Voir mon adresse (si besoin)"))}</summary><div class="mcp-url notr">${esc(w.url)}</div><button type="button" class="btn ghost" data-nccopy="1" style="width:100%;margin-top:8px">${esc(L("Copier l'adresse"))}</button></details>`
+    :`<button type="button" class="btn ghost" disabled style="width:100%;margin-top:8px">${esc(L(w.err||"Préparation du raccourci…"))}</button>${w.err?`<button type="button" class="btn ghost" data-ncnew="1" style="width:100%;margin-top:8px">${esc(L("Réessayer"))}</button>`:""}`;
+  const can=!!(im&&im.file&&navigator.canShare&&navigator.canShare({files:[im.file]})),cp=!!(im&&!can&&im.png&&window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write);
+  const go=im?`<div class="aa-img"><img src="${esc(im.url)}" alt="${esc(L("Photo de ton plat"))}"><span class="small muted">${esc(L("La photo part avec le message : choisis Claude dans la liste de partage."))}</span></div>
+      ${can?`<button type="button" class="btn" id="ncShare" style="width:100%;margin-top:8px">${esc(L("Envoyer la photo à Claude"))}</button>`:""}
+      ${cp?`<button type="button" class="btn" id="ncImgCopy" style="width:100%;margin-top:8px">${esc(L("Copier la photo et ouvrir Claude"))}</button>`:""}
+      <a class="btn ghost" href="${esc(im.url)}" download="assiette.jpg" style="width:100%;margin-top:8px">${esc(L("Enregistrer la photo"))}</a>`
+    :kind?`<button type="button" class="btn" data-ncconv="1" id="ncGo" style="width:100%;margin-top:8px">${esc(L(kind==="proj"?"Ouvrir dans le projet":"Ouvrir la conversation"))} ${esc(L(CONV_NAME[t]))}</button>
+      <div class="small muted" style="text-align:center;margin-top:4px">${esc(L(kind==="proj"?"Le message sera déjà écrit dans ton projet : il ne reste qu'à l'envoyer.":"Le message sera copié : colle-le dans la conversation."))}</div>`
+    :`<a class="btn" href="${esc(AIS.claude.ask(convFirst(t,q)))}" target="_blank" rel="noopener" id="ncGo" style="width:100%;margin-top:8px">${esc(L("Ouvrir Claude"))}</a>`;
+  b.innerHTML=`<p class="small muted">${esc(L(`Claude lit et écrit dans Sid'Compagnon par le connecteur ${SN}, puis le résultat arrive ici tout seul. Il ne voit jamais tes mots de passe, tes documents ni tes notes secrètes.`))}</p>
     ${q?`<div class="ai-prompt notr">${esc(q)}</div>`:""}
-    <a class="btn" href="${esc(NC.ask(q))}" target="_blank" rel="noopener" id="ncGo" style="width:100%;margin-top:8px">${esc(L("Ouvrir Claude"))}</a>
-    <div class="ai-step" style="margin-top:14px"><b>${esc(L("Raccourci du connecteur Sid'Note"))}</b>${conn}</div>`}
+    ${go}
+    ${q?`<button type="button" class="btn ghost" data-ncmsg="1" style="width:100%;margin-top:8px">${esc(L("Copier le message"))}</button>`:""}
+    <button type="button" class="linkbtn" data-ncconvset="1" style="display:block;margin:10px auto 0">${esc(L(kind?"Changer la conversation":"Relier une conversation"))} ${esc(L(CONV_NAME[t]))}</button>
+    <div class="ai-step" style="margin-top:14px"><b>${esc(L(`Raccourci du connecteur ${SN}`))}</b>${conn}</div>`}
 // branché = une adresse de ce compte a déjà été utilisée par Claude (mcp_tokens.last_used), vérifié à chaque ouverture
-async function ncCheck(){const w=ncW,u=sbUid();if(!$("ncSheet")||$("ncSheet").hidden){if(w.poll){clearInterval(w.poll);w.poll=null}return}
+async function ncCheck(){const w=ncW,u=acctUid();if(!$("ncSheet")||$("ncSheet").hidden){if(w.poll){clearInterval(w.poll);w.poll=null}return}
+  if(!session||isTrial()){w.linked=false;ncRender();return}
   try{const r=await api(`/rest/v1/mcp_tokens?select=last_used${w.hash?`&hash=eq.${w.hash}`:""}&last_used=not.is.null&limit=1`,{token:await token()});
-    if(ncW!==w||sbUid()!==u)return;const on=Array.isArray(r)&&r.length>0;
-    if(on){if(w.poll){clearInterval(w.poll);w.poll=null}if(w.hash){data.prefs.aiOk=new Date().toISOString();data.prefs.ai="claude";save()}w.hash="";w.url=""}
+    if(ncW!==w||acctUid()!==u)return;const on=Array.isArray(r)&&r.length>0;
+    if(on){if(w.poll){clearInterval(w.poll);w.poll=null}if(w.hash||!data.prefs.aiOk){data.prefs.aiOk=new Date().toISOString();data.prefs.ai="claude";save();renderAiCards()}w.hash="";w.url=""}
     const first=w.linked===null;w.linked=on;ncRender();if(first&&!on&&!w.url)ncNew()}catch(e){if(ncW===w&&w.linked===null){w.linked=false;ncRender();if(!w.url)ncNew()}}}
-function ncOpen(prompt){if(ncW.uid!==sbUid())ncReset();const el=ncSheet();ncW.prompt=String(prompt||"")||ncNotePrompt();el.hidden=false;ncRender();
-  if(ncW.url){if(!ncW.poll)ncW.poll=setInterval(ncCheck,3000)}else{ncW.linked=null;ncRender();ncCheck()}}
+function ncOpen(prompt,topic,img){if(ncW.uid!==acctUid())ncReset();const el=ncSheet();topic=CONV_VIEW[topic]?topic:aiTopicOfView(data.ui.view);
+  ncW.topic=topic;ncW.prompt=String(prompt||"")||ncDefaultPrompt(topic);ncW.img=null;el.hidden=false;
+  if(img)ncImgPrep(ncW,img);
+  if(ncW.url){ncRender();if(!ncW.poll)ncW.poll=setInterval(ncCheck,3000)}else{ncW.linked=null;ncRender();ncCheck()}}
+// le bouton Claude du bandeau (même place dans les trois apps) et les liens « Demande à Claude »
+document.addEventListener("click",e=>{const b=e.target.closest("[data-claude]");if(b){e.preventDefault();aiHandoff("",b.dataset.claude||aiTopicOfView(data.ui.view))}});
+// à la déconnexion ou au changement de compte, la fenêtre et son raccourci sont oubliés
+let ncLastUid=null;setInterval(()=>{const u=acctUid();if(ncLastUid!==null&&u!==ncLastUid){ncClose();ncReset()}ncLastUid=u},1000);
 
 /* ---------- v38 : Face ID / Touch ID (WebAuthn + extension PRF) ---------- */
 // Une clé d'accès (passkey) propre à Sid'note donne, après Face ID, un secret (PRF) qui chiffre le code à 5 chiffres sur cet appareil.
@@ -5318,14 +5177,14 @@ async function nuCall(kind,payload){payload=payload||{};
     const known=nuTableMeal(payload.text);if(known)return known; // v85 : aliments courants chiffrés par la table, sans question ni attente
     throw aiNeed(kind,payload)}
   throw aiNeed(kind,payload)}
-// v85 : « 50 g de flocons d'avoine », « 2 œufs et une banane » → résultat direct depuis la table de référence (même calcul que Sid'Bot)
+// v85 : « 50 g de flocons d'avoine », « 2 œufs et une banane » → résultat direct depuis la table de référence (sans IA)
 function nuTableMeal(text){
   const t=String(text),hint=t.includes("·")?nutritionMenu.inferState(t.slice(t.indexOf("·"))):"unspecified",mode=hint!=="unspecified"?hint:NU().foodWeighingMode==="raw"?"raw":"cooked";
   const r=nutritionTable.parseFoodText(t.replace(/\s*·.*$/,""),{prefer:mode});if(r.unknown.length||!r.items.length)return null;
   const notes=nutritionTable.mealText(r.items,LANG==="en"?"en":"fr").split("\n").slice(1,-1).join(" ");
   return {_src:"table",dish:r.items.map(x=>x.name).join(", "),note:notes||L("Table de référence (Ciqual, USDA)"),items:r.items.map(x=>({name:x.name,quantity:x.qty,grams:x.g,weight_state:x.weight_state,source:"table",
     ...(x.unit_g?{unit_g:x.unit_g}:{}),kcal:x.kcal,protein_g:x.p,carbs_g:x.c,fat_g:x.f}))}}
-function aiNeed(kind,p){aiHandoff(aiPrompt(kind,p),"nutri",{img:p&&p.image?"data:image/jpeg;base64,"+p.image:null,menuRequest:p&&p.menuRequest});const e=new Error(L("Sid'Bot a reçu ta demande : vérifie sa proposition avant de l’ajouter."));e.ai=true;return e}
+function aiNeed(kind,p){aiHandoff(aiPrompt(kind,p),"nutri",p&&p.image?{img:"data:image/jpeg;base64,"+p.image}:null);const e=new Error(L("Claude s'en charge : suis les étapes à l'écran, le résultat arrivera ici."));e.ai=true;return e}
 // profil : métabolisme (Mifflin-St Jeor), dépense avec le sport, objectif selon le rythme, macros (mêmes règles prudentes qu'avant)
 const SPORT_MET=/** @type {[RegExp,number][]} */([[/muscu|fitness|gym|halt|crossfit|weight|kracht/,5.5],[/course|running|jogg|run|lopen|hardlo/,9.8],[/v[eé]lo|cycl|bike|fiets|spinning/,7.5],[/nata|swim|zwem|piscine/,7],
   [/foot|basket|tennis|padel|hand|volley|rugby|hockey/,7],[/marche|walk|wandel|randon/,3.8],[/boxe|box|mma|judo|karat|combat|lutte/,9],[/yoga|pilates|stretch/,3],[/danse|dance|dans/,5.5]]);
@@ -5357,14 +5216,17 @@ function aiPrompt(kind,p){const d=(p&&p.data)||{};
 function nuDayNote(){if(nuDay>=iso(today()))return "";const d=parse(nuDay),txt=`${DOWL[d.getDay()]} ${d.getDate()} ${MOL[d.getMonth()].toLowerCase()}`;
   return T3(` C'était le ${txt} : note-le à la date ${nuDay} (pas aujourd'hui).`,` It was on ${nuDay}: log it on that date (not today).`)}
 function aiPrompt0(kind,p){const d=(p&&p.data)||{};
-  if(kind==="aliment"&&p.image)return T3("Voici la photo de mon assiette : identifie les aliments sans estimer les quantités ni les valeurs.","Here is a photo of my plate: identify foods without estimating quantities or values.");
-  if(kind==="aliment")return T3(`J'ai mangé : ${p.text}`,`I ate: ${p.text}`);
-  if(kind==="menu"&&p.menuRequest)return nutritionMenu.prompt(p.menuRequest,LANG==="en");
+  if(kind==="aliment"&&p.image)return T3(`Je t'envoie la photo de mon assiette (je la joins). Estime ce que j'ai mangé et note-le dans ${SN} avec noter_repas.`,`I'm sending you a photo of my plate (attached). Estimate what I ate and log it in ${SN} with noter_repas.`);
+  if(kind==="aliment")return T3(`Avec ${SN}, note ce que j'ai mangé (noter_repas) : ${p.text}`,`With ${SN}, log what I ate (noter_repas): ${p.text}`);
+  // v91 : la demande de menu est gardée dans les données (NU().menuRequest) ; le connecteur la montre avec nutrition_journee et
+  // enregistrer_menu vérifie repas, budgets et pesée avant d'écrire (request_id)
+  if(kind==="menu"&&p.menuRequest)return T3(`Avec ${SN} : lis ma journée nutrition (nutrition_journee), une demande de menu y attend (request_id ${p.menuRequest.id}). `,`With ${SN}: read my nutrition day (nutrition_journee), a menu request is waiting there (request_id ${p.menuRequest.id}). `)
+    +nutritionMenu.prompt(p.menuRequest,LANG==="en")+T3(" Montre-moi le menu, puis enregistre-le avec enregistrer_menu après mon accord."," Show me the menu, then save it with enregistrer_menu once I agree.");
   if(kind==="recette"){const f=(d.foods||[]).map(x=>`${x.food}${x.grams?` ${x.grams} g`:""}`).join(", ");
-    return T3(`donne-moi la recette de « ${d.name} » (${f}), avec exactement ces aliments et ces quantités, puis ajoute les étapes à ce repas dans mon menu après confirmation.`,`give me the recipe for "${d.name}" (${f}) with exactly these foods and amounts, then add the steps to this meal in my menu after confirmation.`)}
-  if(kind==="bilan")return p.scope==="week"?T3("fais le bilan nutrition de ma semaine (calories, macros, poids) : ce qui va bien, ce qui peut s'améliorer, et 2 ou 3 conseils concrets. Puis enregistre ce commentaire après ma confirmation pour que je le voie dans l'app.","review my nutrition week (calories, macros, weight): what went well, what could improve, and 2 or 3 concrete tips. Then save this review after my confirmation so I can see it in the app.")
-    :T3("commente ma journée nutrition d'aujourd'hui et donne-moi 1 ou 2 conseils pour la suite. Puis enregistre ce commentaire après ma confirmation pour que je le voie dans l'app.","comment on my nutrition today and give me 1 or 2 tips for the rest of the day. Then save this comment after my confirmation so I can see it in the app.");
-  return T3("aide-moi pour ma nutrition.","help me with my nutrition.")}
+    return T3(`Avec ${SN} : donne-moi la recette de « ${d.name} » (${f}), avec exactement ces aliments et ces quantités, puis ajoute les étapes à ce repas dans mon menu (enregistrer_menu).`,`With ${SN}: give me the recipe for "${d.name}" (${f}) with exactly these foods and amounts, then add the steps to this meal in my menu (enregistrer_menu).`)}
+  if(kind==="bilan")return p.scope==="week"?T3(`Avec ${SN} : fais le bilan nutrition de ma semaine (nutrition_semaine : calories, macros, poids) : ce qui va bien, ce qui peut s'améliorer, et 2 ou 3 conseils concrets. Puis enregistre ce commentaire avec enregistrer_commentaire pour que je le voie dans l'app.`,`With ${SN}: review my nutrition week (nutrition_semaine: calories, macros, weight): what went well, what could improve, and 2 or 3 concrete tips. Then save this review with enregistrer_commentaire so I can see it in the app.`)
+    :T3(`Avec ${SN} : commente ma journée nutrition d'aujourd'hui (nutrition_journee) et donne-moi 1 ou 2 conseils pour la suite. Puis enregistre ce commentaire avec enregistrer_commentaire pour que je le voie dans l'app.`,`With ${SN}: comment on my nutrition today (nutrition_journee) and give me 1 or 2 tips for the rest of the day. Then save this comment with enregistrer_commentaire so I can see it in the app.`);
+  return T3(`Avec ${SN} : aide-moi pour ma nutrition.`,`With ${SN}: help me with my nutrition.`)}
 const nuErrMsg=ex=>ex.message==="invalid_menu"?L("Vérifie les repas, leurs calories et le mode de pesée."):ex instanceof TypeError?L("Pas de connexion internet"):ex.status===404?L("La fonction « nutrition » n'est pas encore installée sur Supabase."):ex.message;
 // animation pendant que Claude travaille
 function nuLoading(el,msgs){const EM=[""];let i=0;
@@ -5628,23 +5490,32 @@ const nuAt=(time)=>{const d=parse(nuDay),now=new Date();
 const grow=t=>{t.style.height="auto";t.style.height=Math.max(56,t.scrollHeight+2)+"px"};
 $("nuAsk").addEventListener("input",e=>grow(e.target));
 $("nuAsk").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("nuAskForm").requestSubmit()}});
-// photo du plat : réduite (768 px depuis la v76 : moins de quota Sid'Bot par photo) pour l'envoi, et une vignette gardée sur l'appareil
+// photo du plat : réduite pour l'envoi, et une vignette gardée sur l'appareil
 function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
   // v74.5 : une erreur du canevas (image trop grande, mémoire) rejette la promesse au lieu de la laisser en attente
   im.onload=()=>{try{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
     const g=c.getContext("2d");if(!g)throw new Error("canvas");g.imageSmoothingQuality="high";g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",q))}catch(e){rej(e)}finally{URL.revokeObjectURL(u)}};
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("image"))};im.src=u})}
-// Photos remain on the device until explicit submission to Sid'Bot.
-const nuDirect=()=>!!(session&&navigator.onLine);
-const nuPhotoDrop=ph=>{if(ph)ph.cancelled=true};
+// v43 (demande de Sid), repris en v91 : photo du plat → « Envoyer à Claude ». Au toucher, la photo est déposée dans le dossier privé de
+// la personne (Storage, documents/<uid>/envoi-<horodatage>.jpg) ; son Claude la lit par le connecteur (outil photo_repas / nutrition_journee),
+// estime le repas et le note ; la photo est effacée dès qu'elle a été lue (au plus tard après 24 h). Sans connecteur branché : fenêtre Claude
+// avec la photo à partager (rien n'est déposé).
+const nuDirect=()=>!!(session&&!isTrial()&&data.prefs.aiOk&&navigator.onLine);
+// v74.5 (relecture de Codex) : dépôt lié à une photo précise, rejouable : un échec (réseau coupé) est oublié, la tentative suivante renvoie
+function nuPhotoUp(ph=nuPhoto){if(!ph||!nuDirect())return Promise.reject(new Error("photo indisponible"));if(ph.done)return Promise.resolve(ph.done);if(ph.up)return ph.up;
+  const path=ph.path||(ph.path=`documents/${session.user.id}/repas-${Date.now()}.jpg`);
+  ph.up=(async()=>{try{const b=await (await fetch(ph.big)).blob();await stor("POST",path,b,"image/jpeg");ph.done=path;
+    if(ph.cancelled){stor("DELETE",path).catch(()=>{});throw new Error("photo retirée")}return path}catch(e){ph.up=null;throw e}})();ph.up.catch(()=>{});return ph.up}
+// photo retirée : marquée, puis effacée du dossier une fois son dépôt terminé (même s'il est encore en cours)
+const nuPhotoDrop=ph=>{if(!ph)return;ph.cancelled=true;if(ph.sent)return;const del=p=>p&&stor("DELETE",p).catch(()=>{});if(ph.done)del(ph.done);else if(ph.up)ph.up.then(del,()=>{})}
 let nuPhotoSeq=0,nuSending=null;
-function nuAskLbl(){$("nuAskBtn").textContent=T3(nuPhoto?"Envoyer à Sid'Bot":"Analyser",nuPhoto?"Send to Sid'Bot":"Analyse")}
+function nuAskLbl(){$("nuAskBtn").textContent=L(nuPhoto?"Envoyer à Claude":"Analyser")}
 // v74.5 : chaque choix de photo a son numéro : une photo lente à préparer ne remplace plus une plus récente, ni ne revient après la croix
 // v74.5 : deux boutons, « Photo » (appareil photo, capture) et « Galerie » (sans capture : iOS ouvre alors la photothèque)
 const nuPhotoPick=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const seq=++nuPhotoSeq;
-  try{const [big,small]=await Promise.all([shrink(f,768,.8),shrink(f,240,.7)]);if(seq!==nuPhotoSeq)return;
+  try{const [big,small]=await Promise.all([shrink(f,1280,.8),shrink(f,240,.7)]);if(seq!==nuPhotoSeq)return;
     const ph={big,small};if(nuPhoto&&nuPhoto!==nuSending)nuPhotoDrop(nuPhoto);nuPhoto=ph;nuPhotoPrevSet(ph.small);nuAskLbl();
-    nuAskLbl()}
+    nuAskLbl()} // relecture Codex (v91) : rien n'est déposé avant « Envoyer à Claude » (dépôt direct sous envoi-…)
   catch(ex){if(seq===nuPhotoSeq)toast("Photo illisible")}};
 $("nuPhoto").addEventListener("change",nuPhotoPick);$("nuPhotoLib").addEventListener("change",nuPhotoPick);
 // v68 (#3) : vignette de la photo du plat (React, ancien rendu en secours)
@@ -5652,13 +5523,34 @@ function nuPhotoPrevSet(src){const el=$("nuPhotoPrev");el.hidden=!src;
   if(shIsl("nuPhotoPrev")){try{window.SCIslands.nuPhotoPrev(el,{src:src||"",i18n:agI18n()});return}catch(e){reportErr("island nuPhotoPrev: "+(e&&e.message));try{window.SCIslands.unmount(el)}catch(_){}}}
   el.innerHTML=src?`<img src="${src}" alt="${L("Photo du plat")}"><button type="button" aria-label="${L("Retirer la photo")}" data-nuphrm="1">${IC("close")}</button>`:""}
 $("nuPhotoPrev").addEventListener("click",e=>{if(e.target.closest("[data-nuphrm]")){++nuPhotoSeq;nuPhotoDrop(nuPhoto);nuPhoto=null;nuPhotoPrevSet(null);nuAskLbl()}});
-// Retained for shared legacy callers while their panels migrate.
-function extOpen(u){const w=window.open(u,"_blank","noopener,noreferrer");return w}
-$("nuAiLink").addEventListener("click",e=>{e.preventDefault();aiGo("nutri",T3("Aide-moi à noter ce repas : ","Help me log this meal: ")+$("nuAsk").value.trim()+nuDayNote())});
+$("nuAiLink").addEventListener("click",e=>{e.preventDefault();const dn=nuDayNote(),q=$("nuAsk").value.trim();
+  aiHandoff(T3(`Avec ${SN}, note ce que j'ai mangé (noter_repas).`,`With ${SN}, log what I ate (noter_repas).`)+dn+T3(" J'ai mangé : "," I ate: ")+q,"nutri")});
+// « Envoyer à Claude » : la photo déposée (repas-…) est renommée envoi-… ; le connecteur la joint à nutrition_journee, puis l'efface
+// v74.5 (relu par Codex) : attend le dépôt (ou le refait), renvoie le chemin envoi-… ; une photo retirée (croix) pendant le déplacement
+// n'est jamais « ressuscitée » : la copie envoi-… est effacée et l'envoi échoue
+async function nuPhotoMark(ph){if(ph.sent)return ph.sent;const src=await nuPhotoUp(ph),key=x=>x.replace(/^documents\//,"");
+  const drop=p=>{stor("DELETE",p).catch(()=>{});throw new Error("photo retirée")};
+  if(ph.cancelled)drop(src);
+  if(/\/envoi-\d+\.jpg$/.test(src)){ph.sent=src;return src} // déposée directement sous son nom d'envoi
+  const dst=src.replace("/repas-","/envoi-");let moved=false;
+  try{const r=await fetch(SUPABASE_URL+"/storage/v1/object/move",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},
+    body:JSON.stringify({bucketId:"documents",sourceKey:key(src),destinationKey:key(dst)})});moved=r.ok}catch(e){}
+  if(ph.cancelled){if(moved)drop(dst);throw new Error("photo retirée")}
+  if(!moved){await stor("POST",dst,await (await fetch(ph.big)).blob(),"image/jpeg");if(ph.cancelled)drop(dst);stor("DELETE",src).catch(()=>{})}
+  ph.sent=dst;return dst}
 function nuPhotoSend(q){const ph=nuPhoto;if(!ph||ph.cancelled)return;
-  if(ph.big.length>Math.ceil(1024*1024*4/3)+40){toast(T3("Photo trop volumineuse : choisis une image plus petite.","Photo too large: choose a smaller image."));return}
-  aiHandoff(T3("Estime les aliments et les quantités de cette assiette, puis propose un repas à confirmer.","Estimate the foods and portions on this plate, then propose a meal for confirmation.")+(q?" "+q:"")+nuDayNote(),"nutri",{img:ph.big});
-}
+  // numéro stable de la photo (nom du fichier envoi-<n>.jpg) donné à Claude ; pas encore déposée → directement sous ce nom
+  if(!ph.path)ph.path=`documents/${session.user.id}/envoi-${Date.now()}.jpg`;const pid=+(/(\d+)\.jpg$/.exec(ph.path)||[0,0])[1];
+  const msg=T3(`Avec ${SN} : lis ma journée nutrition (nutrition_journee, avec photo=${pid}) : la photo de mon assiette que je viens d'envoyer y est jointe. Estime ce que j'ai mangé, puis note-le avec noter_repas.${q?` Précision : ${q}`:""}${nuDayNote()}`,
+    `With ${SN}: read my nutrition day (nutrition_journee, with photo=${pid}): the photo of my plate I just sent is attached to it. Estimate what I ate, then log it with noter_repas.${q?` Note: ${q}`:""}${nuDayNote()}`);
+  // photo et texte restent affichés tant que l'envoi n'a pas réussi (pour pouvoir réessayer) ; la photo suivante n'est jamais effacée
+  const clear=()=>{if(nuPhoto!==ph)return;nuPhoto=null;nuPhotoPrevSet(null);$("nuAsk").value="";grow($("nuAsk"));nuAskLbl()};
+  // le connecteur sait quelle photo arrive (il l'attend quelques secondes si Claude lit la journée avant la fin du dépôt)
+  NU().photoId=pid;NU().upd=Date.now();save();clearTimeout(pushTimer);push();nuSending=ph;
+  // Claude s'ouvre tout de suite, pendant le toucher (sinon le navigateur bloque la fenêtre) ; la photo finit de partir pendant ce temps
+  const conv=aiGo("nutri",msg,true);if(conv==="chat")toast("Prompt copié, colle-le dans la conversation");
+  nuPhotoMark(ph).then(()=>{clear();toast(conv==="chat"?"Photo envoyée. Prompt copié, colle-le dans la conversation":"Photo envoyée : Claude note le repas, il arrivera ici")},
+    ex=>{if(!ph.cancelled)toast("Envoi de la photo impossible : réessaie")}).finally(()=>{if(nuSending===ph)nuSending=null})}
 // un aliment renvoyé par l'IA apparaît-il dans ce que la personne a écrit ? (racine des mots, sans accents)
 const nz=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 function mentioned(q,name){const Q=nz(q),stems=nz(name).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!/^(les|des|une|avec|sans|aux|the|and|with|cuit|cuite|nature|frais|fraiche|maison)$/.test(w));
@@ -5725,17 +5617,6 @@ $("nuMealClose").addEventListener("click",nuMealClose);
 $("nuMealSheet").addEventListener("click",e=>{if(e.target.id==="nuMealSheet")nuMealClose();if(e.target.closest("#nuManual")){$("nuSheet")._back=$("nuMealAdd");nuMealClose(false)}else if(e.target.closest("#nuAiLink"))nuMealClose()});
 $("nuMealSheet").addEventListener("keydown",e=>{const label=e.target.closest('label[role="button"]');if(label&&(e.key==="Enter"||e.key===" ")){e.preventDefault();label.querySelector('input').click()}});
 
-// Only called after the person confirms a Sid'Bot proposal. Never apply model objects directly.
-function nuLogFromBot(p){
-  if(!p||!/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")||isNaN(Date.parse(p.date+"T12:00:00Z"))||new Date(p.date+"T12:00:00Z").toISOString().slice(0,10)!==p.date||
-    p.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)||typeof p.name!=="string"||!p.name.trim()||!Array.isArray(p.items)||!p.items.length||p.items.length>30)return false;
-  if(!p.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&typeof x.qty==="string"&&["kcal","p","c","f"].every(k=>typeof x[k]==="number"&&isFinite(x[k])&&x[k]>=0&&x[k]<=20000)&&
-    (x.g===undefined||typeof x.g==="number"&&isFinite(x.g)&&x.g>=0&&x.g<=20000)&&(x.unit_g===undefined||typeof x.unit_g==="number"&&isFinite(x.unit_g)&&x.unit_g>0&&x.unit_g<=20000)))return false;
-  const refs=nutritionTable.referenceItems(p.items);if(!refs)return false;
-  const previous=nuDay;try{nuDay=p.date;nuAddItems(refs.map(x=>({name:x.name.slice(0,300),qty:x.qty.slice(0,120),kcal:x.kcal,p:x.p,c:x.c,f:x.f,
-    ...nutritionMenu.weightMeta(x),...(x.g!==undefined?{g:x.g}:{}),...(x.unit_g!==undefined?{unit_g:x.unit_g}:{}),...(typeof x.unit_label==="string"?{unit_label:x.unit_label.slice(0,160)}:{})})),p.time,{name:p.name.slice(0,300)})}
-  finally{nuDay=previous}renderNutri();return true
-}
 
 /* ---------- recherche d’aliments Sid’Nutrition ---------- */
 const CIQUAL_SOURCE="Anses. 2025. Table de composition nutritionnelle des aliments Ciqual";
@@ -6455,25 +6336,6 @@ function renderMenuAlways(){
   const a=mpAlways(),part=(k,title,ph)=>`<div class="nu-al"><span class="nu-al-t">${L(title)}</span><div class="nu-al-chips">${a[k].map((x,i)=>`<span class="pill nu-al-chip"><span class="notr">${esc(x)}</span><button type="button" data-nual="${k}:${i}" aria-label="${L("Retirer")} ${esc(x)}">${IC("close")||"×"}</button></span>`).join("")}</div>
     <form class="addbar nu-al-form" data-nualf="${k}"><input placeholder="${L(ph)}" aria-label="${L(title)}" autocomplete="off" maxlength="60" enterkeyhint="done"><button class="btn ghost" type="submit">${L("Ajouter")}</button></form></div>`;
   box.innerHTML=part("avoid","Je n'aime pas (jamais dans mes menus)","Ex. champignons")+part("include","À inclure souvent","Ex. riz, poulet")}
-// v85 : demande de menu écrite à Sid'Bot (« que manger ce soir », « dîner 983 kcal avec… ») → repas et kcal lus dans la journée et les réglages
-function nuMenuRequestFromText(text){
-  const s=nutritionTable.fold(text).replace(/['’`-]/g," "),day=iso(today()),mp=nuMP(),target=Math.round(dayTarget(day).kcal||0);
-  const eaten=NU().log.filter(x=>x.day===day).reduce((t,x)=>t+(+x.kcal||0),0),left=Math.round(target-eaten),num=s.match(/(\d{3,4})\s*k?cal/),asked=num?+num[1]:0;
-  if(!target&&!asked)return {error:L("Calcule d'abord ton objectif dans Nutrition : je pourrai alors viser exactement tes calories.")};
-  const named=/\b(petit dej|petit dejeuner|breakfast)\b/.test(s)?"breakfast":/\b(dejeuner|midi|lunch)\b/.test(s)?"lunch":/\b(collation|gouter|snack)\b/.test(s)?"snack":/\b(diner|ce soir|souper|dinner|tonight)\b/.test(s)?"dinner":null;
-  const conf=mpSlots().map(x=>x==="meal"?"lunch":x),hour=new Date().getHours(),after={breakfast:10,lunch:15,snack:18,dinner:24};
-  let slots,kcals,kind;
-  if(named||asked){const slot=named||"meal";slots=[slot];kind="meal";
-    const rest=conf.filter(x=>hour<after[x]),share=rest.includes(slot)&&rest.length>1?fitKcals(rest.map(x=>SLOT[x][2]*left/rest.reduce((t,y)=>t+SLOT[y][2],0)),left)[rest.indexOf(slot)]:left;
-    kcals=[asked||share]}
-  else if(eaten>0){slots=conf.filter(x=>hour<after[x]);if(!slots.length)slots=[conf[conf.length-1]||"dinner"];kind="remaining";kcals=fitKcals(slots.map(x=>SLOT[x][2]*left/slots.reduce((t,y)=>t+SLOT[y][2],0)),left)}
-  else{slots=mpSlots();kind="day";kcals=fitKcals(slots.map(x=>SLOT[x][2]*target/slots.reduce((t,y)=>t+SLOT[y][2],0)),target)}
-  if(kcals.some(k=>!(k>=100)))return {error:`${L("Il te reste")} ${Math.max(0,left)} kcal ${L("aujourd'hui : pas assez pour composer un repas.")}`};
-  const ty=named||"day",a=mpAlways();
-  try{const request=nutritionMenu.request({id:uid(),date:day,weighing_mode:/\b(cru|crus|avant cuisson|raw)\b/.test(s)?"raw":mpPref(mp,ty,"weighing_mode")==="cooked"||/\b(cuit|cuits|apres cuisson|cooked)\b/.test(s)?"cooked":"raw",budget_kind:kind,
-      meals:slots.map((slot,i)=>({slot,name:L(slotName(slot)),kcal:kcals[i]})),must_include:a.include.join(", "),avoid:a.avoid.join(", "),
-      notes:(String(NU().profile?.notes||"")+" "+L("Demande")+" : "+String(text)).trim().slice(0,2000)});
-    NU().menuRequest=request;NU().upd=Date.now();save();return request}catch{return null}}
 const mpWipe=mp=>{for(const t of Object.keys(mp.pp||{}))mp.pp[t]={...mp.pp[t],include:"",exclude:""};delete mp.include;delete mp.exclude};
 const nuMP=()=>{const n=NU();n.menuPrefs=n.menuPrefs||{};const m=n.menuPrefs;m.type=m.type||"day";m.one=m.one||{};
   // ancien réglage « repas par jour » → choix des repas
@@ -6501,7 +6363,7 @@ function renderMenuForm(){
   let wm=$("nuWeighingMode");if(!wm){const label=document.createElement("label");label.innerHTML=`${L("Pesée des ingrédients")}<select id="nuWeighingMode"><option value="raw">${L("Avant cuisson (cru)")}</option><option value="cooked">${L("Après cuisson (cuit)")}</option></select>`;$("nuInclude").parentElement.before(label);wm=$("nuWeighingMode");wm.addEventListener("change",()=>{mpSet(nuMP(),nuMP().type,"weighing_mode",wm.value);NU().upd=Date.now();save()})}
   let bk=$("nuMenuBudget");if(!bk){const label=document.createElement("label");label.innerHTML=`${L("Budget du menu")}<select id="nuMenuBudget"><option value="day">${L("Objectif de la journée")}</option><option value="remaining">${L("Reste de la journée")}</option></select>`;$("nuMDay").prepend(label);bk=$("nuMenuBudget");bk.addEventListener("change",()=>{nuMP().budget_kind=bk.value;nuMP().kcals=null;NU().upd=Date.now();save();renderMenuForm()})}
   bk.value=mp.budget_kind||"day";
-  let resume=$("nuResumeMenu");if(!resume){resume=document.createElement("button");resume.id="nuResumeMenu";resume.type="button";resume.className="btn ghost";resume.textContent=L("Reprendre le menu à confirmer");$("nuMenuBtn").after(resume);resume.addEventListener("click",()=>{const r=NU().menuRequest;if(r)aiHandoff(nutritionMenu.prompt(r,LANG==="en"),"nutri",{menuRequest:r})})}resume.hidden=!NU().menuRequest;
+  let resume=$("nuResumeMenu");if(!resume){resume=document.createElement("button");resume.id="nuResumeMenu";resume.type="button";resume.className="btn ghost";resume.textContent=L("Reprendre le menu à confirmer");$("nuMenuBtn").after(resume);resume.addEventListener("click",async()=>{if(!(await nuConsent()))return;const r=NU().menuRequest;if(r)aiHandoff(aiPrompt("menu",{menuRequest:r}),"nutri")})}resume.hidden=!NU().menuRequest;
   wm.value=mpPref(mp,mp.type,"weighing_mode")==="cooked"?"cooked":"raw";
   document.querySelectorAll("#nuMType button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mtype===mp.type));
   $("nuMDay").hidden=!day;$("nuMOne").hidden=day;$("nuSnacks").textContent=mp.snacks||0;
@@ -6557,22 +6419,17 @@ async function nuRetry(fn,ok){let last;for(let a=0;a<2;a++){try{const r=await fn
   if(a===0)await new Promise(r=>setTimeout(r,1200))}throw last}
 // demande à Claude un ou plusieurs repas (calories précises par repas)
 async function genMeals(slots,kcals){
-  const mp=JSON.parse(JSON.stringify(nuMP())),ty=mp.type,account=sbUid();
-  if(account!==sbUid())throw new Error(L("Reconnecte-toi pour utiliser Sid'Bot."));
+  // relecture Codex (v91) : le menu part chez Claude avec des données de santé → accord exigé ici aussi
+  if(!(await nuConsent()))throw new Error(L("Il faut ton accord pour utiliser Nutrition (données de santé)."));
+  const mp=JSON.parse(JSON.stringify(nuMP())),ty=mp.type;
   // v85 : poids crus par défaut ; les réglages durables (« je n'aime pas », « à inclure souvent ») s'ajoutent à la demande ponctuelle
   const request=nutritionMenu.request({id:uid(),date:iso(today()),weighing_mode:mpPref(mp,ty,"weighing_mode")==="cooked"?"cooked":"raw",
     budget_kind:ty==="day"?(mp.budget_kind||"day"):"meal",meals:slots.map((slot,i)=>({slot,name:L(slotName(slot)),kcal:kcals[i]})),
     must_include:mpJoin(mpPref(mp,ty,"include"),mpAlways().include),avoid:mpJoin(mpPref(mp,ty,"exclude"),mpAlways().avoid),notes:String(NU().profile?.notes||"").slice(0,2000)});
   // Durable until confirmation; clearing the form never changes this snapshot.
-  NU().menuRequest=request;NU().upd=Date.now();save();
+  // envoi immédiat : Claude lit la demande avec nutrition_journee (relecture Codex : la synchro normale attend 1,2 s)
+  NU().menuRequest=request;NU().upd=Date.now();save();clearTimeout(pushTimer);push();
   throw aiNeed("menu",{menuRequest:request});
-}
-function nuSaveMenu(p){
-  try{const n=NU(),r=n.menuRequest;if(!r)return false;const meals=p.meals.map(m=>{const items=nutritionTable.referenceItems(m.items,{prefer:r.weighing_mode});if(!items)throw Error("reference");return {...m,items}});const g=nutritionMenu.menu({...p,meals},r),at=new Date().toISOString();
-    if(r.budget_kind!=="meal"||!n.menu?.meals)n.menu={meals:g.meals,tips:g.tips,at};
-    else{for(const m of g.meals){const i=n.menu.meals.findIndex(x=>x.slot===m.slot);if(i<0)n.menu.meals.push(m);else n.menu.meals[i]=m}n.menu.at=at;n.menu.tips=g.tips}
-    delete n.menuRequest;mpWipe(nuMP());n.upd=Date.now();save();renderNuMenu();return true;
-  }catch{return false}
 }
 // étapes de recette : liste, ou texte « 1. … 2. … » découpé
 function recipeSteps(v){if(!v)return null;if(Array.isArray(v))return v.map(x=>String(x&&x.text||x).trim()).filter(Boolean);
@@ -7045,7 +6902,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderPla
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // une nouvelle version est en ligne (CACHE de sw.js) → l'app se recharge toute seule au retour, si rien n'est en cours
 // (sinon un iPhone garde l'ancien programme en mémoire tant que l'app n'est pas fermée complètement)
-const BUILD="sidnote-v90";
+const BUILD="sidnote-v91";
 async function updCheck(){try{const t=await (await fetch("sw.js",{cache:"no-store"})).text(),m=/CACHE = "([^"]+)"/.exec(t);
   if(!m||m[1]===BUILD)return;const busy=document.querySelector(".sheet-bg:not([hidden])")||document.body.classList.contains("note-full")||(P&&P.run)||nuBusy||
     (document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.activeElement?.isContentEditable;

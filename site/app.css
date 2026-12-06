@@ -2686,38 +2686,6 @@ html .gi-close{--gi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
 html .x .gi-close{width:18px;height:18px}
 html .cal-nav .gi{width:20px;height:20px}
 html[data-ds="elan"] .x:has(>.gi){display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:var(--surface-2);color:var(--ink);font-size:16px}
-/* v76 : Sid'Bot (panneau commun aux trois apps). Neutre : pas de couleur d'app, états avec icône + texte. */
-.sb-sheet{display:flex;flex-direction:column;gap:12px;max-height:88vh}
-.sb-head{display:flex;flex-direction:column;gap:2px;min-width:0}
-.sb-ctx{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.sb-chip{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--field-line,#8a8a8a);background:var(--surface-2,transparent);color:var(--ink,inherit);font:inherit;font-size:15px;display:inline-flex;align-items:center;gap:6px;text-align:left}
-.sb-chip[aria-pressed="true"]{border-color:var(--ink,currentColor)}
-.sb-chip svg.i{width:16px;height:16px;flex:none}
-.sb-list{flex:1 1 auto;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
-.sb-msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
-.sb-msg.me{align-self:flex-end;background:var(--ink,#1a1a1a);color:var(--bg,#fff);border-bottom-right-radius:6px}
-.sb-msg.bot{align-self:flex-start;background:var(--surface-2,#ececec);color:var(--ink,inherit);border-bottom-left-radius:6px}
-.sb-msg.err{font-weight:400;align-self:stretch;max-width:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--err,#c81e1e);color:var(--ink,inherit)}
-.sb-msg.err svg.i{color:var(--err,#c81e1e);width:20px;height:20px;flex:none}
-.sb-wait{display:flex;align-items:center;gap:10px}
-.sb-att{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;opacity:.85}
-.sb-att svg.i{width:16px;height:16px}
-.sb-acts{display:grid;gap:8px;margin-top:10px}
-.sb-act{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--surface,#fff)}
-.sb-act .btn{min-height:44px;white-space:nowrap}
-.sb-ok{display:inline-flex;align-items:center;gap:6px;color:var(--ok,#157a3e);font-weight:600}
-.sb-ok svg.i{width:18px;height:18px}
-.sb-empty{display:grid;gap:8px;padding:12px 4px}
-.sb-sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.sb-img{display:flex;align-items:center;gap:12px}
-.sb-img img{width:64px;height:64px;object-fit:cover;border-radius:12px}
-.sb-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
-.sb-form textarea{font-size:16px;min-height:48px;max-height:160px;resize:none}
-.sb-form .btn{min-height:48px}
-.sb-foot{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-@media (prefers-reduced-motion:reduce){.sb-list{scroll-behavior:auto}}
-html .sb-apps button[aria-pressed="true"]{background:var(--ink,#1a1a1a);color:var(--bg,#fff);border-color:var(--ink,#1a1a1a)}
-.sb-act .grow{min-width:12ch}
 /* v76 : page Aujourd'hui, vue simple (3 logos) et premiers pas */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .hs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 8px}
@@ -2805,15 +2773,8 @@ html .muq-seg button[aria-pressed="true"],html .muq-chips .pill[aria-pressed="tr
 .muq-next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#e1e1e1)}
 .muq-next>span{grid-column:1}.muq-next>b{grid-column:1}.muq-next>.btn{grid-column:2;grid-row:1/3}
 @media (prefers-reduced-motion:reduce){.muq-bar i{transition-duration:1ms}}
-/* v78 : Sid'Bot — aperçu avant / après d'une modification de note */
-.sb-diff{display:grid;gap:10px;margin-top:8px;padding:12px;border-radius:12px;background:var(--surface,#fff)}
-.sb-dcol{display:grid;gap:4px;min-width:0}
-.sb-dtxt{max-height:28vh;overflow:auto;overflow-wrap:anywhere;font-size:15px;line-height:1.45;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#e1e1e1)}
-@media (min-width:700px){.sb-diff{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sb-diff>p,.sb-diff>.two{grid-column:1/-1}}
-/* v78 : les messages brefs (avec « Annuler ») passent au-dessus des fenêtres ; avant, z-index 20 < fenêtres 30 : « Annuler » était caché derrière Sid'Bot */
+/* v78 : les messages brefs (avec « Annuler ») passent au-dessus des fenêtres ; avant, z-index 20 < fenêtres 30 : « Annuler » était caché derrière les fenêtres */
 .toast{z-index:45}
-.sb-dtxt ul,.sb-dtxt ol{margin:4px 0;padding-left:22px}.sb-dtxt h3{font-size:16px;margin:6px 0 2px}
-.sb-diff{align-items:start}.sb-dcol .sb-dtxt{min-height:0}
 /* v79 : fiche « ? » des exercices */
 .exh-list{margin:0;padding-left:20px;display:grid;gap:4px}
 .exh-miss{display:grid;place-items:center;aspect-ratio:3/2;border-radius:12px;background:var(--surface-2,#ececec);color:var(--muted,#5e5e5e);padding:12px;text-align:center;font-size:14px;margin:0}
@@ -2899,17 +2860,6 @@ html[data-ds="elan"] .note-pages #noteBody, .note-pages #noteBody {
 @media(max-width:359px){html[data-ds="elan"] #vhead .logo-badged{display:none}}
 .ms-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ms-clock [data-mselapsed] { font-variant-numeric: tabular-nums; }
-/* v85 : Sid'Bot nutrition — tableau du repas ou du menu, puis total, puis question */
-.sb-nt{margin:0 0 10px;border:var(--rule,1px) solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
-.sb-nt-h{padding:9px 12px;font:600 14px/20px var(--font);border-bottom:var(--rule,1px) solid var(--line)}
-.sb-nt table{width:100%;border-collapse:collapse;font:400 13px/18px var(--font);font-variant-numeric:tabular-nums}
-.sb-nt th,.sb-nt td{padding:7px 8px;text-align:right;vertical-align:top;border-bottom:var(--rule,1px) solid var(--line)}
-.sb-nt thead th{font:600 11px/16px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.sb-nt tbody tr:last-child>*{border-bottom:0}
-.sb-nt th:first-child{text-align:left;font-weight:500;padding-left:12px;overflow-wrap:anywhere}.sb-nt td:last-child,.sb-nt th:last-child{padding-right:12px;white-space:nowrap}
-.sb-nt th i{font-style:normal;font-size:11px;color:var(--muted);border:var(--rule,1px) solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;white-space:nowrap}
-.sb-nt-steps{border-top:var(--rule,1px) solid var(--line);padding:8px 12px;font:400 13px/19px var(--font)}
-.sb-nt-steps summary{cursor:pointer;font-weight:600;list-style:none;min-height:28px;display:flex;align-items:center}.sb-nt-steps ol{margin:6px 0 2px;padding-left:20px}
 .nu-always{display:grid;gap:12px;margin-top:4px}.nu-al{display:grid;gap:6px}.nu-al-t{font:600 14px/20px var(--font)}
 .nu-al-chips{display:flex;flex-wrap:wrap;gap:6px}.nu-al-chips:empty{display:none}
 .nu-al-chip{display:inline-flex;align-items:center;gap:4px;padding-right:4px}.nu-al-chip button{border:0;background:none;color:var(--muted);min-width:28px;min-height:28px;display:grid;place-items:center;cursor:pointer;padding:0;font-size:16px}
@@ -2986,7 +2936,7 @@ html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 #pomoProjRow .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #pomoProjRow select{min-height:44px;font-size:16px;flex:1 1 160px;min-width:0}
 @media (max-width:360px){#v-time .tm-run{flex-direction:column;align-items:stretch}#v-time .tm-row{grid-template-columns:minmax(0,1fr) auto}#v-time .tm-wk{display:none}}
-/* v88 : Sid'Mail (Sid'Journée → Mails). Charte Élan : un seul bouton plein (Connecter, puis Envoyer à Sid'Bot), lignes ≥ 56 px, cibles ≥ 44 px. */
+/* v88 : Sid'Mail (Sid'Journée → Mails). Charte Élan : un seul bouton plein (Connecter), lignes ≥ 56 px, cibles ≥ 44 px. */
 #v-mail .ml-intro{display:flex;flex-direction:column;gap:12px;padding:16px}
 #v-mail .ml-intro p{margin:0}
 #v-mail .ml-exp{padding:12px;border-radius:12px;background:var(--app-soft,var(--surface-2));color:var(--ink)}#v-mail .ml-exp b{display:block;margin-bottom:4px}
@@ -3022,16 +2972,6 @@ html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 #v-mail .ml-vip svg{width:16px;height:16px}
 #v-mail .ml-vip:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 #v-mail .ml-empty{padding:16px;margin:0}
-#v-mail .mb-log{display:flex;flex-direction:column;gap:8px;margin:12px 0}
-#v-mail .mb-msg{padding:12px 14px;border-radius:14px;max-width:92%;overflow-wrap:anywhere}
-#v-mail .mb-msg.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
-#v-mail .mb-msg.bot{align-self:flex-start;background:var(--surface-2);color:var(--ink);display:flex;flex-direction:column;gap:8px}
-#v-mail .mb-msg.err{align-self:flex-start;color:var(--err);background:var(--surface)}
-#v-mail .mb-note{font-size:14px;color:var(--muted)}
-#v-mail .mb-act{min-height:44px;align-self:flex-start}
-#v-mail .mb-form{display:flex;gap:8px;flex-wrap:wrap}
-#v-mail .mb-form input{flex:1 1 200px;min-width:0;min-height:48px;font-size:16px}
-#v-mail .mb-form .btn{min-height:48px}
 #v-mail .ml-logout{margin-top:24px}
 #v-mail .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ml-clist{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;max-height:45vh;overflow:auto}
@@ -3039,7 +2979,6 @@ html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 .ml-clist li span{color:var(--muted);font-size:15px}
 #v-mail .ml-acts .mini,#v-mail .ml-bar .mini,#v-mail .ml-logout{padding:0 14px;border-radius:var(--r-ctl,10px);background:transparent;box-shadow:inset 0 0 0 1.5px var(--field-line);color:var(--ink);font:600 15px/1 var(--font)}
 #v-mail .ml-acts .danger{box-shadow:inset 0 0 0 1.5px var(--err);color:var(--err)}
-#v-mail .mb-act{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--app-ink,var(--ink));color:var(--app-ink,var(--ink))}
 
 /* v90 : Sid'Mail sur invitation */
 #v-mail .ml-lock-t{display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -3047,3 +2986,7 @@ html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 #v-mail .ml-lock-s{font-weight:600}
 #v-mail .ml-lock-s:empty{display:none}
 #v-mail .ml-have{display:block;min-height:44px;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
+/* v91 : fenêtre « Claude » (connecteur Sid'note) : photo d'assiette à partager */
+.nc-sheet{max-height:88vh;overflow:auto}
+.nc-sheet .aa-img{display:flex;align-items:center;gap:12px;margin-top:10px}
+.nc-sheet .aa-img img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:none}

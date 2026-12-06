@@ -208,6 +208,7 @@
     <div class="chips" id="chips"></div>
     <div id="tasks"></div>
     </details>
+    <details class="conv-tab" data-convtab="agenda"><summary><span>Conversation Claude</span><span class="conv-st small muted" data-convst="agenda"></span></summary><form class="conv-f conv-tab-f" data-conv="agenda"><p class="small muted">Colle ici le lien d'une conversation Claude : toutes tes demandes iront directement dedans. Le message est copié, il ne reste qu'à le coller et l'envoyer.</p><div class="conv-row"><input type="url" inputmode="url" class="conv-tab-in" data-convin="agenda" placeholder="https://claude.ai/chat/…" aria-label="Lien de la conversation Claude" autocomplete="off"><button class="btn" type="submit">Enregistrer</button></div><p class="small muted">Pour trouver le lien : ouvre la conversation sur claude.ai (navigateur ou ordinateur) et copie l'adresse de la page. Avec un projet (https://claude.ai/project/…), le message est déjà écrit ; avec une conversation, il est copié et il suffit de le coller. N'utilise pas « Partager » dans Claude : ce lien-là est public.</p><button type="button" class="linkbtn conv-del" data-convdel="agenda" hidden>Retirer</button></form></details>
   </section>
 
   <!-- POMODORO -->
@@ -292,7 +293,7 @@
       </div>
       <div class="card ml-intro" id="mlIntro">
         <p class="ml-exp" id="mlExpired" hidden role="status"><b>Reconnecte ta boîte Gmail</b> L'autorisation donnée à Google a expiré, c'est normal : elle ne dure qu'environ une heure et n'est gardée nulle part.</p>
-        <p>Lis tes mails récents, repère les importants et fais trier par Sid'Bot. Sid'Compagnon <b>n'envoie jamais de mail</b> et ne supprime jamais rien définitivement : spam, archive et corbeille ne se font qu'après ta confirmation.</p>
+        <p>Lis tes mails récents, repère les importants et trie-les toi-même. Sid'Compagnon <b>n'envoie jamais de mail</b> et ne supprime jamais rien définitivement : spam, archive et corbeille ne se font qu'après ta confirmation.</p>
         <button type="button" class="btn" id="mlConnect">Connecter ma boîte Gmail</button>
         <button type="button" class="linkbtn ml-have" id="mlBackAsk" hidden>Je n'ai pas encore accès : faire une demande</button>
         <p class="ml-err" id="mlErr" role="alert" hidden></p>
@@ -305,11 +306,6 @@
       <label class="ml-all" id="mlAllL"><input type="checkbox" id="mlAll"><span>Tout sélectionner</span></label>
       <div class="ml-acts" id="mlActs" hidden><span id="mlSelN"></span><button type="button" class="mini" data-mlmark="read">Marquer lu</button><button type="button" class="mini" data-mlmark="unread">Marquer non lu</button><button type="button" class="mini" data-mlact="important">Important</button><button type="button" class="mini" data-mlact="archive">Archiver</button><button type="button" class="mini" data-mlact="spam">Spam</button><button type="button" class="mini danger" data-mlact="trash">Corbeille</button></div>
       <div class="card ml-list" id="mlList"></div>
-      <h2>Demander à Sid'Bot</h2>
-      <p class="small muted">Sid'Bot lit les mails affichés (expéditeur, objet, date et un court extrait) pour répondre. Cette discussion n'est pas gardée : elle disparaît quand tu fermes l'app.</p>
-      <div class="mb-log" id="mbLog" aria-live="polite"></div>
-      <p class="small muted" id="mbBusy" hidden>Sid'Bot réfléchit…</p>
-      <form class="mb-form" id="mbForm"><label for="mbIn" class="sr">Ta question à Sid'Bot sur tes mails</label><input id="mbIn" maxlength="2000" autocomplete="off" placeholder="Ex. résume mes mails importants, trouve les spams"><button type="submit" class="btn" id="mbSend">Envoyer</button></form>
       <button type="button" class="mini ml-logout" id="mlLogout">Déconnecter ma boîte de cet appareil</button>
     </div>
   </section>
@@ -338,10 +334,11 @@
     </form>
     <button type="button" class="qbtn" id="msImportOpen" style="margin-top:4px">Importer une séance ou un programme</button>
     <div class="card form" id="msImport" hidden style="margin-top:10px">
-      <div class="small muted">Colle ici une séance ou un programme partagé depuis Sid'Compagnon, ou proposé par Sid'Bot. Une séance par titre, un exercice par ligne.</div>
+      <div class="small muted">Colle ici une séance ou un programme partagé depuis Sid'Compagnon, ou proposé par Claude. Une séance par titre, un exercice par ligne.</div>
       <textarea id="msPaste" rows="10" aria-label="Séance ou programme à importer" placeholder="Programme « Push Pull » (Sid'Compagnon)&#10;Séance « Push »&#10;1. Développé couché haltères : 4 séries × 6–10, repos 3 min&#10;2. Pec deck : 3 séries × 10–15, repos 2 min"></textarea>
       <div class="two"><button class="btn ghost" type="button" id="msImportCancel">Annuler</button><button class="btn" type="button" id="msImportBtn">Importer</button></div>
     </div>
+    <details class="conv-tab" data-convtab="muscu"><summary><span>Conversation Claude</span><span class="conv-st small muted" data-convst="muscu"></span></summary><form class="conv-f conv-tab-f" data-conv="muscu"><p class="small muted">Colle ici le lien d'une conversation Claude : toutes tes demandes iront directement dedans. Le message est copié, il ne reste qu'à le coller et l'envoyer.</p><div class="conv-row"><input type="url" inputmode="url" class="conv-tab-in" data-convin="muscu" placeholder="https://claude.ai/chat/…" aria-label="Lien de la conversation Claude" autocomplete="off"><button class="btn" type="submit">Enregistrer</button></div><p class="small muted">Pour trouver le lien : ouvre la conversation sur claude.ai (navigateur ou ordinateur) et copie l'adresse de la page. Avec un projet (https://claude.ai/project/…), le message est déjà écrit ; avec une conversation, il est copié et il suffit de le coller. N'utilise pas « Partager » dans Claude : ce lien-là est public.</p><button type="button" class="linkbtn conv-del" data-convdel="muscu" hidden>Retirer</button></form></details>
   </section>
 
   <!-- NUTRITION -->
@@ -396,7 +393,7 @@
         <button class="btn" type="submit" id="nuCalc" style="padding:14px;font-size:17px">Calculer mes besoins</button>
         <button type="button" class="btn ghost" id="nuCancel" hidden>Annuler</button>
       </form>
-      <p class="small muted" style="margin:8px 4px 0">Les calculs sont réalisés par Sid'Bot (une IA) à partir de ces informations. Ce n'est pas un avis médical.</p>
+      <p class="small muted" style="margin:8px 4px 0">Tes besoins sont calculés dans l'app ; si tu branches Claude (Anthropic), il estime les repas, photos et menus que tu lui confies. Ce n'est pas un avis médical.</p>
     </div>
     <!-- journée -->
     <div id="nuMain" hidden>
@@ -455,6 +452,7 @@
       <button type="button" class="qbtn" id="nuEditProfile" style="margin-top:10px"><i class="ic" data-i="plus"></i> Modifier mon profil</button>
       </div>
     </div>
+    <details class="conv-tab" data-convtab="nutri"><summary><span>Conversation Claude</span><span class="conv-st small muted" data-convst="nutri"></span></summary><form class="conv-f conv-tab-f" data-conv="nutri"><p class="small muted">Colle ici le lien d'une conversation Claude : toutes tes demandes iront directement dedans. Le message est copié, il ne reste qu'à le coller et l'envoyer.</p><div class="conv-row"><input type="url" inputmode="url" class="conv-tab-in" data-convin="nutri" placeholder="https://claude.ai/chat/…" aria-label="Lien de la conversation Claude" autocomplete="off"><button class="btn" type="submit">Enregistrer</button></div><p class="small muted">Pour trouver le lien : ouvre la conversation sur claude.ai (navigateur ou ordinateur) et copie l'adresse de la page. Avec un projet (https://claude.ai/project/…), le message est déjà écrit ; avec une conversation, il est copié et il suffit de le coller. N'utilise pas « Partager » dans Claude : ce lien-là est public.</p><button type="button" class="linkbtn conv-del" data-convdel="nutri" hidden>Retirer</button></form></details>
     <div class="soon" hidden><div class="soon-card"><div class="soon-ic"><i class="ic" data-i="lock"></i></div><b>Bientôt disponible</b><span class="small muted soon-en">Coming soon</span></div></div>
   </section>
 
@@ -517,7 +515,7 @@
           <button type="button" class="mini nu-mic nu-tool" id="nuMic" aria-label="Dicter"><i class="ic" data-i="mic"></i></button>
           <button class="btn" type="submit" id="nuAskBtn">Analyser</button>
         </div>
-        <a class="linkbtn nu-ai-link" id="nuAiLink" href="#" data-sidbot="forme">Demande à Sid'Bot</a>
+        <a class="linkbtn nu-ai-link" id="nuAiLink" href="#">Dis-le à Claude</a>
         <div id="nuResult"></div>
         <button type="button" class="linkbtn" id="nuManual" style="background:none;border:0;cursor:pointer;font-size:14px;justify-self:center">Saisir les valeurs à la main</button>
       </form>
@@ -543,6 +541,7 @@
       <form id="nfForm" class="nf-form" hidden><input id="nfIn" placeholder="Nom du dossier" aria-label="Nom du dossier" autocomplete="off" enterkeyhint="done"><button class="btn ghost" type="submit">Ajouter</button><button type="button" class="btn ghost" id="nfCancel">Annuler</button></form>
       <div class="ns-bar" id="nsBar" hidden></div>
       <div class="card" id="noteList"></div>
+      <details class="conv-tab" data-convtab="note"><summary><span>Conversation Claude</span><span class="conv-st small muted" data-convst="note"></span></summary><form class="conv-f conv-tab-f" data-conv="note"><p class="small muted">Colle ici le lien d'une conversation Claude : toutes tes demandes iront directement dedans. Le message est copié, il ne reste qu'à le coller et l'envoyer.</p><div class="conv-row"><input type="url" inputmode="url" class="conv-tab-in" data-convin="note" placeholder="https://claude.ai/chat/…" aria-label="Lien de la conversation Claude" autocomplete="off"><button class="btn" type="submit">Enregistrer</button></div><p class="small muted">Pour trouver le lien : ouvre la conversation sur claude.ai (navigateur ou ordinateur) et copie l'adresse de la page. Avec un projet (https://claude.ai/project/…), le message est déjà écrit ; avec une conversation, il est copié et il suffit de le coller. N'utilise pas « Partager » dans Claude : ce lien-là est public.</p><button type="button" class="linkbtn conv-del" data-convdel="note" hidden>Retirer</button></form></details>
     </div>
     <div id="noteEdit" hidden>
       <div class="coffre-editor-chrome">
@@ -650,14 +649,15 @@
     </div>
       </div>
     </details>
-    <details class="setsec" data-sec="sidbot" id="sbSec"><summary><span>Sid'Bot</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <details class="setsec" data-sec="claude" id="mcpSec"><summary><span>Claude</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
       <div class="setsec-in">
     <div class="card">
-      <div class="row"><div class="grow"><b>Sid'Bot, ton assistant</b><div class="small muted">Il répond dans Sid'Journée, Sid'Forme et Sid'Note, sans quitter l'app. Il ne voit que ta question et ce que tu choisis de partager ; jamais tes notes secrètes. Il propose, tu valides : rien n'est modifié sans ton accord.</div><div class="small muted" id="sbState"></div></div></div>
-      <div class="row"><button type="button" class="btn" data-sidbot="" style="width:100%">Ouvrir Sid'Bot</button></div>
+      <div class="ai-st" id="aiState"></div>
+      <div class="row"><div class="grow small muted">Claude calcule tes repas, crée tes menus et tes programmes, lit ton agenda et ajoute tâches et notes, puis tout arrive ici, grâce au connecteur Sid'note. Il ne voit jamais tes mots de passe, tes documents ni tes notes secrètes.</div></div>
+      <div class="row"><button type="button" class="btn" data-aiwiz="1" id="aiMain" style="width:100%">Brancher Claude</button></div>
       <div id="mcpOld" hidden>
-        <div class="ai-adv-h">Anciennes adresses du connecteur</div>
-        <div class="row"><div class="grow small muted">Créées pour l'ancien branchement à Claude. Tu peux les retirer : elles ne servent plus à Sid'Bot.</div></div>
+        <div class="ai-adv-h">Adresses du connecteur</div>
+        <div class="row"><div class="grow small muted">Chaque adresse donne à Claude l'accès à ton compte. Retire celles que tu n'utilises plus : Claude perd aussitôt l'accès.</div></div>
         <div id="mcpList"></div>
       </div>
     </div>
@@ -672,10 +672,9 @@
     <div class="card priv">
       <div class="row"><span class="priv-ic"><i class="ic" data-i="database"></i></span><div class="grow"><b>Ce que tu écris</b><div class="small muted">Planning, tâches, notes, séances, nutrition et réglages sont enregistrés dans ton compte, sur les serveurs de Supabase, en Europe (Francfort, Allemagne). Les autres utilisateurs ne peuvent pas les voir. L'administrateur de Sid'Compagnon (SidCorp) peut techniquement y accéder pour l'entretien, mais ne les consulte pas.</div></div></div>
       <div class="row"><span class="priv-ic"><i class="ic" data-i="shield"></i></span><div class="grow"><b>Notes secrètes</b><div class="small muted">Chiffrées sur ton appareil avant d'être envoyées, avec une clé protégée par le mot de passe de ton compte (ou ta phrase secrète pour les anciennes protections) : le serveur ne garde que du chiffré. Ton code à 5 chiffres sert seulement à les déverrouiller sur ton appareil. Si elles sont encore protégées par le code seul, ouvre-les une fois pour renforcer leur protection.</div></div></div>
-      <div class="row"><span class="priv-ic"><i class="ic" data-i="camera"></i></span><div class="grow"><b>Photos de tes plats</b><div class="small muted">Quand tu demandes l'analyse d'une photo, elle est réduite puis envoyée par Sid'Bot à Groq (États-Unis), qui estime les calories. Elle n'est pas enregistrée dans ton compte. Groq ne garde pas le contenu des demandes par défaut, mais peut journaliser les entrées et sorties pour la fiabilité ou la lutte contre les abus jusqu'à 30 jours, ou davantage si la loi l'impose. Les métadonnées d'usage sont conservées séparément du contenu. Une petite vignette peut rester sur ton appareil.</div></div></div>
-      <div class="row"><span class="priv-ic"><i class="ic" data-i="apple"></i></span><div class="grow"><b>Textes de nutrition</b><div class="small muted">Le calcul des besoins de ton profil se fait sur ton appareil. Une recherche d'aliment peut envoyer le texte ou le code-barres à Open Food Facts via le serveur Sid'Compagnon, sans ton e-mail ni ton identifiant de compte. L'index Ciqual se recherche sur ton appareil. Les aliments déjà connus viennent d'une mémoire d'aliments partagée entre les comptes, sans lien avec le tien (par exemple « 100 g de riz = 130 kcal ») : une recherche n'y est pas enregistrée, mais le nom d'un aliment noté par Claude via le connecteur peut y être ajouté. N'y mets pas d'information personnelle. Un repas à estimer passe par Sid'Bot, comme les photos.</div></div></div>
-      <div class="row"><span class="priv-ic"><i class="ic" data-i="message"></i></span><div class="grow"><b>Sid'Bot</b><div class="small muted">Ta question et le contexte que tu choisis de partager, affiché avant l'envoi, passent par le serveur Sid'Compagnon vers Groq (États-Unis). Le contenu n'est pas conservé par défaut, mais des journaux peuvent être gardés jusqu'à 30 jours pour la fiabilité ou les abus, ou davantage si la loi l'impose. Les métadonnées d'usage sont conservées séparément. L'activation de Zero Data Retention n'est pas confirmée ici. L'app n'ajoute pas tes notes secrètes au contexte.</div></div></div>
-      <div class="row"><span class="priv-ic"><i class="ic" data-i="file"></i></span><div class="grow"><b>Claude et le connecteur</b><div class="small muted">Le connecteur utilise ton propre compte Claude (Anthropic, États-Unis), selon ton offre et tes réglages. À ta demande et selon tes autorisations dans Claude, ses outils peuvent lire ou modifier les rubriques accessibles de ton compte : notes non secrètes et pièces jointes, agenda, tâches, nutrition, musculation. Le connecteur n'expose pas les notes secrètes ni l'ancien coffre. Les échanges transitent par Vercel et Supabase. Retirer l'accès dans Réglages bloque les prochains appels ; cela n'efface pas les copies déjà reçues par Anthropic.</div></div></div>
+      <div class="row"><span class="priv-ic"><i class="ic" data-i="camera"></i></span><div class="grow"><b>Photos de tes plats</b><div class="small muted">Lorsque tu envoies une photo de ton repas à Claude, elle est stockée temporairement dans Supabase (UE) et transmise à ton compte Claude (Anthropic) via le connecteur Sid'note. Le connecteur retire la photo de Supabase après l'avoir lue.</div></div></div>
+      <div class="row"><span class="priv-ic"><i class="ic" data-i="apple"></i></span><div class="grow"><b>Textes de nutrition</b><div class="small muted">Le calcul des besoins de ton profil se fait sur ton appareil. Une recherche d'aliment peut envoyer le texte ou le code-barres à Open Food Facts via le serveur Sid'Compagnon, sans ton e-mail ni ton identifiant de compte. L'index Ciqual se recherche sur ton appareil. Les aliments déjà connus viennent d'une mémoire d'aliments partagée entre les comptes, sans lien avec le tien (par exemple « 100 g de riz = 130 kcal ») : une recherche n'y est pas enregistrée, mais le nom d'un aliment noté par Claude via le connecteur peut y être ajouté. N'y mets pas d'information personnelle.</div></div></div>
+      <div class="row"><span class="priv-ic"><i class="ic" data-i="file"></i></span><div class="grow"><b>Claude et le connecteur Sid'note</b><div class="small muted">Le connecteur Sid'note utilise ton propre compte Claude (Anthropic, États-Unis), selon ton offre et tes réglages. À ta demande et selon tes autorisations dans Claude, ses outils peuvent lire ou modifier les rubriques accessibles de ton compte : notes non secrètes et pièces jointes, agenda, tâches, nutrition, musculation. Le connecteur n'expose pas les notes secrètes ni l'ancien coffre. Les échanges transitent par Vercel et Supabase. Retirer l'accès dans Réglages bloque les prochains appels ; cela n'efface pas les copies déjà reçues par Anthropic.</div></div></div>
       <div class="row"><span class="priv-ic"><i class="ic" data-i="globe"></i></span><div class="grow"><b>Le site</b><div class="small muted">Vercel héberge l'application et relaie le connecteur Claude vers Supabase. Les échanges du connecteur et des données techniques, dont l'adresse IP, passent donc par Vercel. Les données de ton compte restent hébergées chez Supabase en Europe. Pas de publicité ni de pisteur dans l'app ; SidCorp ne vend pas tes données.</div></div></div>
     </div>
     <div class="card" style="margin-top:10px">
@@ -706,7 +705,7 @@
     <div class="card" id="stats"></div>
       </div>
     </details>
-    <p class="small muted" style="margin:18px 4px">Sid'Compagnon · version 90 · une app <b>SidCorp</b></p>
+    <p class="small muted" style="margin:18px 4px">Sid'Compagnon · version 91 · une app <b>SidCorp</b></p>
   </section>
 </main>
 
@@ -778,17 +777,6 @@
     <div id="muqBody" class="muq"></div>
   </div>
 </div>
-<div class="sheet-bg" id="sbSheet" hidden>
-  <div class="sheet card sb-sheet">
-    <div class="sheet-head"><span class="sb-head"><b id="sbTitle" class="notr">Sid'Bot</b><span class="small muted notr" id="sbSub"></span></span><button type="button" class="x" id="sbClose" aria-label="Fermer"><span class="gi gi-close" aria-hidden="true"></span></button></div>
-    <div class="seg sb-apps" role="group" aria-label="Application" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button type="button" data-sbapp="journee" aria-pressed="true" class="notr">Sid'Journée</button><button type="button" data-sbapp="forme" aria-pressed="false" class="notr">Sid'Forme</button><button type="button" data-sbapp="note" aria-pressed="false" class="notr">Sid'Note</button></div>
-    <div class="sb-ctx" id="sbCtx"></div>
-    <div class="sb-list" id="sbList" aria-live="polite"></div>
-    <div class="sb-img" id="sbImg" hidden></div>
-    <form class="sb-form" id="sbForm"><textarea id="sbIn" rows="1" maxlength="4000" placeholder="Écris ta question…" aria-label="Ta question pour Sid'Bot" enterkeyhint="send"></textarea><button class="btn" type="submit" id="sbSend">Envoyer</button></form>
-    <div class="sb-foot"><span class="small muted">Sid'Bot peut se tromper : vérifie ce qui compte.</span><button type="button" class="linkbtn" id="sbClear" hidden>Effacer la conversation</button></div>
-  </div>
-</div>
 <div class="sheet-bg" id="nuCopySheet" hidden role="dialog" aria-modal="true" aria-labelledby="nuCopyTitle">
   <div class="sheet card">
     <div class="sheet-head"><b id="nuCopyTitle" class="notr">Copier ce repas</b><button type="button" class="x" id="nuCopyClose" aria-label="Fermer"><span class="gi gi-close" aria-hidden="true"></span></button></div>
@@ -812,7 +800,7 @@
   <div class="sheet card">
     <div class="sheet-head"><b>Tes données de santé</b><button type="button" class="x" id="consentClose" aria-label="Fermer"><span class="gi gi-close" aria-hidden="true"></span></button></div>
     <p class="small" style="margin:0">Pour la nutrition, les graphiques et ton programme de musculation, Sid'Compagnon utilise ton âge, ton poids, ta taille, ton sport, ce que tu manges, tes séances et les zones à ménager. Ce sont des données de santé.</p>
-    <p class="small muted" style="margin:0">Elles restent dans ton compte (Supabase, Europe). Si tu poses une question à Sid'Bot, seul ce que tu choisis de partager part vers le service d'IA, pour te répondre. Tu peux retirer ton accord à tout moment dans Réglages, et supprimer tes données.</p>
+    <p class="small muted" style="margin:0">Tes données de santé restent dans ton compte (Supabase, Europe). Si tu utilises le connecteur Sid'note, Claude peut accéder aux données de nutrition et de musculation selon les autorisations que tu lui donnes. Tu peux retirer ton accord à tout moment dans Réglages et supprimer tes données.</p>
     <button type="button" class="linkbtn" data-openlegal="privacy">Lire la politique de confidentialité</button>
     <div class="two"><button type="button" class="btn ghost" id="consentNo">Pas maintenant</button><button type="button" class="btn" id="consentYes">J'accepte</button></div>
   </div>
@@ -856,8 +844,7 @@
       <li>L'autorisation Google reste <b>sur cet appareil</b>, en mémoire, environ une heure. Elle n'est enregistrée ni dans ton compte ni sur nos serveurs.</li>
       <li>Sid'Compagnon <b>n'envoie jamais de mail</b>, ne crée pas de brouillon et ne supprime jamais rien définitivement.</li>
       <li>Spam, archive, important et corbeille : seulement après ta confirmation, mail par mail.</li>
-      <li>Quand tu poses une question à Sid'Bot, l'expéditeur, l'objet, la date et un court extrait des mails affichés (20 au plus) passent par notre fonction Sid'Bot (Supabase, Francfort) puis par le modèle d'IA de Groq (États-Unis). Rien n'est gardé par Sid'Compagnon.</li>
-      <li>Les mails contiennent aussi des données de tes correspondants : n'utilise Sid'Bot que pour ta propre boîte.</li>
+      <li>Aucune IA ne lit les mails dans Sid'Mail. Le connecteur Sid'note n'y a pas accès.</li>
     </ul>
     <div class="tm-sacts"><button type="button" class="btn" id="mailConsentOk">J'ai compris, continuer</button></div>
   </div>

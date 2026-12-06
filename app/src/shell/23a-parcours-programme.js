@@ -1,5 +1,5 @@
 /* ---------- v77 : « Créer mon programme » — parcours de questions, récapitulatif, aperçu, activation (lot M3, Claude Code) ---------- */
-// Le moteur (muBuild, muAlternatives) est dans 23b (lot M1, Codex) ; la génération par Sid'Bot passe par la fonction « sidbot » (task "programme", lot M2).
+// Le moteur (muBuild, muAlternatives) est dans 23b (lot M1, Codex) ; v91 : « Créer avec Claude » envoie les réponses à Claude (connecteur Sid'note, enregistrer_programme) ; Sid'Bot retiré.
 // Réponses par compte : data.prefs.muDraft = {v:1, answers, step, at} (synchronisé avec le compte, donc séparé entre personnes).
 // Rien n'est activé sans aperçu ni confirmation ; l'ancien programme est archivé (ses séances et leur historique restent dans « Mes séances »).
 const MUQ_GOALS=[["muscle","Prendre du muscle"],["force","Gagner en force"],["gras","Perdre du gras"],["forme","Être en forme"],["endu","Gagner en endurance"]];
@@ -22,7 +22,7 @@ const MUQ_STEPS=[
   {id:"prefs",t:"Des exercices à privilégier ou à éviter ?",why:"Facultatif : tes exclusions sont toujours respectées.",opt:true},
   {id:"body",t:"Des zones à ménager ?",why:"Facultatif. Sert seulement à éviter certains mouvements ; ce n'est pas un avis médical.",opt:true},
   {id:"other",t:"Pratiques-tu d'autres sports ?",why:"Facultatif. Avec beaucoup d'autres activités, le volume de musculation reste modéré pour laisser récupérer.",opt:true,req:a=>(a.other||[]).every(o=>Number.isInteger(o.perWeek)&&o.perWeek>=1&&o.perWeek<=14)},
-  {id:"notes",t:"Une précision ?",why:"Facultatif. Utilisée seulement par Sid'Bot quand tu crées avec lui.",opt:true},
+  {id:"notes",t:"Une précision ?",why:"Facultatif. Transmise à Claude seulement si tu crées ton programme avec lui.",opt:true},
   {id:"recap",t:"Récapitulatif",why:"Vérifie, corrige une réponse si besoin, puis crée ton programme."}];
 const muqSteps=a=>MUQ_STEPS.filter(s=>!s.show||s.show(a));
 // réponses de départ : brouillon en cours, sinon profil du programme actuel (ancien format compris), sinon valeurs courantes
@@ -36,7 +36,7 @@ let muq=null; // {answers, step, back:"recap"|null, preview:{plan,why,warnings,e
 function muqSave(){data.prefs.muDraft={v:1,answers:muq.answers,step:muq.step,at:new Date().toISOString()};save()}
 function muqOpen(opt){opt=opt||{};const d=data.prefs.muDraft;
   const a=opt.fresh||!d||!d.answers?muqFromProfile(PL()&&PL().profile):d.answers;
-  muq={uid:sbUid(),answers:JSON.parse(JSON.stringify(a)),step:opt.step||(!opt.fresh&&d&&d.step)||"goal",back:null,preview:null,busy:false,req:null,q:""};
+  muq={uid:acctUid(),answers:JSON.parse(JSON.stringify(a)),step:opt.step||(!opt.fresh&&d&&d.step)||"goal",back:null,preview:null,busy:false,req:null,q:""};
   if(opt.step==="recap")muq.step="recap";
   $("coachSheet").hidden=false;muqRender()}
 function muqClose(){if(muq&&!muq.preview)muqSave();$("coachSheet").hidden=true}
@@ -71,9 +71,9 @@ function muqStepBody(id,a){
     const missing=muqSteps(a).filter(s=>s.req&&!s.req(a));
     return `<dl class="muq-recap">${rows.map(([s,k,v])=>`<div class="muq-rr"><dt>${L(k)}</dt><dd class="notr">${v?esc(v):`<span class="muted">${L("Non renseigné")}</span>`}</dd><button type="button" class="linkbtn" data-muqedit="${s}" aria-label="${L("Modifier")} : ${L(k)}">${L("Modifier")}</button></div>`).join("")}</dl>
       ${missing.length?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${L("Il manque une réponse")} : ${missing.map(s=>L(s.t)).join(" ; ")}</span></p>`:""}
-      <div class="muq-gen">${sbReadyForProgram()?`<button type="button" class="btn" data-muqgen="ia" ${missing.length||muq.busy?"disabled":""}>${L("Créer avec Sid'Bot")}</button>`:""}
-        <button type="button" class="btn ${sbReadyForProgram()?"ghost":""}" data-muqgen="app" ${missing.length||muq.busy?"disabled":""}>${L(sbReadyForProgram()?"Créer avec les règles de l'app":"Créer mon programme")}</button></div>
-      <p class="small muted">${L("Sid'Bot compose à partir de tes réponses ; les règles de l'app fonctionnent sans connexion. Dans les deux cas, tu vois l'aperçu avant d'activer.")}</p>
+      <div class="muq-gen"><button type="button" class="btn" data-muqgen="app" ${missing.length||muq.busy?"disabled":""}>${L("Créer mon programme")}</button>
+        ${muqClaudeOk()?`<button type="button" class="btn ghost" data-muqclaude="1" ${missing.length||muq.busy?"disabled":""}>${L("Créer avec Claude")}</button>`:""}</div>
+      <p class="small muted">${L("Les règles de l'app créent ton programme, même sans connexion, et tu vois l'aperçu avant d'activer. Avec Claude, il est composé dans ta conversation puis arrive ici tout seul par le connecteur.")}</p>
       ${(()=>{const X=window.SIDFIT_EXERCICES,n=X?X.groupes.flatMap(g=>g.exercices).filter(e=>!exHelpReady(e.nom)).length:0;return n?`<p class="small muted" role="note">${n} ${L(n>1?"exercices du catalogue n'ont pas encore de fiche « ? » complète (photos et conseils) : s'ils sont choisis, ils apparaissent avec la mention « Fiche en préparation ».":"exercice du catalogue n'a pas encore de fiche « ? » complète (photos et conseils) : s'il est choisi, il apparaît avec la mention « Fiche en préparation ».")}</p>`:""})()}
       ${PL()?`<button type="button" class="linkbtn" data-muqsaveprefs="1">${L("Enregistrer mes réponses sans changer de programme")}</button>`:""}`}
   return ""}
@@ -84,46 +84,39 @@ function muqRender(){const box=$("muqBody");if(!box)return;
   box.innerHTML=`<div class="muq-prog"><span class="small muted">${s.id==="recap"?L("Dernière étape"):`${L("Étape")} ${i+1} ${L("sur")} ${st.length-1}`}</span><span class="muq-bar" aria-hidden="true"><i style="width:${Math.round((i+1)/st.length*100)}%"></i></span></div>
     <h2 class="muq-t" id="muqTitle" tabindex="-1">${L(s.t)}</h2><p class="small muted muq-why">${L(s.why)}</p>
     <div class="muq-body">${muqStepBody(s.id,muq.answers)}</div>
-    ${muq.busy?`<div class="muq-busy" role="status"><span class="spin" aria-hidden="true"></span>${L(muq.busy==="ia"?"Sid'Bot compose ton programme…":"Création du programme…")}</div>`:""}
-    ${muq.err?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${esc(L(muq.err))}</span>${muq.errApp?`<button type="button" class="linkbtn" data-muqgen="app">${L("Créer avec les règles de l'app")}</button>`:""}</p>`:""}
+    ${muq.busy?`<div class="muq-busy" role="status"><span class="spin" aria-hidden="true"></span>${L("Création du programme…")}</div>`:""}
+    ${muq.err?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${esc(L(muq.err))}</span></p>`:""}
     ${s.id!=="recap"?`<div class="muq-nav"><button type="button" class="btn ghost" data-muqprev="1" ${i?"":"disabled"}>${L("Retour")}</button>
       <button type="button" class="btn" data-muqnext="1" ${s.req&&!s.req(muq.answers)?"disabled":""}>${L(muq.back==="recap"?"Revenir au récapitulatif":s.opt&&!muqHas(s.id)?"Passer":"Suivant")}</button></div>`:`<div class="muq-nav"><button type="button" class="btn ghost" data-muqprev="1">${L("Retour")}</button></div>`}`}
 function muqHas(id){const a=muq.answers;return id==="prefs"?(a.prefer||[]).length+(a.avoidEx||[]).length>0:id==="body"?(a.avoidZones||[]).length>0||!!a.pain:id==="other"?(a.other||[]).length>0:id==="notes"?!!String(a.notes||"").trim():true}
 // ---- génération ----
-const sbReadyForProgram=()=>!!(session&&!isTrial()&&navigator.onLine);
+const muqClaudeOk=()=>!!(session&&!isTrial());
 async function muqGenerate(mode){if(muq.busy)return;const a=muq.answers,reqId=uid();muq.req=reqId;muq.err="";muq.errApp=false;muq.busy=mode;muqRender();
   try{let r;
-    if(mode==="ia"){if(!(await nuConsent())){muq.busy=false;muqRender();return}r=await muqAskSidbot(a,reqId)}
-    else{if(typeof muBuild!=="function")throw Object.assign(new Error("Le créateur de programme n'est pas disponible dans cette version."),{fatal:true});r=muBuild(a,LANG==="en"?"en":"fr");r.src="app"}
+    if(typeof muBuild!=="function")throw Object.assign(new Error("Le créateur de programme n'est pas disponible dans cette version."),{fatal:true});r=muBuild(a,LANG==="en"?"en":"fr");r.src="app";
     if(muq.req!==reqId)return; // une demande plus récente a pris le relais (double toucher, nouvel essai)
     if(!r||!r.plan||!Array.isArray(r.plan.days)||!r.plan.days.length)throw new Error("Le programme reçu est incomplet.");
     muq.preview={plan:r.plan,why:r.why||[],warnings:r.warnings||[],est:r.est||[],src:r.src||mode};muq.busy=false;muqRender()}
-  catch(e){if(!muq||muq.req!==reqId||e&&e.stale)return;muq.busy=false;muq.err=e&&e.message?e.message:"Création impossible pour l'instant.";muq.errApp=mode==="ia"&&typeof muBuild==="function";muqRender()}}
-// revue Codex : la réponse n'est appliquée que pour le compte qui a fait la demande (déconnexion ou changement de compte pendant l'appel)
-async function muqAskSidbot(a,reqId,change,current){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),60000),uid0=sbUid(),same=()=>sbUid()===uid0;
-  try{const jwt=await token();if(!same())throw Object.assign(new Error("Compte changé : demande annulée."),{stale:true});
-    const r=await fetch(SUPABASE_URL+"/functions/v1/sidbot",{method:"POST",signal:ctl.signal,headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Authorization:"Bearer "+jwt},
-      body:JSON.stringify({app:"forme",task:"programme",locale:LANG==="en"?"en":"fr",requestId:reqId,answers:a,...(change?{change:String(change).slice(0,600)}:{}),...(current?{currentPlan:current}:{})})});
-    let j=null;try{j=await r.json()}catch(e){}
-    if(!same())throw Object.assign(new Error("Compte changé : demande annulée."),{stale:true});
-    if(j&&j.usage)sbUse=j.usage;
-    if(!r.ok||!j||j.error){const code=(j&&j.error)||(r.status===429?"rate":r.status===401?"auth":"unavailable");throw new Error(SB_ERR[code]||(j&&typeof j.message==="string"?j.message.slice(0,200):SB_ERR.unavailable))}
-    return {...j,src:"ia"}}
-  catch(e){if(e&&e.name==="AbortError")throw new Error(SB_ERR.timeout);if(e instanceof TypeError)throw new Error(SB_ERR.offline);throw e}
-  finally{clearTimeout(tm)}}
+  catch(e){if(!muq||muq.req!==reqId||e&&e.stale)return;muq.busy=false;muq.err=e&&e.message?e.message:"Création impossible pour l'instant.";muqRender()}}
+// v91 : création par Claude — les réponses partent dans le message ; Claude lit le profil (muscu_programme) et enregistre le programme
+// (enregistrer_programme), qui arrive ici tout seul. Les réponses sont gardées comme profil du brouillon, rien n'est activé ici.
+async function muqClaude(){const a=muq.answers;if(muqSteps(a).some(s=>s.req&&!s.req(a)))return;if(!(await nuConsent()))return;
+  muqSave();$("coachSheet").hidden=true;aiHandoff(coachPrompt("new",null,muqPromptAnswers(a)),"muscu")}
+// réponses du parcours → champs lus par coachPrompt (libellés lisibles, pas les clés internes)
+function muqPromptAnswers(a){return {goal:a.goal,days:a.days,dur:a.dur,notes:[a.notes,a.level&&`${L("Niveau")} : ${muqLbl(MUQ_LEVELS,a.level)}`,a.place&&`${L("Lieu")} : ${muqLbl(MUQ_PLACES,a.place)}`,
+    (a.equip||[]).length&&`${L("Matériel")} : ${a.equip.map(e=>muqLbl(MUQ_EQUIP,e)).join(", ")}`,(a.other||[]).length&&`${L("Autres sports")} : ${a.other.map(o=>`${muqLbl(MUQ_OTHER,o.sport||o)||o.sport||o}${o.perWeek?` (${o.perWeek}×/${L("sem.")})`:""}`).join(", ")}`].filter(Boolean).join(". "),
+  avoid:(a.avoidZones||[]).map(z=>muqLbl(MUQ_ZONES,z)||z),pain:a.pain&&a.pain!=="none"?muqLbl(MUQ_PAIN,a.pain):"",prefer:a.prefer||[],avoidEx:a.avoidEx||[]}}
 // ---- aperçu ----
 const muqRest=s=>{s=+s||0;return s>=60?(Math.round(s/60*10)/10+"").replace(".",LANG==="en"?".":",")+" min":s+" s"};
 const muqRir=r=>{const n=parseInt(r,10);return isFinite(n)?`${L("garde")} ${n} ${L(n>1?"répétitions en réserve":"répétition en réserve")}`:""};
 function muqRenderPreview(){const pv=muq.preview,box=$("muqBody"),old=PL();$("coachTitle").textContent=L("Aperçu du programme");
-  box.innerHTML=`<p class="small muted">${L(pv.src==="ia"?"Composé par Sid'Bot à partir de tes réponses, vérifié par l'app.":"Créé par les règles de l'app à partir de tes réponses.")} ${L("Rien n'est activé tant que tu n'as pas confirmé.")}</p>
+  box.innerHTML=`<p class="small muted">${L(pv.src==="ia"?"Composé par une IA à partir de tes réponses, vérifié par l'app.":"Créé par les règles de l'app à partir de tes réponses.")} ${L("Rien n'est activé tant que tu n'as pas confirmé.")}</p>
     ${pv.why.length?`<div class="muq-why-box"><b>${L("Pourquoi cette organisation")}</b><ul>${pv.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`:""}
     ${pv.warnings.map(w=>`<p class="muq-warn" role="note">${IC("alert")||""}<span>${esc(w)}</span></p>`).join("")}
     <ol class="muq-days">${pv.plan.days.map((d,di)=>`<li class="muq-day"><div class="muq-dh"><b class="notr">${esc(d.name||L("Séance")+" "+(di+1))}</b>${pv.est[di]?`<span class="small muted">≈ ${pv.est[di]} min</span>`:""}</div>
       <ul class="muq-ex">${(d.ex||[]).map((e,ei)=>`<li><div class="grow"><span class="muq-exn">${esc(L(e.name))}${exHelpReady(e.name)?` <button type="button" class="mini ex-help" data-muqhelp="${esc(e.name)}" aria-label="${L("Voir comment effectuer cet exercice")} : ${esc(L(e.name))}">${IC("help")}</button>`:` <span class="small muted ex-prep">${L("Fiche en préparation")}</span>`}</span><span class="small muted">${esc([e.sets?`${e.sets} × ${e.reps||""}`.trim():"",e.rest?`${L("repos")} ${muqRest(e.rest)}`:"",muqRir(e.rir)].filter(Boolean).join(" · "))}</span>${e.note?`<span class="small muted notr">${esc(e.note)}</span>`:""}</div>
         <button type="button" class="linkbtn" data-muqalt="${di}:${ei}">${L("Remplacer")}</button>${muq.alt===di+":"+ei?muqAltList(e):""}</li>`).join("")}</ul></li>`).join("")}</ol>
     <p class="small muted">${L("Charges : commence léger, avec une charge que tu peux soulever 2 à 3 répétitions de plus que prévu ; augmente quand toutes les séries atteignent le haut de la fourchette.")} ${L("Ce programme n'est pas un avis médical.")}</p>
-    ${sbReadyForProgram()?`<div class="muq-change"><label class="eyebrow" for="muqChange">${L("Demander une modification à Sid'Bot")}</label><textarea id="muqChange" rows="2" maxlength="600" placeholder="${L("Ex. remplace la séance jambes du vendredi par du haut du corps")}"></textarea><button type="button" class="btn ghost" data-muqchange="1" ${muq.busy?"disabled":""}>${L("Demander")}</button></div>`:""}
-    ${muq.busy?`<div class="muq-busy" role="status"><span class="spin" aria-hidden="true"></span>${L("Sid'Bot modifie le programme…")}</div>`:""}
     ${muq.err?`<p class="muq-warn" role="alert">${IC("alert")||""}<span>${esc(L(muq.err))}</span></p>`:""}
     ${muq.confirm?`<div class="muq-confirm" role="alertdialog" aria-labelledby="muqCfT"><b id="muqCfT">${L("Remplacer ton programme actuel ?")}</b><p class="small">${L("Ton programme actuel")} « <span class="notr">${esc((old&&old.name)||L("Mon programme"))}</span> » ${L("sera rangé dans « Mes séances » comme programme précédent : ses séances et ton historique sont conservés. Le nouveau programme devient ton programme suivi.")}</p>
       <div class="two"><button type="button" class="btn ghost" data-muqcancel="1">${L("Annuler")}</button><button type="button" class="btn" data-muqactivate="2">${L("Oui, activer")}</button></div></div>`:""}
@@ -131,7 +124,7 @@ function muqRenderPreview(){const pv=muq.preview,box=$("muqBody"),old=PL();$("co
 function muqAltList(e){const alts=typeof muAlternatives==="function"?muAlternatives(e.name,muq.answers):[];
   return `<div class="muq-alts" role="group" aria-label="${L("Remplacer par")}">${alts.length?alts.slice(0,6).map(n=>`<span class="muq-alt"><button type="button" class="pill" data-muqpick="${esc(n)}">${esc(L(n))}</button>${exHelpReady(n)?`<button type="button" class="mini ex-help" data-muqhelp="${esc(n)}" aria-label="${L("Voir comment effectuer cet exercice")} : ${esc(L(n))}">${IC("help")}</button>`:""}</span>`).join(""):`<span class="small muted">${L("Aucune alternative compatible avec ton matériel et tes exclusions.")}</span>`}</div>`}
 // ---- activation : archive l'ancien programme, jamais de remplacement silencieux ----
-function muqActivate(){const pv=muq.preview;if(!pv||muq.activating)return;if(muq.uid&&muq.uid!==sbUid()){muq=null;$("coachSheet").hidden=true;return}muq.activating=true;
+function muqActivate(){const pv=muq.preview;if(!pv||muq.activating)return;if(muq.uid&&muq.uid!==acctUid()){muq=null;$("coachSheet").hidden=true;return}muq.activating=true;
   try{const a=muq.answers,pl={...pv.plan,id:pv.plan.id||uid(),v:undefined,profile:{...a},at:new Date().toISOString(),upd:Date.now(),src:pv.src==="ia"?"ia":"app"};delete pl.v;
     planApply(pl);data.prefs.muGoal=a.goal;delete data.prefs.muDraft;save();
     $("coachSheet").hidden=true;muq=null;renderMuscu();toast("Programme activé : tes anciennes séances restent dans « Mes séances »")}
@@ -150,15 +143,13 @@ $("muqBody").addEventListener("click",e=>{const t=e.target.closest("button");if(
   if(d.muqprev){if(muq.step==="notes"){const n=$("muqNotes");if(n)a.notes=n.value.trim().slice(0,600)}muq.back=null;muqPrev();return}
   if(d.muqedit){muq.back="recap";muqGo(d.muqedit);return}
   if(d.muqgen){muqGenerate(d.muqgen);return}
+  if(d.muqclaude){muqClaude();return}
   if(d.muqsaveprefs){const pl=PL();if(pl){pl.profile={...(pl.profile||{}),...a};pl.upd=Date.now();M().upd=Date.now()}data.prefs.muGoal=a.goal;delete data.prefs.muDraft;save();$("coachSheet").hidden=true;muq=null;renderMuscu();toast("Préférences enregistrées");return}
   if(d.muqback){muq.preview=null;muq.confirm=false;muq.err="";muqGo("recap");return}
   if(d.muqalt){muq.alt=muq.alt===d.muqalt?null:d.muqalt;muqRender();return}
   if(d.muqpick){const [di,ei]=String(muq.alt||"").split(":").map(Number);muq.alt=null;
     try{const r=muReplace(muq.preview.plan,di,ei,d.muqpick,a,LANG==="en"?"en":"fr");muq.preview={...muq.preview,plan:r.plan,why:r.why||muq.preview.why,warnings:r.warnings||[],est:r.est||muq.preview.est};muq.err=""}
     catch(err){muq.err=err&&err.message?err.message:"Remplacement impossible."}muqRender();return}
-  if(d.muqchange){const c=$("muqChange"),txt=c?c.value.trim():"";if(!txt){toast("Écris d'abord ta demande");return}if(muq.busy)return;const reqId=uid();muq.req=reqId;muq.busy="ia";muq.err="";muqRender();
-    muqAskSidbot(a,reqId,txt,muq.preview&&muq.preview.plan).then(r=>{if(muq.req!==reqId)return;if(!r.plan||!Array.isArray(r.plan.days)||!r.plan.days.length)throw new Error("Le programme reçu est incomplet.");muq.preview={plan:r.plan,why:r.why||[],warnings:r.warnings||[],est:r.est||[],src:"ia"};muq.busy=false;muqRender()})
-      .catch(err=>{if(muq.req!==reqId)return;muq.busy=false;muq.err=err.message||"Modification impossible pour l'instant.";muqRender()});return}
   if(d.muqactivate){if(PL()&&d.muqactivate==="1"){muq.confirm=true;muqRender();setTimeout(()=>{const b=document.querySelector('[data-muqactivate="2"]');if(b)b.focus()},30);return}muqActivate();return}
   if(d.muqcancel){muq.confirm=false;muqRender();return}});
 $("muqBody").addEventListener("input",e=>{const i=e.target.closest("[data-muqq]");if(!i||!muq)return;muq.q=i.value;muq.qk=i.dataset.muqq;const pos=i.selectionStart;muqRender();const n=$("muqQ-"+muq.qk);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}});
@@ -174,4 +165,4 @@ function muCoachCard(box){box.hidden=false;const pl=PL(),ds=PLD(),d=data.prefs.m
     ${nx?`<div class="muq-next"><span class="small muted">${L("Prochaine séance")}</span><b class="notr">${esc(nx.name||"")}</b><button type="button" class="btn" data-coach="go" data-se="${esc(nx.id)}">${L("Ouvrir la séance")}</button></div>`:""}
     <div class="muq-card-acts"><button type="button" class="linkbtn" data-coach="prefs">${L("Objectif et préférences")}</button><button type="button" class="linkbtn" data-coach="new">${L(d&&d.answers?"Reprendre mon nouveau programme":"Créer un nouveau programme")}</button></div></div>`}
 // revue Codex : à la déconnexion ou au changement de compte, le parcours en cours est fermé et ses demandes ignorées
-let muqUid=null;setInterval(()=>{const u=sbUid();if(muqUid!==null&&u!==muqUid&&muq){muq.req=null;muq=null;$("coachSheet").hidden=true}muqUid=u},1000);
+let muqUid=null;setInterval(()=>{const u=acctUid();if(muqUid!==null&&u!==muqUid&&muq){muq.req=null;muq=null;$("coachSheet").hidden=true}muqUid=u},1000);

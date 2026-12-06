@@ -14,8 +14,8 @@ PWA perso de Mohamed « Sid » Sidki (éditeur SidCorp), partagée avec ses proc
 - Tester smartphone (390/320 px) et ordinateur (1280 px), clair et sombre, avant de dire « fini » (`memoire/Architecture/Tests.md`).
 - `site/app.js` et `site/react/` sont générés : modifier `app/src/`, puis `cd app && npm ci && npm run build`.
 - Nouvelle version : `APP_V`, `BUILD`, `CACHE` et « version N » ensemble (`node tests/shell.test.js`).
-- Noms de marque (Sid'Compagnon, Sid'Journée, Sid'Forme, Sid'Note, Sid'Bot), FR + EN seulement, toute chaîne visible a sa traduction EN dans `DICT` ; interface : skill `sid-charte` et `docs/refonte/charte.md`.
-- Sid'Bot propose, la personne valide ; jamais de mot de passe, document ni note secrète dans son contexte ; aucune bascule vers un service payant.
+- Noms de marque (Sid'Compagnon, Sid'Journée, Sid'Forme, Sid'Note), FR + EN seulement, toute chaîne visible a sa traduction EN dans `DICT` ; interface : skill `sid-charte` et `docs/refonte/charte.md`.
+- IA = le Claude de la personne, par le connecteur « Sid'note » (fonction `mcp`, v91 : Sid'Bot retiré) ; messages « Avec Sid'note… », liens vers claude.ai autorisés. Jamais de mot de passe, document ni note secrète dans un message ; aucune bascule vers un service payant.
 - Secrets dans `~/sidcompagnon/secrets/` : jamais lus à l'écran, jamais committés.
 
 ## Travail à deux (Claude Code + Codex)

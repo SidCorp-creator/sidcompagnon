@@ -182,7 +182,7 @@ Captures locales, données fictives. React et secours ; FR/EN/NL, clair/sombre, 
   - [390-light-secours-fr-lot-c-notes-secrete.png](390-light-secours-fr-lot-c-notes-secrete.png)
   - [390-light-secours-fr-lot-c-notes-pdf.png](390-light-secours-fr-lot-c-notes-pdf.png)
   - [390-light-secours-fr-lot-c-notes-pdf-commentaire.png](390-light-secours-fr-lot-c-notes-pdf-commentaire.png)
-- ÉCHEC 1280-dark-react-fr
+- OK 1280-dark-react-fr
   - [1280-dark-react-fr-accueil.png](1280-dark-react-fr-accueil.png)
   - [1280-dark-react-fr-agenda.png](1280-dark-react-fr-agenda.png)
   - [1280-dark-react-fr-ajout.png](1280-dark-react-fr-ajout.png)
@@ -199,6 +199,33 @@ Captures locales, données fictives. React et secours ; FR/EN/NL, clair/sombre, 
   - [1280-dark-react-fr-lot-a-focus-cycle-suivant.png](1280-dark-react-fr-lot-a-focus-cycle-suivant.png)
   - [1280-dark-react-fr-lot-b-focus-programme.png](1280-dark-react-fr-lot-b-focus-programme.png)
   - [1280-dark-react-fr-lot-b-musculation.png](1280-dark-react-fr-lot-b-musculation.png)
+  - [1280-dark-react-fr-lot-b-musculation-series.png](1280-dark-react-fr-lot-b-musculation-series.png)
+  - [1280-dark-react-fr-lot-b-musculation-dense.png](1280-dark-react-fr-lot-b-musculation-dense.png)
+  - [1280-dark-react-fr-lot-b-nutrition-jour.png](1280-dark-react-fr-lot-b-nutrition-jour.png)
+  - [1280-dark-react-fr-lot-b-nutrition-repas.png](1280-dark-react-fr-lot-b-nutrition-repas.png)
+  - [1280-dark-react-fr-lot-b-nutrition-copie.png](1280-dark-react-fr-lot-b-nutrition-copie.png)
+  - [1280-dark-react-fr-lot-b-nutrition-ajout.png](1280-dark-react-fr-lot-b-nutrition-ajout.png)
+  - [1280-dark-react-fr-lot-b-nutrition-analyse.png](1280-dark-react-fr-lot-b-nutrition-analyse.png)
+  - [1280-dark-react-fr-lot-b-nutrition-inconnu.png](1280-dark-react-fr-lot-b-nutrition-inconnu.png)
+  - [1280-dark-react-fr-lot-b-nutrition-clavier-simule.png](1280-dark-react-fr-lot-b-nutrition-clavier-simule.png)
+  - [1280-dark-react-fr-lot-b-nutrition-ajoute.png](1280-dark-react-fr-lot-b-nutrition-ajoute.png)
+  - [1280-dark-react-fr-lot-b-nutrition-calendrier.png](1280-dark-react-fr-lot-b-nutrition-calendrier.png)
+  - [1280-dark-react-fr-lot-b-nutrition-menu.png](1280-dark-react-fr-lot-b-nutrition-menu.png)
+  - [1280-dark-react-fr-lot-b-nutrition-profil.png](1280-dark-react-fr-lot-b-nutrition-profil.png)
+  - [1280-dark-react-fr-lot-b-nutrition-profil-formulaire.png](1280-dark-react-fr-lot-b-nutrition-profil-formulaire.png)
+  - [1280-dark-react-fr-lot-b-graphiques.png](1280-dark-react-fr-lot-b-graphiques.png)
+  - [1280-dark-react-fr-lot-b-graphiques-calories.png](1280-dark-react-fr-lot-b-graphiques-calories.png)
+  - [1280-dark-react-fr-lot-b-graphiques-tableau.png](1280-dark-react-fr-lot-b-graphiques-tableau.png)
+  - [1280-dark-react-fr-lot-c-notes-liste.png](1280-dark-react-fr-lot-c-notes-liste.png)
+  - [1280-dark-react-fr-lot-c-notes-dossier.png](1280-dark-react-fr-lot-c-notes-dossier.png)
+  - [1280-dark-react-fr-lot-c-notes-recherche.png](1280-dark-react-fr-lot-c-notes-recherche.png)
+  - [1280-dark-react-fr-lot-c-notes-editeur.png](1280-dark-react-fr-lot-c-notes-editeur.png)
+  - [1280-dark-react-fr-lot-c-notes-commandes-fixes.png](1280-dark-react-fr-lot-c-notes-commandes-fixes.png)
+  - [1280-dark-react-fr-lot-c-notes-clavier-simule.png](1280-dark-react-fr-lot-c-notes-clavier-simule.png)
+  - [1280-dark-react-fr-lot-c-notes-code.png](1280-dark-react-fr-lot-c-notes-code.png)
+  - [1280-dark-react-fr-lot-c-notes-secrete.png](1280-dark-react-fr-lot-c-notes-secrete.png)
+  - [1280-dark-react-fr-lot-c-notes-pdf.png](1280-dark-react-fr-lot-c-notes-pdf.png)
+  - [1280-dark-react-fr-lot-c-notes-pdf-commentaire.png](1280-dark-react-fr-lot-c-notes-pdf-commentaire.png)
 - OK 1280-dark-secours-fr
   - [1280-dark-secours-fr-accueil.png](1280-dark-secours-fr-accueil.png)
   - [1280-dark-secours-fr-agenda.png](1280-dark-secours-fr-agenda.png)
@@ -551,7 +578,7 @@ Captures locales, données fictives. React et secours ; FR/EN/NL, clair/sombre, 
   - [320-light-secours-fr-lot-c-notes-secrete.png](320-light-secours-fr-lot-c-notes-secrete.png)
   - [320-light-secours-fr-lot-c-notes-pdf.png](320-light-secours-fr-lot-c-notes-pdf.png)
   - [320-light-secours-fr-lot-c-notes-pdf-commentaire.png](320-light-secours-fr-lot-c-notes-pdf-commentaire.png)
-- ÉCHEC 390-dark-react-en
+- OK 390-dark-react-en
   - [390-dark-react-en-accueil.png](390-dark-react-en-accueil.png)
   - [390-dark-react-en-agenda.png](390-dark-react-en-agenda.png)
   - [390-dark-react-en-ajout.png](390-dark-react-en-ajout.png)
@@ -593,6 +620,8 @@ Captures locales, données fictives. React et secours ; FR/EN/NL, clair/sombre, 
   - [390-dark-react-en-lot-c-notes-clavier-simule.png](390-dark-react-en-lot-c-notes-clavier-simule.png)
   - [390-dark-react-en-lot-c-notes-code.png](390-dark-react-en-lot-c-notes-code.png)
   - [390-dark-react-en-lot-c-notes-secrete.png](390-dark-react-en-lot-c-notes-secrete.png)
+  - [390-dark-react-en-lot-c-notes-pdf.png](390-dark-react-en-lot-c-notes-pdf.png)
+  - [390-dark-react-en-lot-c-notes-pdf-commentaire.png](390-dark-react-en-lot-c-notes-pdf-commentaire.png)
 - OK 390-light-react-en
   - [390-light-react-en-accueil.png](390-light-react-en-accueil.png)
   - [390-light-react-en-agenda.png](390-light-react-en-agenda.png)
@@ -638,10 +667,3 @@ Captures locales, données fictives. React et secours ; FR/EN/NL, clair/sombre, 
   - [390-light-react-en-lot-c-notes-pdf.png](390-light-react-en-lot-c-notes-pdf.png)
   - [390-light-react-en-lot-c-notes-pdf-commentaire.png](390-light-react-en-lot-c-notes-pdf-commentaire.png)
 
-1280-dark-react-fr: focus doit entourer unité comprise
-
-'0px' !== '2px'
-
-390-dark-react-en: page.waitForSelector: Timeout 15000ms exceeded.
-Call log:
-  [2m- waiting for locator('#pvBody canvas') to be visible[22m

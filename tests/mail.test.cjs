@@ -2,11 +2,10 @@
 //  1. jamais d'envoi, de brouillon ni de suppression définitive (liste fermée GM_ALLOW, refus avant tout appel réseau) ;
 //  2. spam / archive / important / corbeille seulement après un VRAI toucher sur « Confirmer » (un clic simulé par script ne fait rien) ;
 //  3. autorisation expirée → « Reconnecte ta boîte Gmail », jamais une erreur ;
-//  4. le jeton Google et la discussion avec Sid'Bot ne sont gardés nulle part (ni data, ni localStorage) ;
-//  5. vers Sid'Bot : 20 extraits au plus, champs limités ; actions proposées par Sid'Bot filtrées (ids inventés, envoi) et soumises à confirmation.
+//  4. le jeton Google n'est gardé nulle part (ni data, ni localStorage), aucun mail non plus ;
+//  5. v91 : plus aucune IA ne lit les mails (cadre Sid'Bot retiré) : pas de zone de discussion, aucun appel à une fonction d'IA.
 // Google est simulé (aucun appel réel). Faux Supabase : tests/serve.js (SID_SITE_PORT).
 const {chromium}=require('../app/node_modules/playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
-const core=require('./sidbot-loader.cjs'); // vrai code serveur de Sid'Bot (Codex) : la demande du client doit y passer telle quelle
 const port=process.env.SID_SITE_PORT||8766,shots=process.env.MAIL_SHOTS||'tests/out',TOK='tok-'+Math.random().toString(36).slice(2);
 // --- 1. contrôle du code source : aucune adresse d'envoi / brouillon / suppression définitive, gmRun appelé à un seul endroit ---
 const src=fs.readFileSync(require('node:path').join(__dirname,'../app/src/shell/29e-mail.js'),'utf8');
@@ -31,14 +30,8 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
     const one=MAILS.find(x=>path.startsWith('messages/'+x[0]));
     if(m==='GET'&&one)return r.fulfill({json:{id:one[0],labelIds:one[3],internalDate:String(Date.now()-3600e3),snippet:'Extrait du mail '+one[0]+' '.repeat(5)+'x'.repeat(400),payload:{headers:[{name:'From',value:one[1]},{name:'Subject',value:one[2]},{name:'Date',value:new Date().toUTCString()}]}}});
     if(m==='POST')return r.fulfill({json:{}});return r.fulfill({status:404,json:{}})});
-  // Sid'Bot simulé : propose un spam (dont un id inventé), une corbeille, et une action d'envoi qui doit être ignorée
-  await p.route('**/functions/v1/sidbot',async r=>{const b=r.request().postDataJSON();bot.push(b);const v=core.validateRequest(b); // lève bad_request si le client envoie trop ou mal
-    const model={reply:'Un mail ressemble à une arnaque : « Gagnez un iPhone ». Le mail important vient du secrétariat UMons.',actions:[
-      {type:'mail_spam',label:'Spam',payload:{ids:['m2bbbbb','zzinvente']}},{type:'mail_send',label:'Envoyer',payload:{to:'x@y.z',body:'hello'}},{type:'mail_spam',label:'Spam',payload:{ids:['m2bbbbb']}}]};
-    const out=core.validateResult(model,'journee',v.context,v.locale);assert.ok(out.actions.every(a=>a.type.startsWith('mail_')&&a.type!=='mail_send'),'serveur : aucune action d\'envoi');
-    bot.serverActions=out.actions;
-    await r.fulfill({json:{reply:'Un mail ressemble à une arnaque : « Gagnez un iPhone ». Le mail important vient du secrétariat UMons.',actions:[
-      {type:'mail_spam',label:'Spam',payload:{ids:['m2bbbbb','zzinvente']}},{type:'mail_send',label:'Envoyer',payload:{to:'x@y.z',body:'hello'}},{type:'mail_trash',payload:{ids:['inventeseul']}}]}})});
+  // v91 : aucune IA ne lit les mails ; un appel à l'ancienne fonction sidbot serait une régression
+  await p.route('**/functions/v1/sidbot',r=>{bot.push(r.request().url());r.fulfill({json:{}})});
   await p.goto('http://localhost:'+port);
   await p.fill('#aName','Mail');await p.fill('#aEmail',`mail-${tag}-${Date.now()}@test.be`);await p.fill('#aPw','secret11');await p.fill('#aPw2','secret11');await p.check('#aAgree');await p.click('#aBtn');await p.click('#onbSkip');
   await p.evaluate(t=>{data.prefs.theme=t;applyLook();show('plan')},theme);
@@ -97,21 +90,13 @@ const MAILS=[['m1aaaaa','Banque <alerte@banque.be>','Votre relevé est disponibl
   assert.equal(gm.slice(n0).filter(x=>x.startsWith('POST')).length,0,'aucune action sans un vrai toucher');assert.equal(await p.isVisible('#mailConfirm'),true);
   await p.click('#mailConfirmOk');await p.waitForTimeout(300);
   assert.deepEqual(gm.slice(n0).filter(x=>x.startsWith('POST')).sort(),['POST messages/m2bbbbb/trash','POST messages/m3ccccc/trash']);
-  // --- Sid'Bot : extraits limités, propositions filtrées, confirmation obligatoire ---
-  await p.fill('#mbIn','Trouve les spams et dis-moi ce qui est important');await p.click('#mbSend');await p.waitForSelector('.mb-msg.bot');
-  const sent=bot.at(-1);assert.equal(sent.app,'journee');assert.ok(sent.context.mail.items.length<=20);
-  for(const it of sent.context.mail.items){assert.deepEqual(Object.keys(it).sort(),['date','from','id','snippet','subject']);assert.ok(it.snippet.length<=300)}
-  assert.ok(!JSON.stringify(sent).includes(TOK),'le jeton Google ne part jamais vers Sid\'Bot');
-  const acts=await p.locator('[data-mbact]').allTextContents();
-  assert.equal(acts.length,1,'seule la proposition de spam valide reste (envoi et ids inventés retirés)');assert.match(acts[0],/\(1\)$/);
-  const n1=gm.length;await p.locator('[data-mbact]').click();await p.waitForSelector('#mailConfirm:not([hidden])');
-  assert.equal(gm.length,n1,'Sid\'Bot ne fait rien seul');assert.equal(await p.locator('#mailConfirmList li').count(),1);
-  await p.click('#mailConfirmOk');await p.waitForTimeout(300);
-  assert.deepEqual(gm.slice(n1).filter(x=>x.startsWith('POST')),['POST messages/batchModify']);
-  if(w===390)await p.screenshot({path:`${shots}/v88-mail-${tag}-sidbot.png`,fullPage:true});
-  // --- rien n'est gardé : ni le jeton, ni la discussion ---
+  // --- v91 : plus de cadre Sid'Bot dans Sid'Mail, aucune IA ne reçoit les mails ---
+  for(const id of ['mbLog','mbForm','mbIn','mbBusy','mbSend'])assert.equal(await p.locator('#'+id).count(),0,'#'+id+' retiré');
+  assert.equal(await p.locator('[data-mbact]').count(),0);assert.doesNotMatch(await p.locator('#v-mail').innerText(),/Sid'Bot/);
+  assert.equal(bot.length,0,'aucun appel à une IA depuis Sid\'Mail');
+  // --- rien n'est gardé : ni le jeton, ni les mails ---
   const kept=await p.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(forServer(data)));
-  assert.ok(!kept.includes(TOK),'jeton Google jamais enregistré');assert.ok(!kept.includes('Trouve les spams'),'discussion sur les mails jamais enregistrée');assert.ok(!kept.includes('Votre relevé'),'aucun mail enregistré');
+  assert.ok(!kept.includes(TOK),'jeton Google jamais enregistré');assert.ok(!kept.includes('Votre relevé'),'aucun mail enregistré');
   // --- expiration : message clair, sans erreur ---
   gmStatus=401;await p.click('#mlRefresh');await p.waitForSelector('#mlOff:not([hidden])');
   assert.equal(await p.textContent('#mlConnect'),'Reconnecte ta boîte Gmail');assert.equal(await p.isVisible('#mlExpired'),true);assert.equal(await p.isVisible('#mlErr'),false);

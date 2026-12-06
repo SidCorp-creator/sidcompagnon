@@ -1,6 +1,7 @@
 ---
 type: proposition
 date: 2026-11-26
+mis_a_jour: 2026-12-06 (v91 : plus d'IA sur les mails)
 statut: en attente de Sid
 tags: [sidmail, google]
 ---
@@ -9,22 +10,18 @@ tags: [sidmail, google]
 
 But : que n'importe quelle adresse Gmail puisse se connecter, sans être ajoutée à la main. Décision de Sid du 26 nov. 2026 (remplace « rester en mode Test » du 25 nov.).
 
-## 0. Choix de Sid (26 nov. 2026) : **option A, Sid'Bot garde les mails** (« c'est la plus-value »)
+## 0. Situation depuis la v91 (6 déc. 2026) : **plus aucune IA ne lit les mails**
 
-Conséquence : l'audit de sécurité CASA est presque sûrement demandé par Google après l'examen. On ne le commande **pas** avant : Google indique le niveau exigé (souvent niveau 2), puis Sid demande des devis aux laboratoires agréés.
-
-Rappel du contexte :
+Le 26 nov., Sid avait choisi l'option A (Sid'Bot garde les mails, audit CASA presque sûr). Le 6 déc. 2026, Sid a retiré Sid'Bot de toute l'app ([[Retour au connecteur Claude]]) : le cadre « Demander à Sid'Bot » de l'onglet Mails a disparu **sans remplacement**, et le connecteur Claude Sid'note n'a aucun accès aux mails. On est donc de fait dans l'**option B**.
 
 Google : « If you store or transmit restricted scope data on servers, then you need to complete a security assessment » (https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification).
 
-Aujourd'hui, la liste des mails reste dans le navigateur, SAUF quand on pose une question à Sid'Bot sur ses mails : jusqu'à 20 extraits (expéditeur, objet, date, 300 caractères) passent par la fonction Sid'Bot (Supabase) puis par Groq.
+Ce qui passe encore par nos serveurs (vérifié dans le code v91, `app/src/shell/29e-mail.js`) :
+- **Rien du contenu des mails** : liste, objets, extraits restent dans le navigateur ; le jeton Google reste en mémoire environ 1 h.
+- **Une seule exception : la liste des « expéditeurs importants »** (`data.prefs.mailVip`, adresses e-mail que la personne coche) est gardée dans les réglages du compte, donc chez Supabase. La page de confidentialité le dit déjà (« Only senders you mark as important are saved to your account »).
+- La demande d'accès à Sid'Mail (`mail-access`) garde l'adresse Gmail demandée, mais elle est tapée par la personne : elle ne vient pas de l'API Gmail.
 
-| Option | Audit de sécurité (CASA) | Ce qu'on perd |
-|---|---|---|
-| **A. Garder Sid'Bot sur les mails** | Presque sûrement exigé, payant, chaque année (prix à demander à un laboratoire agréé : https://www.appdefensealliance.org/standards/casa) | rien |
-| **B. Retirer Sid'Bot de l'onglet Mails** (recommandé) | Probablement pas exigé : aucune donnée Gmail ne quitte le navigateur. Google décide quand même. | « Demander à Sid'Bot » dans Mails |
-
-
+Conséquence : l'audit CASA devient **peu probable**, mais Google décide. La liste des expéditeurs importants pourrait être vue comme « des données Gmail stockées sur un serveur ». **Recommandation (à décider par Sid)** : la garder seulement sur l'appareil (petite version 91.1), pour pouvoir écrire sans réserve « no Gmail data is stored on our servers ». Sinon, garder la phrase honnête du § 3 telle quelle.
 
 ## 1. Ce que Claude et Codex préparent dans l'app (une version, avec ton accord)
 
@@ -46,7 +43,7 @@ Durée : 2-3 jours pour la marque, puis environ 6 semaines pour le scope restrei
 ## 3. Textes à coller (en anglais)
 
 **Justification du scope `gmail.modify`**
-> Sid'Compagnon is a personal organiser (calendar, tasks, notes) used by its author and his family and friends. Its "Mails" tab is a lightweight Gmail client that lets the signed-in user triage their own inbox: it lists recent messages (sender, subject, date, snippet), and on the user's explicit action marks messages as read or unread, archives them, marks them as important, reports them as spam, or moves them to the trash (recoverable for 30 days). These actions modify message labels (messages.batchModify) and move messages to the trash (messages.trash), which requires gmail.modify; gmail.metadata and gmail.labels do not allow modifying messages, and gmail.readonly does not allow any change. The app never sends, drafts, imports or permanently deletes email, never reads message bodies or attachments, and every archive, spam, important or trash action is confirmed by the user in a dialog listing the affected messages. Gmail data is fetched directly by the user's browser with a short-lived access token kept in memory only (about one hour); it is never stored by Sid'Compagnon. Optionally, when the user explicitly asks the built-in assistant (Sid'Bot) a question about their inbox, the metadata of at most 20 listed messages (sender, subject, date, 300-character snippet — never bodies or attachments) is sent over HTTPS to our Supabase Edge Function (EU, Frankfurt) and to our AI inference provider Groq under a zero-data-retention agreement, used only to answer that question, not stored, not used for advertising and not used to train any AI model. The assistant can only suggest actions; the user must confirm each one.
+> Sid'Compagnon is a personal organiser (calendar, tasks, notes) used by its author and his family and friends. Its "Mails" tab is a lightweight Gmail client that lets the signed-in user triage their own inbox: it lists recent messages (sender, subject, date, snippet), and on the user's explicit action marks messages as read or unread, archives them, marks them as important, reports them as spam, or moves them to the trash (recoverable for 30 days). These actions modify message labels (messages.batchModify) and move messages to the trash (messages.trash), which requires gmail.modify; gmail.metadata and gmail.labels do not allow modifying messages, and gmail.readonly does not allow any change. The app never sends, drafts, imports or permanently deletes email, never reads message bodies or attachments, and every archive, spam, important or trash action is confirmed by the user in a dialog listing the affected messages. Gmail data is fetched directly by the user's browser with a short-lived access token kept in memory only (about one hour). Message lists, subjects and snippets are never sent to or stored on Sid'Compagnon's servers; the only Gmail-derived data saved to the user's account is the list of sender addresses the user explicitly marks as "important", used solely to sort that user's inbox. No Gmail data is sent to any AI service or third party, used for advertising, or used to train any AI model.
 
 **Phrase obligatoire (page de confidentialité, anglais)**
 > Sid'Compagnon's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.
@@ -61,7 +58,7 @@ Durée : 2-3 jours pour la marque, puis environ 6 semaines pour le scope restrei
 3. **Montrer l'écran de consentement Google en entier, avec la barre d'adresse visible** (Google veut voir le `client_id` dans l'adresse) et le nom « Sid'Compagnon ».
 4. Accepter, montrer la liste des mails.
 5. Montrer chaque action : cocher un mail → Mark read / Mark unread ; « Select all » ; Archive → fenêtre de confirmation → Confirm ; Important ; Spam ; Trash (montrer que les mails sont dans la corbeille de Gmail, récupérables).
-6. Montrer qu'il n'existe aucun bouton pour envoyer, répondre ou supprimer définitivement.
+6. Montrer qu'il n'existe aucun bouton pour envoyer, répondre ou supprimer définitivement, ni aucune IA dans l'onglet Mails (depuis la v91).
 7. « Disconnect my inbox from this device », puis montrer où retirer l'accès dans le compte Google (Security → Third-party apps).
 
 ## 5. Après la validation
@@ -69,4 +66,4 @@ Durée : 2-3 jours pour la marque, puis environ 6 semaines pour le scope restrei
 - Retirer de l'app le message « Sid'Mail est en essai… demande à Sid de t'ajouter ».
 - Rappel annuel de revalidation (à noter dans l'agenda de Sid).
 
-Sources lues le 25-26 nov. 2026 : https://support.google.com/cloud/answer/13463817 · https://support.google.com/cloud/answer/13464323 · https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification · https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/modify
+Sources lues le 25-26 nov. 2026 (pas relues pour la v91) : https://support.google.com/cloud/answer/13463817 · https://support.google.com/cloud/answer/13464323 · https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification · https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/modify

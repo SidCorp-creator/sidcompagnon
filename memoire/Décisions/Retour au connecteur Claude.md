@@ -12,5 +12,6 @@ tags: [decision, claude, connecteur, sidbot]
 **Sid'Mail** : plus aucune IA ne lit les mails (cadre Sid'Bot retiré sans remplacement).
 **Plus tard** : recalcul des repas du connecteur par la table, contrôle des programmes écrits par le connecteur (redéploiement de `mcp`, accord de Sid).
 **Fait le 6 déc. 2026 (accord de Sid)** : fonction Supabase `sidbot` supprimée (`supabase functions delete`), table `sidbot_usage` et fonction SQL `sidbot_take` supprimées (migration `v91_retrait_sidbot`, 12 compteurs, aucun message), code serveur et tests Sid'Bot retirés du dépôt (v91.2). Connecteur `mcp` vérifié après coup.
-**En attente de Sid** : secrets `SIDBOT_*` chez Supabase et clé Groq (`secrets/groq.txt`, et chez Groq).
+**Fait le 7 déc. 2026 (accord de Sid)** : secrets `SIDBOT_API_KEY`, `SIDBOT_FREE_PLAN_CONFIRMED`, `SIDBOT_MODEL`, `SIDBOT_PROVIDER`, `SIDBOT_VISION_MODEL` retirés de Supabase.
+**Reste pour Sid** : révoquer la clé chez Groq (console.groq.com → API Keys), puis supprimer `secrets/groq.txt`.
 **Remplace** : le choix Sid'Bot de la v76 ; [[Nutrition - la table seulement]] ne vaut plus que pour les calculs locaux (Claude estime lui-même les repas qu'on lui confie).

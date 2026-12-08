@@ -10,7 +10,8 @@ function renderAuthFeats(){const pl=document.querySelector('.auth-links a[href^=
   el.innerHTML=AUTH_FEATS.map(([k,t,d])=>`<li><span class="af-ic">${ICON(k)}</span><span><b>${L(t)}</b><span class="small muted">${L(d)}</span></span></li>`).join("")}
 function setLang(v){LANG=v;ls.set("sidnote-lang",v);if(session){data.prefs.lang=v;save()}location.reload()}
 // traduction de l'interface : on remplace les textes français affichés par leur version anglaise
-const NOTR=".ttl,.ms-name,.doc-open b,#vwTitle,.blk b,.next .t,.notr,#accName,textarea,input,select option[data-user]";
+const NOTR=".note-rt,[contenteditable=\"true\"],.ttl,.ms-name,.doc-open b,#vwTitle,.blk b,.next .t,.notr,#accName,textarea,input,select option[data-user]";
+// v92 : le texte des notes (éditeur riche) n'est jamais traduit : avant, une ligne « Bonjour » devenait « Good morning » en anglais et était enregistrée ainsi.
 function trStr(raw){
   const t=raw.trim();if(!t||!/[A-Za-zÀ-ÿ]/.test(t))return raw;
   let r=DICT[t];

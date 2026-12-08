@@ -11,16 +11,16 @@ const assert=require('node:assert/strict');
  await p.waitForFunction(()=>Number($('notePages').dataset.pages)>1);
  const body=p.locator('#noteBody');
  const initial=await body.innerHTML();
+ // v92 : feuille continue ; chaque ligne est dans la feuille et aucun repère « page N » ne la traverse
  const noGap=async()=>assert.equal(await p.evaluate(()=>{
-   const body=$('noteBody'),top=body.getBoundingClientRect().top;
-   const h=parseFloat(getComputedStyle($('notePages')).getPropertyValue('--page-height')),step=h+(parseFloat(getComputedStyle($('notePages')).getPropertyValue('--page-gap'))||16);
-   const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);let node;
+   const sheet=document.querySelector('.note-sheet').getBoundingClientRect(),marks=[...document.querySelectorAll('.note-break')].map(m=>m.getBoundingClientRect().top);
+   const walker=document.createTreeWalker($('noteBody'),NodeFilter.SHOW_TEXT);let node;
    while(node=walker.nextNode()){
      const range=document.createRange();range.selectNodeContents(node);
      for(const rect of range.getClientRects()){
        if(!rect.width)continue;
-       const y=(rect.top-top)%step;
-       if(y<23||y+rect.height>h-23)return false;
+       if(rect.top<sheet.top||rect.bottom>sheet.bottom)return false;
+       if(marks.some(y=>y>rect.top+1&&y<rect.bottom-1))return false;
      }
    }
    return document.documentElement.scrollWidth<=innerWidth+1;

@@ -43,6 +43,7 @@
 36-apparence-couleur-et-theme.js
 37-tout-se-referme-quand.js
 38-dictee-vocale.js
+38a-annuler-notes.js
 39-nutrition.js
 39a-catalogue-nutrition.js
 39b-menu-contrat.js

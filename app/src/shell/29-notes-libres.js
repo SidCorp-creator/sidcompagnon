@@ -32,15 +32,16 @@ function rtClean(html){const t=document.createElement("template");t.innerHTML=St
   walk(t.content);return t.innerHTML.trim()}
 const rtFromText=b=>String(b||"").split("\n").map(l=>`<div dir="auto">${l?esc(l):"<br>"}</div>`).join("");
 const rtText=el=>String(el.innerText||"").replace(/\u00a0/g," ").replace(/\n{3,}/g,"\n\n").trim();
-const rtSet=v=>{$("noteBody").innerHTML=v.html?rtClean(v.html):rtFromText(v.body);rtEmpty()};
+const rtSet=v=>{$("noteBody").innerHTML=v.html?rtClean(v.html):rtFromText(v.body);rtEmpty();rtHistBase(noteOpenId)};
 const rtEmpty=()=>{
   const body=$("noteBody");
   body.classList.toggle("is-empty",!rtText(body)&&!body.querySelector("li,hr"));
   notePagesSchedule();
 };
 let notePagesFrame=0,notePageCount=1,notePagesComposing=false;
-// A CSS float reserves the space between sheets. The browser wraps individual lines
-// around it, including inside long paragraphs, without changing the editable DOM.
+// v92 · lot 2 (choix A de Sid) : une seule feuille continue, qui s'arrête juste après le texte.
+// Plus de vide entre des feuilles séparées : l'endroit où commence la page suivante (format A4, comme le PDF)
+// est seulement marqué par un trait pointillé « page 2 », placé entre deux lignes. Le DOM éditable n'est jamais touché.
 function notePagesSchedule(){
   if(notePagesFrame||notePagesComposing)return;
   notePagesFrame=requestAnimationFrame(()=>{
@@ -48,54 +49,38 @@ function notePagesSchedule(){
     if(notePagesComposing)return;
     const body=$("noteBody"),pages=$("notePages");
     if(!pages.clientWidth)return;
-    const editor=$("noteEdit"),scrollTop=editor.scrollTop;
-    const style=getComputedStyle(pages),height=parseFloat(style.getPropertyValue("--page-height"))||pages.clientWidth*1.4;
-    const gap=parseFloat(style.getPropertyValue("--page-gap"))||16,inset=24,step=height+gap;
-    const shape=count=>{
-      const points=["0 0","1px 0"];
-      for(let i=1;i<count;i++){
-        const end=i*step-gap-2*inset,next=i*step;
-        points.push(`1px ${end}px`,`100% ${end}px`,`100% ${next}px`,`1px ${next}px`);
-      }
-      const total=count*step-gap-2*inset;
-      points.push(`1px ${total}px`,`0 ${total}px`);
-      body.style.setProperty("--note-flow-shape",`polygon(${points.join(",")})`);
-      body.style.setProperty("--note-flow-height",`${total}px`);
-      body.style.minHeight=`${count*step-gap}px`;
-    };
-    // Start without gaps so deletion/resize can reduce the number of sheets, then
-    // account for the lines displaced by each gap until the page count stabilises.
-    let count=1;
-    for(let pass=0;pass<20;pass++){
-      shape(count);
-      const range=document.createRange();range.selectNodeContents(body);
-      const top=body.getBoundingClientRect().top;
-      const bottom=Math.max(0,...Array.from(range.getClientRects(),r=>r.bottom-top));
-      const next=Math.max(1,Math.ceil((bottom+inset+gap)/step));
-      if(next===count)break;
-      count=next;
-    }
-    notePageCount=count;shape(count);
-    pages.style.setProperty("--note-page-step",`${step}px`);
-    pages.style.setProperty("--note-sheet-height",`${height}px`);
-    pages.dataset.pages=String(count);
-    // v85 : une feuille par page, avec son numéro « 1 / 4 » ; reconstruites seulement si le nombre ou la taille change
-    const sheets=$("notePageSheets"),key=count+":"+step+":"+height;
-    if(sheets.dataset.key!==key){sheets.dataset.key=key;sheets.innerHTML=Array.from({length:count},(_,k)=>`<div class="note-sheet" style="top:${k*step}px;height:${height}px"><span class="note-sheet-n">${k+1} / ${count}</span></div>`).join("")}
-    // Measuring the unfragmented flow must not move the scroll anchor. Native
-    // caret scrolling happens before reflow, so reveal it again if a new sheet grew.
-    editor.scrollTop=scrollTop;
-    const selection=getSelection();
+    const H=Math.round(pages.clientWidth*Math.SQRT2),top=body.getBoundingClientRect().top,off=body.offsetTop;
+    // zones occupées (lignes de texte, séparateurs, photos, puces), fusionnées une seule fois, triées de haut en bas (indépendant du sens RTL)
+    const occ=[],g=document.createRange(),w=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);let t;
+    while((t=w.nextNode())){if(!t.nodeValue.trim())continue;g.selectNodeContents(t);for(const r of g.getClientRects())if(r.height)occ.push([r.top-top+off,r.bottom-top+off])}
+    for(const e of body.querySelectorAll("hr,img,li"))for(const r of e.getClientRects())if(r.height)occ.push([r.top-top+off,r.bottom-top+off]);
+    occ.sort((x,y)=>x[0]-y[0]);const busy=[];for(const [a,z] of occ){const l=busy[busy.length-1];if(l&&a<=l[1]+0.5)l[1]=Math.max(l[1],z);else busy.push([a,z])}
+    const end=busy.length?busy[busy.length-1][1]:0,count=Math.max(1,Math.ceil(end/H));
+    // espaces libres entre deux zones ; pour chaque page, le dernier espace avant la limite. Un vrai écart (≥ 16 px, entre deux
+    // paragraphes) proche de la limite est préféré, et seul lui reçoit l'étiquette « page N » (elle ne cache donc jamais de texte)
+    const gaps=[];for(let i=1;i<busy.length;i++)gaps.push([busy[i-1][1],busy[i][0]]);
+    const marks=[];let gi=0,last=-1;
+    for(let k=1;k<count;k++){const target=k*H;while(gi<gaps.length&&gaps[gi][0]<=target)gi++;
+      let pick=null;for(let j=gi-1;j>=0&&gaps[j][0]>=target-H*0.2;j--)if(gaps[j][1]-gaps[j][0]>=16){pick=gaps[j];break}
+      const wide=!!pick;if(!pick)pick=gi>0?gaps[gi-1]:[target,target];
+      const y=Math.round((pick[0]+pick[1])/2);if(y<=last)continue;last=y;marks.push([y,k+1,wide])}
+    notePageCount=count;pages.dataset.pages=String(count);
+    const sheets=$("notePageSheets"),key=marks.map(m=>m.join(":")).join(",");
+    if(sheets.dataset.key!==key||!sheets.firstChild){sheets.dataset.key=key;sheets.innerHTML='<div class="note-sheet"></div>'+marks.map(([y,n,wide])=>`<div class="note-break" style="top:${y}px">${wide?`<span>page ${n}</span>`:""}</div>`).join("")}
+    // le curseur reste visible au-dessus du clavier (zone réellement visible : visualViewport)
+    const editor=$("noteEdit"),selection=getSelection();
     if(document.activeElement===body&&selection?.isCollapsed&&selection.rangeCount&&body.contains(selection.focusNode)){
-      const caret=selection.getRangeAt(0).getBoundingClientRect(),view=editor.getBoundingClientRect();
+      const caret=selection.getRangeAt(0).getBoundingClientRect(),view=editor.getBoundingClientRect(),vv=window.visualViewport;
       const chrome=editor.querySelector(".coffre-editor-chrome").getBoundingClientRect();
-      const top=Math.max(view.top,chrome.bottom)+8,bottom=Math.min(innerHeight,view.bottom)-16;
+      const tp=Math.max(view.top,chrome.bottom)+8,bottom=Math.min(innerHeight,view.bottom,vv?vv.offsetTop+vv.height:innerHeight)-16;
       if(caret.height&&caret.bottom>bottom)editor.scrollTop+=caret.bottom-bottom;
-      else if(caret.height&&caret.top<top)editor.scrollTop-=top-caret.top;
+      else if(caret.height&&caret.top<tp)editor.scrollTop-=tp-caret.top;
     }
   });
 }
 if(window.ResizeObserver)new ResizeObserver(notePagesSchedule).observe($("notePages"));
+// v92 (relecture Codex) : le clavier qui s'ouvre ne change pas toujours la taille de la page : on revérifie le curseur
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(noteOpenId)notePagesSchedule()});
 document.fonts?.ready.then(notePagesSchedule);
 $("noteBody").addEventListener("compositionstart",()=>{notePagesComposing=true});
 $("noteBody").addEventListener("compositionend",()=>{notePagesComposing=false;notePagesSchedule()});
@@ -111,7 +96,9 @@ const nsOn=()=>!!(data.noteVault&&data.noteVault.chk);
 const noteView=n=>!n?null:n.secret?(nsKey&&n.vid===nsVid&&nsPlain.get(n.id))||null:n; // null = verrouillée
 // enregistrement différé (le chiffrement d'une note secrète est asynchrone)
 function noteQueue(fn){clearTimeout(noteSaveT);notePend=fn;noteSaveT=setTimeout(noteFlush,600)}
-async function noteFlush(){clearTimeout(noteSaveT);noteSaveT=null;const f=notePend;notePend=null;if(f)await f()}
+// v92 (relecture Codex) : enregistrements mis en file l'un après l'autre, pour qu'un chiffrement lent ne finisse pas après le suivant
+let noteChain=Promise.resolve();
+async function noteFlush(){clearTimeout(noteSaveT);noteSaveT=null;const f=notePend;notePend=null;if(!f)return noteChain;const run=noteChain.then(()=>f());noteChain=run.catch(()=>{});await run}
 function renderNotes(){
   if(!$("noteList"))return;elanRefreshCoffreMetric();if(typeof pvRefresh==="function")pvRefresh();
   // coffre des notes remis à zéro ou recréé ailleurs : on reverrouille
@@ -132,7 +119,7 @@ function renderNotes(){
     const pk=n.id+":"+(n.secret?"":(n.photos||[]).map(p=>p.id).join());if(renderNotes.phk!==pk){renderNotes.phk=pk;renderNotePhotos(n.secret?null:n)}
     $("noteLock").setAttribute("aria-label",L(n.secret?"Verrouiller la note":"Rendre la note secrète"));$("noteLock").title=$("noteLock").getAttribute("aria-label");
     return}
-  renderNotes.phk=null;
+  renderNotes.phk=null;if(rtHist&&rtHist.id)rtHistClear();
   const q=noteQ.trim(),secN=NT().filter(x=>x.secret).length;
   $("nsBar").hidden=!(nsKey&&secN);
   if(shIsl("nsBar")){try{window.SCIslands.nsBar($("nsBar"),{unlock:IC("unlock"),lock:IC("lock"),i18n:agI18n()})}catch(e){reportErr("island nsBar: "+(e&&e.message))}}
@@ -232,7 +219,7 @@ $("noteBack").addEventListener("click",closeNote);
 $("noteSearch").addEventListener("input",e=>{noteQ=e.target.value;renderNotes()});
 function noteInput(){
   const n=noteFind(noteOpenId),v=noteView(n);if(!v)return;
-  const el=$("noteBody");rtDir(el);v.title=$("noteTitle").value;v.body=rtText(el);v.html=el.innerHTML;n.upd=Date.now();$("noteWhen").textContent=fmtWhen(n.upd);rtEmpty();
+  const el=$("noteBody");rtDir(el);v.title=$("noteTitle").value;v.body=rtText(el);v.html=el.innerHTML;n.upd=Date.now();$("noteWhen").textContent=fmtWhen(n.upd);rtEmpty();rtHistRec();
   if(!n.secret){noteQueue(async()=>{v.html=rtClean(el.innerHTML);save()});return}
   const k=nsKey;noteQueue(async()=>{v.html=rtClean(v.html);const e=await encJ(k,{title:v.title,body:v.body,html:v.html});n.iv=e.iv;n.ct=e.ct;v._iv=e.iv;save()});
 }

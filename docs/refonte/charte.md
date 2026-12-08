@@ -125,6 +125,8 @@ Les 9 autres familles sortent de l'app quand plus rien ne les utilise. Le monosp
 - **Accueil** : salutation, puis les 3 cartes compactes (bandeau de 56 px avec logo, nom et rôle ; chiffre clé ; fonctions en puces). Les **trois apps et leurs fonctions doivent se voir sans défiler** sur 390 × 844.
 - **Ordinateur (≥ 1024 px)** : barre latérale (logo de la suite, puis les 3 apps et leurs fonctions), bandeau en haut de la zone de contenu, contenu sur 720 px au maximum, ou en 2 colonnes pour la semaine ou le tableau de bord.
 
+- **Exception Notes sur téléphone (v92, accord de Sid le 8 déc. 2026)** : note ouverte et clavier ouvert (≤ 600 px), le bandeau d'app et l'heure se cachent pour laisser la place au texte ; « < Notes », les actions et la barre de mise en forme restent. Clavier fermé, le bandeau revient (sans le grand titre « Notes », remplacé par le bouton « < Notes »).
+
 ## 7. Icônes
 
 - Une seule famille SVG au trait (`01-icones-au-trait.js`) : grille de 24, trait de 2, bouts arrondis, `currentColor`. **Aucun glyphe Unicode** (☰ ▦ ⇪ ◎ ↻ ↗ ‹ ⋯ ⏱) dans l'interface.

@@ -22,12 +22,13 @@ $("noteMic").addEventListener("click",e=>{const el=$("noteBody"),btn=e.currentTa
   if(!r){r=document.createRange();r.selectNodeContents(el);r.collapse(false)}
   const sp=document.createElement("span");sp.className="dict-tmp";r.deleteContents();r.insertNode(sp);
   const field={get value(){return sp.textContent},set value(x){sp.textContent=x},selectionStart:0,selectionEnd:0,focus(){el.focus()}};
-  dictate(btn,field,()=>{noteInput()});
+  rtHistDict();dictate(btn,field,()=>{noteInput()});
   // v44.7 : le bouton est gardé dans « btn » (e.currentTarget est vide après le clic : le repère était retiré au bout de 0,5 s et la dictée se perdait)
-  const stopWatch=setInterval(()=>{if(!dict||dict.btn!==btn){clearInterval(stopWatch);if(sp.isConnected)sp.replaceWith(...sp.childNodes);noteInput()}},500)});
+  const stopWatch=setInterval(()=>{if(!dict||dict.btn!==btn){clearInterval(stopWatch);if(sp.isConnected)sp.replaceWith(...sp.childNodes);rtHistKind="dict";noteInput()}},500)});
 // --- barre de mise en forme ---
 function rtBlock(){const s=getSelection();let n=s.rangeCount?s.anchorNode:null;while(n&&n!==$("noteBody")){if(n.nodeType===1&&/^(H2|H3|BLOCKQUOTE|LI|DIV|P)$/.test(n.tagName))return n;n=n.parentNode}return null}
-function rtCmd(k){const el=$("noteBody");el.focus();const ex=(c,v)=>document.execCommand(c,false,v===undefined?null:v);
+function rtCmd(k){if(k==="undo"||k==="redo"){rtHistGo(k==="undo"?-1:1);return} // v92 : historique propre (38a)
+  const el=$("noteBody");el.focus();const ex=(c,v)=>document.execCommand(c,false,v===undefined?null:v);
   const b=rtBlock(),tag=b&&b.tagName;
   if(k==="h2"||k==="h3")ex("formatBlock",tag===k.toUpperCase()?"div":k);
   else if(k==="p")ex("formatBlock","div");
@@ -60,7 +61,7 @@ const RT_MENUS={style:[["h2","Titre"],["h3","Sous-titre"],["p","Texte normal"],[
   tc:[["tc:none","Automatique"],["tc:r","Rouge"],["tc:o","Orange"],["tc:g","Vert"],["tc:b","Bleu"],["tc:v","Violet"]],
   ul:[["ul","Liste à puces"],["chk","Cases à cocher"]],
   ins:[["hr","Séparateur"],["link","Lien"],["date","Date du jour"]],
-  edit:[["clear","Retirer la mise en forme"],["undo","Annuler"],["redo","Rétablir"]]};
+  edit:[["clear","Retirer la mise en forme"]]}; // v92 : Annuler / Rétablir sont des boutons visibles (#rtUndo, #rtRedo)
 let rtRange=null;
 function rtMenu(btn){const pop=$("rtPop"),k=btn.dataset.rtm;if(!pop.hidden&&pop.dataset.for===k){pop.hidden=true;return}
   const s=getSelection();rtRange=s.rangeCount&&$("noteBody").contains(s.anchorNode)?s.getRangeAt(0).cloneRange():null;

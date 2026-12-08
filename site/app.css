@@ -1244,6 +1244,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .rt-bar{align-items:center;gap:2px;flex-wrap:wrap}
 .rt-bar button{display:inline-flex;align-items:center;gap:3px;min-width:34px;justify-content:center}
 .rt-bar b,.rt-bar i,.rt-bar u{font-size:17px}.rt-aa{font-size:15px;font-weight:600}
+/* v92 : Annuler / Rétablir toujours visibles en tête de barre ; grisés quand il n'y a rien à annuler */
+.rt-bar button:disabled{opacity:.35;cursor:default}
+.rt-sep{width:1px;align-self:stretch;margin:6px 2px;background:var(--line)}
 .rt-ch{opacity:.6}.rt-sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .rt-hlbar{stroke:#e8c547}.rt-tcbar{stroke:#d64545}
 .rt-pop{position:fixed;z-index:35;min-width:190px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.22);display:grid}
@@ -2489,7 +2492,7 @@ html[data-ds="elan"] .howto>.steps.card{background:none;border:0;box-shadow:none
  html[data-ds="elan"] .pw-main{grid-column:2/-1}
 }
 @media(max-width:359px){html[data-ds="elan"] .nf-grid{grid-template-columns:minmax(0,1fr)}html[data-ds="elan"] .coffre-notes-actions{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-ds="elan"] #noteNew{grid-column:1/-1}html[data-ds="elan"] #noteTop .dayv-head{gap:4px}html[data-ds="elan"] #noteBack{flex:1}}
-@media(min-width:1024px){html[data-ds="elan"] body.note-full #noteEdit{padding-inline:max(48px,calc((100vw - 720px)/2))}}
+@media(min-width:1024px){html[data-ds="elan"] body.note-full #noteEdit{padding-inline:max(48px,calc((100vw - 780px)/2))}} /* v92 : 780 (avant 720) pour que la barre et ses flèches Annuler/Rétablir tiennent sur une ligne */
 html[data-ds="elan"] .note b{white-space:normal;max-width:100%}
 html[data-ds="elan"] .note .prev{max-width:100%}
 html[data-ds="elan"] .nf-grid{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
@@ -2786,48 +2789,34 @@ html .muq-seg button[aria-pressed="true"],html .muq-chips .pill[aria-pressed="tr
 .exh-badge{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:999px;background:var(--ink,#1a1a1a);color:var(--bg,#fff);font-size:12px;font-weight:600}
 
 /* v82: one editable document; CSS Shapes keeps the gaps out of its text flow. */
+/* v92 · lot 2 (choix A) : une seule feuille continue qui s'arrête après le texte ; « page 2 » marque où commence la page suivante (A4) */
 .note-pages {
   --page-inset: clamp(14px, 4vw, 36px);
-  --page-gap: 28px;
-  --page-height: 720px;
   position: relative;
   isolation: isolate;
   display: flow-root;
   overflow: clip;
-  background: var(--bg);
-  padding-bottom: 14px;
 }
-/* v85 : de vraies feuilles (une par page), séparées par un vide net, numérotées « 1 / 4 » en bas au centre */
 .note-page-sheets { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .note-sheet {
-  position: absolute; left: 0; right: 0; box-sizing: border-box;
+  position: absolute; inset: 0; box-sizing: border-box;
   background: var(--surface);
   border: var(--rule, 1px) solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 12px 22px -16px rgba(0, 0, 0, .7);
 }
-.note-sheet-n {
-  position: absolute; left: 0; right: 0; bottom: 5px;
-  text-align: center; font: 500 11px/14px var(--font); font-variant-numeric: tabular-nums;
-  letter-spacing: .03em; color: var(--muted); user-select: none;
+.note-break { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--muted) 55%, transparent); }
+.note-break span {
+  position: absolute; right: 10px; top: -8px; padding: 0 6px;
+  background: var(--surface); font: 500 13px/16px var(--font); font-variant-numeric: tabular-nums; color: var(--muted); user-select: none;
 }
 html[data-ds="elan"] .note-pages #noteBody, .note-pages #noteBody {
   box-sizing: border-box;
   margin-inline: var(--page-inset);
   padding: 24px 0;
   height: auto;
-  min-height: var(--page-height);
+  min-height: max(240px, 50vh);
   columns: auto;
   overflow-wrap: anywhere;
-}
-.note-pages #noteBody::before {
-  content: "";
-  position: static;
-  float: left;
-  width: 100%;
-  height: var(--note-flow-height, 672px);
-  shape-outside: var(--note-flow-shape, inset(0 100% 0 0));
-  pointer-events: none;
 }
 .note-pages #noteBody.is-empty::after {
   content: attr(data-ph);
@@ -2838,7 +2827,6 @@ html[data-ds="elan"] .note-pages #noteBody, .note-pages #noteBody {
   pointer-events: none;
 }
 .note-pages #noteBody hr { overflow: visible; }
-@media (max-width: 600px) { .note-pages { --page-height: 520px; } }
 #v-projects .project-open { width: 100%; text-align: left; }
 #v-projects #projectForm[hidden] { display: none; }
 #v-projects #projectForm { flex-wrap: wrap; }
@@ -2990,3 +2978,34 @@ html[data-ds="elan"] .pv-txt-rs::after{border-color:#6527CF}
 .nc-sheet{max-height:88vh;overflow:auto}
 .nc-sheet .aa-img{display:flex;align-items:center;gap:12px;margin-top:10px}
 .nc-sheet .aa-img img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:none}
+
+/* v92 · lot 3 : Notes sur téléphone, plus de place pour le texte (demande de Sid).
+   Avant (390 px) : en-tête collant de 266 px (bandeau 104 + actions + heure + barre), 287 px de texte en largeur
+   (marges de l'écran 20 + carte 16 + feuille 14 de chaque côté). Champs ≥ 16 px et cibles ≥ 44 px gardés. */
+@media (max-width: 600px) {
+  html[data-ds="elan"] body.note-full #noteEdit { padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+  html[data-ds="elan"] .coffre-editor-head { margin-inline: -8px; padding: 4px 8px; }
+  /* le grand titre « Notes » est remplacé par le bouton « < Notes » juste dessous ; le bandeau garde logo, nom, rôle et Claude */
+  html[data-ds="elan"] #noteAppHead .elan-title { display: none; }
+  html[data-ds="elan"] body.note-full .note-top { padding: 4px 0; margin-bottom: 0; }
+  html[data-ds="elan"] #noteTop .dayv-head { margin: 0 0 4px; column-gap: 4px; row-gap: 0; grid-auto-columns: 44px; }
+  html[data-ds="elan"] .rt-bar { flex-wrap: nowrap; overflow-x: auto; padding: 4px; gap: 4px; scrollbar-width: none; }
+  html[data-ds="elan"] .rt-bar::-webkit-scrollbar { display: none; }
+  html[data-ds="elan"] .rt-bar button { flex: none; }
+  /* une seule surface : la feuille (plus de carte autour de la feuille) */
+  html[data-ds="elan"] .note-ed { background: none; padding: 8px 0 0; border-radius: 0; }
+  html[data-ds="elan"] .note-ed label[for="noteTitle"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-ds="elan"] #noteTitle { margin-bottom: 8px; }
+  .note-pages { --page-inset: 16px; }
+  html[data-ds="elan"] .note-pages #noteBody, .note-pages #noteBody { padding-block: 16px; }
+  .note-pages #noteBody.is-empty::after { top: 16px; }
+  /* clavier ouvert : on écrit. Le bandeau et l'heure se cachent, il reste « < Notes », les actions et la barre de mise en forme */
+  html.kb-open[data-ds="elan"] #noteAppHead, html.kb-open[data-ds="elan"] #noteWhen { display: none; }
+  html.kb-open[data-ds="elan"] body.note-full .note-top { padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+}
+
+/* v92 · lot 2 : la feuille est la seule surface (plus de carte autour d'elle, partout) ; écrans moyens : la barre passe sur 2 lignes au lieu de défiler */
+html[data-ds="elan"] .note-ed { background: none; padding: 8px 0 0; border-radius: 0; }
+@media (min-width: 601px) { html[data-ds="elan"] .rt-bar { flex-wrap: wrap; overflow-x: visible; } }
+/* v92 (relecture Codex) : clavier ouvert, on peut faire défiler la fin de la note au-dessus du clavier (iOS ne réduit pas la page) */
+@media (max-width: 600px) { html.kb-open[data-ds="elan"] body.note-full #noteEdit { padding-bottom: calc(100dvh - var(--vvh, 100dvh) + 24px); } }

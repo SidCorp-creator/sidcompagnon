@@ -130,7 +130,7 @@ async function apiOld(path,{method="GET",body,token,headers={}}={}){
 }
 // v37 : les erreurs de l'app sont envoyées (table client_errors, lisible seulement dans le tableau de bord Supabase) :
 // au plus 5 par ouverture, sans doublon, jamais en mode essai ni sans connexion. Aucun contenu de l'utilisateur, juste le message technique.
-const APP_V="91.1";const errSent=new Set();
+const APP_V="92";const errSent=new Set();
 function reportErr(msg,stack){try{
   msg=String(msg||"").slice(0,500);if(!msg||errSent.has(msg)||errSent.size>=5||!session||session.trial||!navigator.onLine||!CONFIGURED)return;errSent.add(msg);
   token().then(t=>api("/rest/v1/client_errors",{method:"POST",token:t,headers:{Prefer:"return=minimal"},
@@ -3462,15 +3462,16 @@ function rtClean(html){const t=document.createElement("template");t.innerHTML=St
   walk(t.content);return t.innerHTML.trim()}
 const rtFromText=b=>String(b||"").split("\n").map(l=>`<div dir="auto">${l?esc(l):"<br>"}</div>`).join("");
 const rtText=el=>String(el.innerText||"").replace(/\u00a0/g," ").replace(/\n{3,}/g,"\n\n").trim();
-const rtSet=v=>{$("noteBody").innerHTML=v.html?rtClean(v.html):rtFromText(v.body);rtEmpty()};
+const rtSet=v=>{$("noteBody").innerHTML=v.html?rtClean(v.html):rtFromText(v.body);rtEmpty();rtHistBase(noteOpenId)};
 const rtEmpty=()=>{
   const body=$("noteBody");
   body.classList.toggle("is-empty",!rtText(body)&&!body.querySelector("li,hr"));
   notePagesSchedule();
 };
 let notePagesFrame=0,notePageCount=1,notePagesComposing=false;
-// A CSS float reserves the space between sheets. The browser wraps individual lines
-// around it, including inside long paragraphs, without changing the editable DOM.
+// v92 · lot 2 (choix A de Sid) : une seule feuille continue, qui s'arrête juste après le texte.
+// Plus de vide entre des feuilles séparées : l'endroit où commence la page suivante (format A4, comme le PDF)
+// est seulement marqué par un trait pointillé « page 2 », placé entre deux lignes. Le DOM éditable n'est jamais touché.
 function notePagesSchedule(){
   if(notePagesFrame||notePagesComposing)return;
   notePagesFrame=requestAnimationFrame(()=>{
@@ -3478,54 +3479,38 @@ function notePagesSchedule(){
     if(notePagesComposing)return;
     const body=$("noteBody"),pages=$("notePages");
     if(!pages.clientWidth)return;
-    const editor=$("noteEdit"),scrollTop=editor.scrollTop;
-    const style=getComputedStyle(pages),height=parseFloat(style.getPropertyValue("--page-height"))||pages.clientWidth*1.4;
-    const gap=parseFloat(style.getPropertyValue("--page-gap"))||16,inset=24,step=height+gap;
-    const shape=count=>{
-      const points=["0 0","1px 0"];
-      for(let i=1;i<count;i++){
-        const end=i*step-gap-2*inset,next=i*step;
-        points.push(`1px ${end}px`,`100% ${end}px`,`100% ${next}px`,`1px ${next}px`);
-      }
-      const total=count*step-gap-2*inset;
-      points.push(`1px ${total}px`,`0 ${total}px`);
-      body.style.setProperty("--note-flow-shape",`polygon(${points.join(",")})`);
-      body.style.setProperty("--note-flow-height",`${total}px`);
-      body.style.minHeight=`${count*step-gap}px`;
-    };
-    // Start without gaps so deletion/resize can reduce the number of sheets, then
-    // account for the lines displaced by each gap until the page count stabilises.
-    let count=1;
-    for(let pass=0;pass<20;pass++){
-      shape(count);
-      const range=document.createRange();range.selectNodeContents(body);
-      const top=body.getBoundingClientRect().top;
-      const bottom=Math.max(0,...Array.from(range.getClientRects(),r=>r.bottom-top));
-      const next=Math.max(1,Math.ceil((bottom+inset+gap)/step));
-      if(next===count)break;
-      count=next;
-    }
-    notePageCount=count;shape(count);
-    pages.style.setProperty("--note-page-step",`${step}px`);
-    pages.style.setProperty("--note-sheet-height",`${height}px`);
-    pages.dataset.pages=String(count);
-    // v85 : une feuille par page, avec son numéro « 1 / 4 » ; reconstruites seulement si le nombre ou la taille change
-    const sheets=$("notePageSheets"),key=count+":"+step+":"+height;
-    if(sheets.dataset.key!==key){sheets.dataset.key=key;sheets.innerHTML=Array.from({length:count},(_,k)=>`<div class="note-sheet" style="top:${k*step}px;height:${height}px"><span class="note-sheet-n">${k+1} / ${count}</span></div>`).join("")}
-    // Measuring the unfragmented flow must not move the scroll anchor. Native
-    // caret scrolling happens before reflow, so reveal it again if a new sheet grew.
-    editor.scrollTop=scrollTop;
-    const selection=getSelection();
+    const H=Math.round(pages.clientWidth*Math.SQRT2),top=body.getBoundingClientRect().top,off=body.offsetTop;
+    // zones occupées (lignes de texte, séparateurs, photos, puces), fusionnées une seule fois, triées de haut en bas (indépendant du sens RTL)
+    const occ=[],g=document.createRange(),w=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);let t;
+    while((t=w.nextNode())){if(!t.nodeValue.trim())continue;g.selectNodeContents(t);for(const r of g.getClientRects())if(r.height)occ.push([r.top-top+off,r.bottom-top+off])}
+    for(const e of body.querySelectorAll("hr,img,li"))for(const r of e.getClientRects())if(r.height)occ.push([r.top-top+off,r.bottom-top+off]);
+    occ.sort((x,y)=>x[0]-y[0]);const busy=[];for(const [a,z] of occ){const l=busy[busy.length-1];if(l&&a<=l[1]+0.5)l[1]=Math.max(l[1],z);else busy.push([a,z])}
+    const end=busy.length?busy[busy.length-1][1]:0,count=Math.max(1,Math.ceil(end/H));
+    // espaces libres entre deux zones ; pour chaque page, le dernier espace avant la limite. Un vrai écart (≥ 16 px, entre deux
+    // paragraphes) proche de la limite est préféré, et seul lui reçoit l'étiquette « page N » (elle ne cache donc jamais de texte)
+    const gaps=[];for(let i=1;i<busy.length;i++)gaps.push([busy[i-1][1],busy[i][0]]);
+    const marks=[];let gi=0,last=-1;
+    for(let k=1;k<count;k++){const target=k*H;while(gi<gaps.length&&gaps[gi][0]<=target)gi++;
+      let pick=null;for(let j=gi-1;j>=0&&gaps[j][0]>=target-H*0.2;j--)if(gaps[j][1]-gaps[j][0]>=16){pick=gaps[j];break}
+      const wide=!!pick;if(!pick)pick=gi>0?gaps[gi-1]:[target,target];
+      const y=Math.round((pick[0]+pick[1])/2);if(y<=last)continue;last=y;marks.push([y,k+1,wide])}
+    notePageCount=count;pages.dataset.pages=String(count);
+    const sheets=$("notePageSheets"),key=marks.map(m=>m.join(":")).join(",");
+    if(sheets.dataset.key!==key||!sheets.firstChild){sheets.dataset.key=key;sheets.innerHTML='<div class="note-sheet"></div>'+marks.map(([y,n,wide])=>`<div class="note-break" style="top:${y}px">${wide?`<span>page ${n}</span>`:""}</div>`).join("")}
+    // le curseur reste visible au-dessus du clavier (zone réellement visible : visualViewport)
+    const editor=$("noteEdit"),selection=getSelection();
     if(document.activeElement===body&&selection?.isCollapsed&&selection.rangeCount&&body.contains(selection.focusNode)){
-      const caret=selection.getRangeAt(0).getBoundingClientRect(),view=editor.getBoundingClientRect();
+      const caret=selection.getRangeAt(0).getBoundingClientRect(),view=editor.getBoundingClientRect(),vv=window.visualViewport;
       const chrome=editor.querySelector(".coffre-editor-chrome").getBoundingClientRect();
-      const top=Math.max(view.top,chrome.bottom)+8,bottom=Math.min(innerHeight,view.bottom)-16;
+      const tp=Math.max(view.top,chrome.bottom)+8,bottom=Math.min(innerHeight,view.bottom,vv?vv.offsetTop+vv.height:innerHeight)-16;
       if(caret.height&&caret.bottom>bottom)editor.scrollTop+=caret.bottom-bottom;
-      else if(caret.height&&caret.top<top)editor.scrollTop-=top-caret.top;
+      else if(caret.height&&caret.top<tp)editor.scrollTop-=tp-caret.top;
     }
   });
 }
 if(window.ResizeObserver)new ResizeObserver(notePagesSchedule).observe($("notePages"));
+// v92 (relecture Codex) : le clavier qui s'ouvre ne change pas toujours la taille de la page : on revérifie le curseur
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(noteOpenId)notePagesSchedule()});
 document.fonts?.ready.then(notePagesSchedule);
 $("noteBody").addEventListener("compositionstart",()=>{notePagesComposing=true});
 $("noteBody").addEventListener("compositionend",()=>{notePagesComposing=false;notePagesSchedule()});
@@ -3541,7 +3526,9 @@ const nsOn=()=>!!(data.noteVault&&data.noteVault.chk);
 const noteView=n=>!n?null:n.secret?(nsKey&&n.vid===nsVid&&nsPlain.get(n.id))||null:n; // null = verrouillée
 // enregistrement différé (le chiffrement d'une note secrète est asynchrone)
 function noteQueue(fn){clearTimeout(noteSaveT);notePend=fn;noteSaveT=setTimeout(noteFlush,600)}
-async function noteFlush(){clearTimeout(noteSaveT);noteSaveT=null;const f=notePend;notePend=null;if(f)await f()}
+// v92 (relecture Codex) : enregistrements mis en file l'un après l'autre, pour qu'un chiffrement lent ne finisse pas après le suivant
+let noteChain=Promise.resolve();
+async function noteFlush(){clearTimeout(noteSaveT);noteSaveT=null;const f=notePend;notePend=null;if(!f)return noteChain;const run=noteChain.then(()=>f());noteChain=run.catch(()=>{});await run}
 function renderNotes(){
   if(!$("noteList"))return;elanRefreshCoffreMetric();if(typeof pvRefresh==="function")pvRefresh();
   // coffre des notes remis à zéro ou recréé ailleurs : on reverrouille
@@ -3562,7 +3549,7 @@ function renderNotes(){
     const pk=n.id+":"+(n.secret?"":(n.photos||[]).map(p=>p.id).join());if(renderNotes.phk!==pk){renderNotes.phk=pk;renderNotePhotos(n.secret?null:n)}
     $("noteLock").setAttribute("aria-label",L(n.secret?"Verrouiller la note":"Rendre la note secrète"));$("noteLock").title=$("noteLock").getAttribute("aria-label");
     return}
-  renderNotes.phk=null;
+  renderNotes.phk=null;if(rtHist&&rtHist.id)rtHistClear();
   const q=noteQ.trim(),secN=NT().filter(x=>x.secret).length;
   $("nsBar").hidden=!(nsKey&&secN);
   if(shIsl("nsBar")){try{window.SCIslands.nsBar($("nsBar"),{unlock:IC("unlock"),lock:IC("lock"),i18n:agI18n()})}catch(e){reportErr("island nsBar: "+(e&&e.message))}}
@@ -3662,7 +3649,7 @@ $("noteBack").addEventListener("click",closeNote);
 $("noteSearch").addEventListener("input",e=>{noteQ=e.target.value;renderNotes()});
 function noteInput(){
   const n=noteFind(noteOpenId),v=noteView(n);if(!v)return;
-  const el=$("noteBody");rtDir(el);v.title=$("noteTitle").value;v.body=rtText(el);v.html=el.innerHTML;n.upd=Date.now();$("noteWhen").textContent=fmtWhen(n.upd);rtEmpty();
+  const el=$("noteBody");rtDir(el);v.title=$("noteTitle").value;v.body=rtText(el);v.html=el.innerHTML;n.upd=Date.now();$("noteWhen").textContent=fmtWhen(n.upd);rtEmpty();rtHistRec();
   if(!n.secret){noteQueue(async()=>{v.html=rtClean(el.innerHTML);save()});return}
   const k=nsKey;noteQueue(async()=>{v.html=rtClean(v.html);const e=await encJ(k,{title:v.title,body:v.body,html:v.html});n.iv=e.iv;n.ct=e.ct;v._iv=e.iv;save()});
 }
@@ -5075,12 +5062,13 @@ $("noteMic").addEventListener("click",e=>{const el=$("noteBody"),btn=e.currentTa
   if(!r){r=document.createRange();r.selectNodeContents(el);r.collapse(false)}
   const sp=document.createElement("span");sp.className="dict-tmp";r.deleteContents();r.insertNode(sp);
   const field={get value(){return sp.textContent},set value(x){sp.textContent=x},selectionStart:0,selectionEnd:0,focus(){el.focus()}};
-  dictate(btn,field,()=>{noteInput()});
+  rtHistDict();dictate(btn,field,()=>{noteInput()});
   // v44.7 : le bouton est gardé dans « btn » (e.currentTarget est vide après le clic : le repère était retiré au bout de 0,5 s et la dictée se perdait)
-  const stopWatch=setInterval(()=>{if(!dict||dict.btn!==btn){clearInterval(stopWatch);if(sp.isConnected)sp.replaceWith(...sp.childNodes);noteInput()}},500)});
+  const stopWatch=setInterval(()=>{if(!dict||dict.btn!==btn){clearInterval(stopWatch);if(sp.isConnected)sp.replaceWith(...sp.childNodes);rtHistKind="dict";noteInput()}},500)});
 // --- barre de mise en forme ---
 function rtBlock(){const s=getSelection();let n=s.rangeCount?s.anchorNode:null;while(n&&n!==$("noteBody")){if(n.nodeType===1&&/^(H2|H3|BLOCKQUOTE|LI|DIV|P)$/.test(n.tagName))return n;n=n.parentNode}return null}
-function rtCmd(k){const el=$("noteBody");el.focus();const ex=(c,v)=>document.execCommand(c,false,v===undefined?null:v);
+function rtCmd(k){if(k==="undo"||k==="redo"){rtHistGo(k==="undo"?-1:1);return} // v92 : historique propre (38a)
+  const el=$("noteBody");el.focus();const ex=(c,v)=>document.execCommand(c,false,v===undefined?null:v);
   const b=rtBlock(),tag=b&&b.tagName;
   if(k==="h2"||k==="h3")ex("formatBlock",tag===k.toUpperCase()?"div":k);
   else if(k==="p")ex("formatBlock","div");
@@ -5113,7 +5101,7 @@ const RT_MENUS={style:[["h2","Titre"],["h3","Sous-titre"],["p","Texte normal"],[
   tc:[["tc:none","Automatique"],["tc:r","Rouge"],["tc:o","Orange"],["tc:g","Vert"],["tc:b","Bleu"],["tc:v","Violet"]],
   ul:[["ul","Liste à puces"],["chk","Cases à cocher"]],
   ins:[["hr","Séparateur"],["link","Lien"],["date","Date du jour"]],
-  edit:[["clear","Retirer la mise en forme"],["undo","Annuler"],["redo","Rétablir"]]};
+  edit:[["clear","Retirer la mise en forme"]]}; // v92 : Annuler / Rétablir sont des boutons visibles (#rtUndo, #rtRedo)
 let rtRange=null;
 function rtMenu(btn){const pop=$("rtPop"),k=btn.dataset.rtm;if(!pop.hidden&&pop.dataset.for===k){pop.hidden=true;return}
   const s=getSelection();rtRange=s.rangeCount&&$("noteBody").contains(s.anchorNode)?s.getRangeAt(0).cloneRange():null;
@@ -5158,6 +5146,63 @@ function micFor(inp){if(!inp||inp.dataset.mic)return;inp.dataset.mic="1";
   b.addEventListener("click",()=>dictate(b,inp,()=>inp.dispatchEvent(new Event("input",{bubbles:true}))));
 }
 ["todoIn","fTitle","eTitle","msName","catIn","pwNote"].forEach(id=>micFor($(id)));
+
+// v92 : Annuler / Rétablir dans l'éditeur de notes (demande de Sid : « comme dans Word »).
+// Historique propre à l'éditeur, par note, en mémoire seulement (rien n'est enregistré ni synchronisé ;
+// une note secrète n'y laisse donc rien en clair sur le disque). Le « undo » natif du navigateur est
+// remplacé, car plusieurs actions modifient la note sans lui (cases à cocher, couleurs, dictée).
+// Chaque état garde le HTML de #noteBody et la place du curseur. Une suite de frappes (ou une dictée)
+// forme un seul pas ; une pause de plus d'1 s, une mise en forme, une liste, un collage ou une
+// suppression par coupe commencent un nouveau pas. Après Annuler, noteInput() enregistre et synchronise
+// la note comme une modification normale.
+var rtHist=null,rtHistKind="cmd",rtHistApplying=false;
+const RT_HIST_MAX=200,RT_HIST_PAUSE=1000;
+function rtH(){return rtHist||(rtHist={id:null,stack:[],pos:-1,t:0,del:false,dictNew:false})}
+// une dictée entière (résultats intermédiaires et fin) = un seul pas ; appelé au début de chaque dictée
+function rtHistDict(){rtH().dictNew=true}
+// place du curseur : chemin d'indices depuis #noteBody (le HTML restauré est identique, le chemin reste valable)
+function rtHistSel(){const el=$("noteBody"),s=getSelection();if(!s||!s.rangeCount||!el.contains(s.focusNode))return null;
+  const path=[];let n=s.focusNode;while(n&&n!==el){const p=n.parentNode;if(!p)return null;path.unshift(Array.prototype.indexOf.call(p.childNodes,n));n=p}
+  return n===el?{path,off:s.focusOffset}:null}
+function rtHistPut(...cands){const el=$("noteBody");if(document.activeElement!==el)return; // clavier fermé : on ne le rouvre pas
+  const find=sel=>{if(!sel)return null;let n=el;for(const i of sel.path){if(!n.childNodes[i])return null;n=n.childNodes[i]}return [n,Math.min(sel.off,n.nodeType===3?n.length:n.childNodes.length)]};
+  const at=cands.map(find).find(Boolean),r=document.createRange();if(at)r.setStart(at[0],at[1]);else{r.selectNodeContents(el);r.collapse(false)}r.collapse(true);
+  const s=getSelection();s.removeAllRanges();s.addRange(r)}
+// nouvelle note ouverte (ou contenu remplacé depuis un autre appareil) : l'état affiché devient le point de départ
+// Même note : si le HTML affiché est seulement la version nettoyée (rtClean) de l'état courant, on garde
+// l'historique ; sinon la note a changé ailleurs (autre appareil) et l'historique repart de zéro, pour
+// qu'Annuler ne remette jamais une ancienne version par-dessus (relecture Codex, P1).
+function rtHistNorm(h){const t=document.createElement("div");t.innerHTML=rtClean(h);return t.innerHTML}
+function rtHistBase(id){const h=rtH(),html=$("noteBody").innerHTML,cur=h.stack[h.pos];
+  if(h.id!==id||!cur||rtHistNorm(cur.html)!==html){h.id=id;h.stack=[{html,sel:null,k:"base"}];h.pos=0;h.t=0}
+  else cur.html=html;
+  rtHistUi()}
+function rtHistClear(){const h=rtH();h.id=null;h.stack=[];h.pos=-1;rtHistUi()}
+// appelé par noteInput() après chaque modification
+function rtHistRec(){if(rtHistApplying||!noteOpenId)return;const h=rtH();if(h.id!==noteOpenId){rtHistBase(noteOpenId);return}
+  const html=$("noteBody").innerHTML,cur=h.stack[h.pos];const kind=(typeof dict!=="undefined"&&dict)?"dict":rtHistKind;rtHistKind="cmd";
+  if(cur&&cur.html===html){rtHistUi();return}
+  const now=Date.now(),join=cur&&cur.k===kind&&h.pos>0&&(kind==="type"&&now-h.t<RT_HIST_PAUSE||kind==="dict"&&!h.dictNew);h.t=now;if(kind==="dict")h.dictNew=false;
+  const st={html,sel:rtHistSel(),k:kind};
+  if(join)h.stack[h.pos]=st;else{h.stack.length=h.pos+1;h.stack.push(st);if(h.stack.length>RT_HIST_MAX)h.stack.shift();h.pos=h.stack.length-1}
+  rtHistUi()}
+function rtHistGo(d){const h=rtH();if(h.id!==noteOpenId)return;
+  if(typeof dict!=="undefined"&&dict){dictStop();const t=$("noteBody").querySelector(".dict-tmp");if(t)t.replaceWith(...t.childNodes);rtHistKind="dict";noteInput()} // dictée en cours : on la termine d'abord
+  const i=h.pos+d;if(i<0||i>=h.stack.length)return;
+  const el=$("noteBody"),target=h.stack[i],from=h.stack[h.pos];h.pos=i;h.t=0;
+  rtHistApplying=true;try{el.innerHTML=target.html;rtHistPut(...(d<0?[from.sel,target.sel]:[target.sel]));noteInput()}finally{rtHistApplying=false}
+  if(typeof rtState==="function")rtState();rtHistUi()}
+function rtHistUi(){const h=rtH(),on=h.id===noteOpenId&&h.pos>=0,u=$("rtUndo"),r=$("rtRedo");
+  if(u)u.disabled=!(on&&h.pos>0);if(r)r.disabled=!(on&&h.pos<h.stack.length-1)}
+// le type de la prochaine modification : frappe ou effacement de caractères = groupés, le reste = un pas
+$("noteBody").addEventListener("beforeinput",e=>{const t=e.inputType||"";
+  if(t==="historyUndo"||t==="historyRedo"){if(!e.cancelable){rtHistKind="cmd";return} // non annulable : le navigateur agit, on enregistre son résultat comme un pas
+    e.preventDefault();rtHistGo(t==="historyUndo"?-1:1);return}
+  rtHistKind=/^(insertText|insertCompositionText|insertReplacementText|deleteContentBackward|deleteContentForward)$/.test(t)?"type":"cmd";
+  if(rtHistKind==="type"){const h=rtH(),del=/^delete/.test(t);if(h.del!==del)h.t=0;h.del=del}}); // passer d'écrire à effacer = nouveau pas
+// Ctrl+Z / Cmd+Z, Ctrl+Maj+Z / Cmd+Maj+Z et Ctrl+Y (ordinateur)
+$("noteBody").addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
+  if(k==="z"){e.preventDefault();rtHistGo(e.shiftKey?1:-1)}else if(k==="y"&&!e.metaKey){e.preventDefault();rtHistGo(1)}});
 
 /* ---------- nutrition (calories et macros, calculés par Claude) ---------- */
 // data.nutri = {profile, plan, menuPrefs, menu, upd, rev, log:[{id, day, at, grp, gname, gem, name, qty, em, kcal, p, c, f, upd}], weights:[{id, day, kg, upd}], weeks:[…]}
@@ -6688,7 +6733,8 @@ function renderAuthFeats(){const pl=document.querySelector('.auth-links a[href^=
   el.innerHTML=AUTH_FEATS.map(([k,t,d])=>`<li><span class="af-ic">${ICON(k)}</span><span><b>${L(t)}</b><span class="small muted">${L(d)}</span></span></li>`).join("")}
 function setLang(v){LANG=v;ls.set("sidnote-lang",v);if(session){data.prefs.lang=v;save()}location.reload()}
 // traduction de l'interface : on remplace les textes français affichés par leur version anglaise
-const NOTR=".ttl,.ms-name,.doc-open b,#vwTitle,.blk b,.next .t,.notr,#accName,textarea,input,select option[data-user]";
+const NOTR=".note-rt,[contenteditable=\"true\"],.ttl,.ms-name,.doc-open b,#vwTitle,.blk b,.next .t,.notr,#accName,textarea,input,select option[data-user]";
+// v92 : le texte des notes (éditeur riche) n'est jamais traduit : avant, une ligne « Bonjour » devenait « Good morning » en anglais et était enregistrée ainsi.
 function trStr(raw){
   const t=raw.trim();if(!t||!/[A-Za-zÀ-ÿ]/.test(t))return raw;
   let r=DICT[t];
@@ -6910,7 +6956,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderPla
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 // une nouvelle version est en ligne (CACHE de sw.js) → l'app se recharge toute seule au retour, si rien n'est en cours
 // (sinon un iPhone garde l'ancien programme en mémoire tant que l'app n'est pas fermée complètement)
-const BUILD="sidnote-v91-1";
+const BUILD="sidnote-v92";
 async function updCheck(){try{const t=await (await fetch("sw.js",{cache:"no-store"})).text(),m=/CACHE = "([^"]+)"/.exec(t);
   if(!m||m[1]===BUILD)return;const busy=document.querySelector(".sheet-bg:not([hidden])")||document.body.classList.contains("note-full")||(P&&P.run)||nuBusy||
     (document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||document.activeElement?.isContentEditable;
